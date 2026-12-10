@@ -2,14 +2,8 @@ import Icon from "./icons";
 import type { Brief, Source } from "./workspace-store";
 import styles from "./dashboard.module.css";
 
-export const templates = [
-  { name: "A website that works harder", category: "Website", description: "Give your next website a clear direction.", request: "We need a website for our business.\n\nOur audience is:\nOur main goal is:\nPages we need:\nOur timeline and budget:" },
-  { name: "Your next app idea", category: "App", description: "Turn a big idea into a focused product.", request: "We want to build an app that helps people with:\n\nOur users are:\nThe core features are:\nPlatforms:\nOur timeline and budget:" },
-  { name: "A brand with a point of view", category: "Design", description: "Align on the look, feel, and deliverables.", request: "We need a new visual identity for:\n\nOur audience is:\nWe want the brand to feel:\nDeliverables we need:\nOur timeline and budget:" },
-  { name: "A campaign worth noticing", category: "Campaign", description: "Bring the message and the audience together.", request: "We are launching a campaign for:\n\nOur audience is:\nThe message is:\nChannels and deliverables:\nOur timeline and budget:" },
-];
-
-export type Template = typeof templates[number];
+import { templates } from "./templates";
+import type { Template } from "./templates";
 const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 function EmptyState({ title, description, action, onAction }: { title: string; description: string; action?: string; onAction?: () => void }) {
@@ -31,6 +25,7 @@ type LibraryProps = {
   onTemplate: (template: Template) => void;
   onSource: (source: Source) => void;
   onFocusComposer: () => void;
+  onBrowseTemplates: () => void;
   onUpload: () => void;
 };
 
@@ -62,14 +57,19 @@ export default function DashboardLibrary(props: LibraryProps) {
   return <BriefLibrary {...props} classes={classes} query={query} />;
 }
 
-function BriefLibrary({ briefs, sort, query, classes, onSelect, onFocusComposer }: LibraryProps & { classes: string; query: string }) {
+function BriefLibrary({ briefs, sort, query, classes, onSelect, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
   const visible = briefs.filter((brief) => `${brief.title} ${brief.request} ${brief.category}`.toLowerCase().includes(query)).sort((a, b) => {
     if (sort === "name") return a.title.localeCompare(b.title);
     if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
     return (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt);
   });
   if (!visible.length && query) return <EmptyState title="No briefs found" description="Try another search, or start a new brief above." />;
-  if (!visible.length) return <EmptyState title="Your next good project starts here" description="Add a project request above to create your first brief." action="Let's make it clear" onAction={onFocusComposer} />;
+  if (!visible.length) return <div className={styles.briefsEmpty}>
+    <span className={styles.briefsEmptyIcon} aria-hidden="true"><Icon name="brief" size={32} /></span>
+    <h3>Create your first brief</h3>
+    <p>Give your next project a clear beginning.<br />Start with an idea or choose a template.</p>
+    <div className={styles.emptyActions}><button type="button" className={styles.newBrief} onClick={onFocusComposer}><Icon name="compose" size={18} />Create brief</button><button type="button" className={styles.browseTemplates} onClick={onBrowseTemplates}>Browse templates<Icon name="arrow" size={16} /></button></div>
+  </div>;
 
   return <div className={classes}>{visible.map((brief) => <button type="button" className={`${styles.briefCard} ${styles.projectCard}`} key={brief.id} onClick={() => onSelect(brief)}>
     <span className={styles.cardHeader}>

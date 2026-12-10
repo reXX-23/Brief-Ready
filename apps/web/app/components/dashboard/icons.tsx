@@ -1,4 +1,5 @@
 const paths = {
+  workflow: "M4 3h6v6H4V3Zm10 12h6v6h-6v-6ZM7 9v6a3 3 0 0 0 3 3h4M10 6h4a3 3 0 0 1 3 3v6",
   compose: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M16 3l5 5M9 15l1-5L18 2a2.12 2.12 0 0 1 3 3l-8 8-4 2Z",
   brief: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 13h8M8 17h5",
   search: "m20 20-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",

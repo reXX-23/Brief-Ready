@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Dashboard from "../../components/dashboard/dashboard";
 
-export const metadata: Metadata = { title: "Your briefs — BriefReady" };
+export const metadata: Metadata = { title: "Dashboard | BriefReady" };
 
-export default function DashboardPage() {
-  return <Dashboard />;
+export default function Page() {
+  return null;
 }
