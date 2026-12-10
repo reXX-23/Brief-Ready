@@ -1,4 +1,4 @@
-import { Button } from "../shared";
+import { LoginButton } from "../shared";
 import ProviderIcon from "./provider-icon";
 import styles from "./auth.module.css";
 
@@ -10,17 +10,17 @@ type ProviderButtonProps = {
 export default function ProviderButton({ provider, label }: ProviderButtonProps) {
   if (provider === "email") {
     return (
-      <Button href="/login" className={styles.providerButton}>
+      <LoginButton href="/login" className={styles.providerButton}>
         <ProviderIcon provider={provider} />
         <span>{label}</span>
-      </Button>
+      </LoginButton>
     );
   }
 
   return (
-    <Button className={styles.providerButton} disabled>
+    <LoginButton className={styles.providerButton} disabled>
       <ProviderIcon provider={provider} />
       <span>{label}</span>
-    </Button>
+    </LoginButton>
   );
 }

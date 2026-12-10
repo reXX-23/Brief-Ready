@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 import styles from "./button.module.css";
 
 type SharedProps = {
-  variant?: "primary" | "secondary" | "circle";
+  variant?: "primary" | "secondary" | "circle" | "login" | "text";
   children?: ReactNode;
   className?: string;
 };

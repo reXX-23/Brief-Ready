@@ -1,13 +1,10 @@
 .screen { display: grid; place-items: center; min-height: 100dvh; padding: 40px 24px; background: #fff; color: #20201f; color-scheme: light; -webkit-font-smoothing: antialiased; }
-.panel { width: min(100%, 288px); text-align: center; transform: translateY(-18px); }
+.panel { width: min(100%, 308px); text-align: center; transform: translateY(-18px); }
 .logoFrame { display: block; position: relative; width: 44px; height: 44px; margin: 0 auto; overflow: hidden; border-radius: 6px; }
 .logo { position: absolute; width: 358px; height: auto; left: -8px; top: -8.7px; max-width: none; }
 .heading { margin-top: 34px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 27px; line-height: 1.25; letter-spacing: -.8px; font-weight: 600; white-space: nowrap; }
 .providers { display: grid; gap: 16px; margin-top: 36px; }
-.providers .providerButton { width: 100%; min-height: 47px; padding: 12px 22px; gap: 12px; border: 0; border-radius: 999px; background: #343240; color: #fff; box-shadow: none; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; font-weight: 400; line-height: 1.4; }
 .providers .providerButton:disabled { background: #343240; color: #fff; opacity: 1; }
-.providers .providerButton:hover:not(:disabled) { background: #454250; }
-.providerButton svg { flex-shrink: 0; }
 .status { margin-top: 24px; color: #96949c; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.6; }
 .loginLink { margin-left: 3px; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .loginLink:hover { color: #000; }
@@ -17,9 +14,6 @@
 .emailForm input { width: 100%; min-height: 47px; padding: 12px 18px; border: 1.5px solid #7c788a; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.4; }
 .emailForm input::placeholder { color: #85818c; opacity: 1; }
 .emailForm input:focus-visible { border-color: #343240; outline: 2px solid #34324033; outline-offset: 3px; }
-.emailForm .emailContinue, .otpForm .emailContinue { width: 100%; min-height: 47px; padding: 12px 22px; border: 0; border-radius: 999px; background: #343240; color: #fff; box-shadow: none; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; font-weight: 400; line-height: 1.4; }
-.emailForm .emailContinue:hover, .otpForm .emailContinue:hover:not(:disabled) { background: #454250; }
-.otpForm .emailContinue:disabled { background: #d9d7df; color: #77727e; }
 .otpDescription { margin-top: 14px; color: #89858d; font-size: 14px; line-height: 1.6; }
 .emailAddress { overflow-wrap: anywhere; }
 .otpForm { display: grid; gap: 22px; margin-top: 30px; }

@@ -1,5 +1,5 @@
 import AuthShell from "./auth-shell";
-import Link from "next/link";
+import { Button } from "../shared";
 import AuthLogo from "./auth-logo";
 import ProviderButton from "./provider-button";
 import styles from "./auth.module.css";
@@ -14,7 +14,7 @@ export default function WelcomeScreen() {
         <ProviderButton provider="email" label="Continue with email" />
         <ProviderButton provider="apple" label="Continue with Apple" />
       </div>
-      <p className={styles.status}>Already have an account? <Link className={styles.loginLink} href="/login">Log in</Link></p>
+      <p className={styles.status}>Already have an account? <Button variant="text" className={styles.loginLink} href="/login">Log in</Button></p>
     </AuthShell>
   );
 }
