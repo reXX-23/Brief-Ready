@@ -28,15 +28,15 @@ function MobileLinks() {
 
 export default function MobileNav() {
   return (
-            <details className={styles.mobileMenu}>
-              <summary aria-label="Navigation menu">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
-              </summary>
-              <nav aria-label="Mobile navigation">
-                <MobileLinks />
-              </nav>
-            </details>
+    <details className={styles.mobileMenu}>
+      <summary aria-label="Navigation menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </summary>
+      <nav aria-label="Mobile navigation">
+        <MobileLinks />
+      </nav>
+    </details>
   );
 }

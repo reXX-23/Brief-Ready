@@ -5,10 +5,10 @@ import styles from "./navbar.module.css";
 
 export default function NavbarActions() {
   return (
-          <div className={styles.actions}>
-            <Link href="/login" className={styles.loginLink}>Login</Link>
-            <Button href="#client-request">Create a brief</Button>
-            <MobileNav />
-          </div>
+    <div className={styles.actions}>
+      <Link href="/login" className={styles.loginLink}>Login</Link>
+      <Button href="#client-request">Create a brief</Button>
+      <MobileNav />
+    </div>
   );
 }

@@ -1,0 +1,44 @@
+.screen { display: grid; place-items: center; min-height: 100dvh; padding: 40px 24px; background: #fff; color: #20201f; color-scheme: light; -webkit-font-smoothing: antialiased; }
+.panel { width: min(100%, 288px); text-align: center; transform: translateY(-18px); }
+.logoFrame { display: block; position: relative; width: 44px; height: 44px; margin: 0 auto; overflow: hidden; border-radius: 6px; }
+.logo { position: absolute; width: 358px; height: auto; left: -8px; top: -8.7px; max-width: none; }
+.heading { margin-top: 34px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 27px; line-height: 1.25; letter-spacing: -.8px; font-weight: 600; white-space: nowrap; }
+.providers { display: grid; gap: 16px; margin-top: 36px; }
+.providers .providerButton { width: 100%; min-height: 47px; padding: 12px 22px; gap: 12px; border: 0; border-radius: 999px; background: #343240; color: #fff; box-shadow: none; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; font-weight: 400; line-height: 1.4; }
+.providers .providerButton:disabled { background: #343240; color: #fff; opacity: 1; }
+.providers .providerButton:hover:not(:disabled) { background: #454250; }
+.providerButton svg { flex-shrink: 0; }
+.status { margin-top: 24px; color: #96949c; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.6; }
+.loginLink { margin-left: 3px; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.loginLink:hover { color: #000; }
+.loginLink:focus-visible { outline: 2px solid #777; outline-offset: 4px; border-radius: 2px; }
+.logoFrame:focus-visible { outline: 2px solid #777; outline-offset: 5px; }
+.emailForm { display: grid; gap: 18px; margin-top: 36px; }
+.emailForm input { width: 100%; min-height: 47px; padding: 12px 18px; border: 1.5px solid #7c788a; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+.emailForm input::placeholder { color: #85818c; opacity: 1; }
+.emailForm input:focus-visible { border-color: #343240; outline: 2px solid #34324033; outline-offset: 3px; }
+.emailForm .emailContinue, .otpForm .emailContinue { width: 100%; min-height: 47px; padding: 12px 22px; border: 0; border-radius: 999px; background: #343240; color: #fff; box-shadow: none; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; font-weight: 400; line-height: 1.4; }
+.emailForm .emailContinue:hover, .otpForm .emailContinue:hover:not(:disabled) { background: #454250; }
+.otpForm .emailContinue:disabled { background: #d9d7df; color: #77727e; }
+.otpDescription { margin-top: 14px; color: #89858d; font-size: 14px; line-height: 1.6; }
+.emailAddress { overflow-wrap: anywhere; }
+.otpForm { display: grid; gap: 22px; margin-top: 30px; }
+.otpFieldset { min-width: 0; border: 0; }
+.otpBoxes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.otpDigit { width: 100%; min-width: 0; height: 52px; padding: 0; border: 1px solid #d5d2dc; border-radius: 10px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 23px; font-weight: 500; text-align: center; caret-color: #343240; }
+.otpDigit:focus-visible { border-color: #343240; outline: 2px solid #34324022; outline-offset: 2px; }
+.backLink { display: inline-block; margin-top: 30px; padding: 6px; color: #49464e; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+.backLink:hover { color: #000; text-decoration: underline; text-underline-offset: 4px; }
+.backLink:focus-visible { outline: 2px solid #777; outline-offset: 3px; border-radius: 4px; }
+.formStatus { color: #77727e; font-size: 12px; line-height: 1.5; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 380px) {
+  .screen { padding-inline: 20px; }
+  .heading { font-size: 25px; white-space: normal; }
+}
+@media (max-height: 520px) {
+  .screen { padding-block: 28px; }
+  .panel { transform: none; }
+  .heading { margin-top: 24px; }
+  .providers { margin-top: 26px; gap: 12px; }
+}
