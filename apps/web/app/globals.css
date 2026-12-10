@@ -17,8 +17,16 @@ body {
 }
 
 body {
+  font-family: var(--font-abc-diatype), Arial, sans-serif;
   color: var(--foreground);
   background: var(--background);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 * {

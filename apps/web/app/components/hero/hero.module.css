@@ -1,0 +1,42 @@
+﻿.hero {
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: 0 48px 80px;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+.intro { max-width: 1360px; margin: 100px auto 0; }
+.intro h1 { font-family: var(--font-tiktok-sans), Arial, sans-serif; font-size: clamp(44px, 7.4vw, 112px); font-weight: 500; line-height: 1.08; letter-spacing: -.065em; text-wrap: balance; }
+.description { max-width: 760px; margin: 34px auto 0; color: #666; font-size: clamp(17px, 1.6vw, 23px); line-height: 1.55; text-wrap: balance; }
+.composerArea { max-width: 730px; margin: 40px auto 0; }
+.composer { padding: 24px; background: #fff; border: 1px solid var(--silver-border); border-radius: 18px; box-shadow: 0 12px 50px -25px #00000022; text-align: left; }
+.composer:focus-within { border-color: #b9b9bd; }
+.composer textarea { display: block; width: 100%; min-height: 94px; resize: vertical; border: 0; outline: 0; background: transparent; color: #292929; font-size: 17px; line-height: 1.6; scroll-margin-top: 32px; }
+.composer textarea::placeholder { color: #999; }
+.composerTools { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
+.composerHint { color: #aaa; font-size: 12px; margin-right: auto; }
+.mode { color: #6c6c6c; font-size: 13px; }
+.submit { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #c8c9cc; border-radius: 50%; background: linear-gradient(145deg, #f7f7f8, #d5d6d9); color: #333; cursor: pointer; }
+.submit:hover { background: #d9dadd; }
+.submit:disabled { opacity: .5; cursor: default; }
+.submit:focus-visible, .draft textarea:focus-visible { outline: 2px solid #777; outline-offset: 4px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.draft { margin-top: 30px; padding: 28px; text-align: left; border: 1px solid var(--silver-border); border-radius: 18px; background: var(--silver-surface); }
+.eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 1.7px; text-transform: uppercase; color: #999; }
+.draft h2 { margin: 12px 0 22px; font-size: 24px; font-weight: 500; letter-spacing: -.6px; }
+.draft label { display: block; color: #777; font-size: 12px; margin-bottom: 8px; }
+.draft textarea { width: 100%; min-height: 110px; padding: 12px; border: 1px solid var(--silver-border); border-radius: 8px; background: var(--silver-inset); color: #444; font-size: 14px; line-height: 1.6; resize: vertical; }
+.draft h3 { margin: 22px 0 12px; font-size: 14px; font-weight: 500; }
+.draft ul { padding-left: 18px; color: #777; font-size: 13px; line-height: 1.9; }
+.draftNote { margin-top: 20px; font-size: 12px; color: #999; }
+@media (max-width: 700px) {
+  .hero { padding: 0 20px 48px; }
+  .intro { margin-top: 66px; }
+  .intro h1 { font-size: clamp(44px, 10vw, 68px); letter-spacing: -.055em; }
+  .description { margin-top: 24px; }
+  .composer { padding: 18px; }
+  .composer textarea { font-size: 15px; min-height: 100px; }
+  .composerHint { display: none; }
+  .mode { margin-right: auto; }
+  .draft { padding: 20px; }
+}

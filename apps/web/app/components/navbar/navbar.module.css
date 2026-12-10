@@ -1,0 +1,152 @@
+/* The page supplies a continuous background behind the navbar and hero. */
+.header {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  background: transparent;
+}
+.headerOpen { background: #fff; }
+
+/* Dims the page under the open menu */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+
+.inner { display: flex; align-items: center; gap: 40px; width: min(100%, 1600px); margin: 0 auto; padding: 22px 76px 22px 20px; }
+
+.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 9px; transform: translateY(-3px); font-family: var(--font-tiktok-sans), Arial, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -1px; color: #222; white-space: nowrap; }
+.logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 28px; height: 28px; }
+/* Crop the transparent canvas using a frame, preserving the uploaded asset. */
+.logo { position: absolute; width: 234px; height: auto; left: -5.4px; top: -5.7px; max-width: none; }
+
+.desktopNav { display: flex; align-items: center; gap: 30px; transform: translateY(3px); }
+.header a:not(.brand) { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; }
+
+/* ---------- Desktop triggers (hover mega menu) ---------- */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-dazzed), Arial, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  color: #3a3a3a;
+  white-space: nowrap;
+}
+.trigger:hover, .triggerActive { color: #000; }
+.triggerLabel { padding-bottom: 2px; border-bottom: 1.5px solid transparent; }
+.triggerActive .triggerLabel { border-bottom-color: #000; }
+.chevron { transition: transform 0.15s ease; }
+.triggerActive .chevron { transform: rotate(180deg); }
+
+/* ---------- Mega panel ---------- */
+.megaPanel {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  right: 0;
+  padding: 36px 76px 56px 96px;
+  background: #fff;
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 24px 40px #00000012;
+  clip-path: inset(0 -60px -80px);
+  animation: megaIn 0.15s ease;
+}
+@keyframes megaIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.megaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 50px;
+  width: min(100%, 1600px);
+  margin: 0 auto;
+}
+.megaLink {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 0 32px;
+  border-top: 1.5px solid #222;
+  color: #222;
+}
+.megaLink:focus-visible { outline: 2px solid #777; outline-offset: 4px; }
+.megaTitle {
+  display: block;
+  font-family: var(--font-dazzed), Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+.megaDesc {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 1.4;
+  color: #666;
+}
+.arrow { flex-shrink: 0; margin-top: 2px; transition: transform 0.2s ease; }
+.megaLink:hover .arrow { transform: translateX(5px); }
+
+/* ---------- Mobile accordion (click) ---------- */
+.dropdown { position: relative; }
+.dropdown summary { display: flex; align-items: center; gap: 9px; padding: 10px 0; cursor: pointer; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; font-size: 16px; color: #3a3a3a; list-style: none; white-space: nowrap; }
+.dropdown summary::-webkit-details-marker, .mobileMenu summary::-webkit-details-marker { display: none; }
+.dropdown summary > svg { transition: transform 0.15s ease; }
+.dropdown[open] summary > svg { transform: rotate(180deg); }
+.dropdown summary:hover { color: #000; }
+
+.panel { position: absolute; top: calc(100% + 12px); left: -18px; width: 300px; padding: 8px; border: 1px solid var(--silver-border); border-radius: 14px; background: #fff; box-shadow: 0 14px 40px #00000012; }
+.menuLink { display: block; padding: 13px 12px; border-radius: 8px; }
+.menuLink:hover { background: #f2f3f5; }
+.menuLink span { display: block; font-size: 16px; }
+.menuLink small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.5; color: #888; }
+
+/* ---------- Actions ---------- */
+.actions { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+.language { display: inline-flex; padding: 4px; border: 0; background: none; color: #3a3a3a; cursor: pointer; }
+.language:hover { color: #000; }
+.cta { display: inline-flex; align-items: center; justify-content: center; padding: 14px 18px; border: 1px solid #303030; border-radius: 9px; background: #303030; color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.cta:hover { background: #474747; }
+
+.header a:focus-visible, .header summary:focus-visible, .header button:focus-visible { outline: 2px solid #777; outline-offset: 5px; border-radius: 5px; }
+.mobileMenu { display: none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .inner { gap: 28px; padding-inline: 16px 48px; }
+  .desktopNav { gap: 22px; }
+  .megaPanel { padding-inline: 40px; }
+}
+
+@media (max-width: 1000px) {
+  .inner { padding: 18px 28px 18px 12px; gap: 16px; position: relative; }
+  .brand { font-size: 21px; }
+  .desktopNav { display: none; }
+  .megaPanel, .backdrop { display: none; }
+  .actions { gap: 12px; }
+  .cta { padding: 11px 14px; font-size: 14px; }
+  .mobileMenu { display: block; }
+  .mobileMenu > summary { display: flex; padding: 6px; cursor: pointer; list-style: none; }
+  .mobileMenu > nav { position: absolute; top: calc(100% - 6px); left: 20px; right: 20px; padding: 14px 18px; background: #fff; border: 1px solid var(--silver-border); border-radius: 14px; box-shadow: 0 14px 40px #00000012; }
+  .dropdown summary { justify-content: space-between; }
+  .panel { position: static; width: 100%; padding: 0; border: 0; box-shadow: none; }
+}
+
+@media (max-width: 380px) {
+  .inner { padding-inline: 8px 24px; }
+  .brand { font-size: 19px; gap: 6px; }
+  .actions { gap: 6px; }
+  .cta { padding-inline: 10px; }
+}

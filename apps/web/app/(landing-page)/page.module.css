@@ -1,0 +1,36 @@
+.page {
+  --silver-background: #edeef0;
+  --silver-surface: #f4f5f6;
+  --silver-inset: #e5e6e8;
+  --silver-border: #d6d8dc;
+  min-height: 100dvh;
+  background-color: var(--silver-background);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, #ffffff55, transparent 75%),
+    radial-gradient(circle, #64676d14 1px, transparent 1.6px);
+  background-size: 100% 100%, 7px 7px;
+  color: #171717;
+  color-scheme: light;
+}
+
+.content {
+  min-height: 100dvh;
+}
+
+.skipLink {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--silver-surface);
+  color: #171717;
+  transform: translateY(-160%);
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+  outline: 2px solid #999;
+}
+

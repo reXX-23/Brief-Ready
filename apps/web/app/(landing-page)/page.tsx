@@ -1,0 +1,15 @@
+import Hero from "../components/hero";
+import Navbar from "../components/navbar";
+import styles from "./page.module.css";
+
+export default function LandingPage() {
+  return (
+    <div className={styles.page}>
+      <a className={styles.skipLink} href="#main-content">Skip to content</a>
+      <Navbar />
+      <main id="main-content" className={styles.content} tabIndex={-1}>
+        <Hero />
+      </main>
+    </div>
+  );
+}
