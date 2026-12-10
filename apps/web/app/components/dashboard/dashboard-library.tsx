@@ -71,9 +71,12 @@ function BriefLibrary({ briefs, sort, query, classes, onSelect, onFocusComposer 
   if (!visible.length && query) return <EmptyState title="No briefs found" description="Try another search, or start a new brief above." />;
   if (!visible.length) return <EmptyState title="Your next good project starts here" description="Add a project request above to create your first brief." action="Let's make it clear" onAction={onFocusComposer} />;
 
-  return <div className={classes}>{visible.map((brief) => <button type="button" className={styles.briefCard} key={brief.id} onClick={() => onSelect(brief)}>
-    <span className={styles.cardIcon}><Icon name="brief" size={23} /></span>
-    <span className={styles.cardBody}><span className={styles.cardCategory}>{brief.category} brief</span><strong>{brief.title}</strong><span className={styles.cardExcerpt}>{brief.request}</span></span>
-    <span className={styles.cardMeta}><span className={styles.draftBadge}>Draft</span><time dateTime={brief.updatedAt ?? brief.createdAt}>{dateFormatter.format(new Date(brief.updatedAt ?? brief.createdAt))}</time></span>
+  return <div className={classes}>{visible.map((brief) => <button type="button" className={`${styles.briefCard} ${styles.projectCard}`} key={brief.id} onClick={() => onSelect(brief)}>
+    <span className={styles.cardHeader}>
+      <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span><span className={styles.cardCategory}>{brief.category} brief</span></span>
+      <span className={styles.draftBadge}>Draft</span>
+    </span>
+    <span className={styles.cardBody}><strong>{brief.title}</strong>{brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
+    <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{dateFormatter.format(new Date(brief.updatedAt ?? brief.createdAt))}</time><span className={styles.openBrief}>Open brief<Icon name="arrow" size={16} /></span></span>
   </button>)}</div>;
 }
