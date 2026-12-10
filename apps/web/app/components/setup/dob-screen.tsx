@@ -23,7 +23,7 @@ export default function DobScreen() {
   }
 
   return (
-    <SetupStep step={2} title="When’s your birthday?" description="Add your date of birth to your profile." backHref="/setup/name">
+    <SetupStep title="When’s your birthday?" backHref="/setup/name">
       <form className={styles.form} onSubmit={submit}>
         <label className={styles.fieldLabel} htmlFor="setup-dob">Date of birth</label>
         <input id="setup-dob" name="dob" type="date" autoComplete="bday" defaultValue={data.dob} required aria-invalid={!!error} aria-describedby={error ? "dob-error" : undefined} onChange={() => setError("")} />

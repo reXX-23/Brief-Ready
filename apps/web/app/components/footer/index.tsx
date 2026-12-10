@@ -3,7 +3,7 @@ import styles from "./footer.module.css";
 
 const groups = [
   { title: "Product", links: [
-    { label: "Create a brief", href: "#client-request" },
+    { label: "Create a brief", href: "/welcome" },
     { label: "Custom templates", href: "#custom-templates" },
   ] },
   { title: "Brief types", links: [

@@ -7,7 +7,7 @@ export default function NavbarActions() {
   return (
     <div className={styles.actions}>
       <Link href="/login" className={styles.loginLink}>Login</Link>
-      <Button href="#client-request">Create a brief</Button>
+      <Button href="/welcome">Create a brief</Button>
       <MobileNav />
     </div>
   );

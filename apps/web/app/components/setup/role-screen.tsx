@@ -7,8 +7,8 @@ import { LoginButton } from "../shared";
 import SetupStep from "./setup-step";
 import { useSetup } from "./setup-state";
 import styles from "./setup.module.css";
-
-const roles = ["Freelancer", "Designer", "Developer", "Agency", "Project manager", "Other"];
+import { ROLES } from "./role-options";
+import RolePills from "./role-pills";
 
 export default function RoleScreen() {
   const { data, update } = useSetup();
@@ -17,20 +17,15 @@ export default function RoleScreen() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!roles.includes(role)) return;
+    if (!ROLES.some((option) => option.label === role)) return;
     update({ role });
     router.push("/setup/workspace");
   }
 
   return (
-    <SetupStep step={3} title="What’s your role?" description="Choose the option that best describes your work." backHref="/setup/dob">
+    <SetupStep title="What’s your role?" backHref="/setup/dob">
       <form className={styles.form} onSubmit={submit}>
-        <fieldset className={styles.roleFieldset}>
-          <legend className={styles.srOnly}>Your role</legend>
-          <div className={styles.roles}>
-            {roles.map((option) => <label className={styles.roleOption} key={option}><input className={styles.srOnly} type="radio" name="role" value={option} checked={role === option} onChange={() => setRole(option)} required /><span>{option}</span><span className={styles.radioDot} aria-hidden="true" /></label>)}
-          </div>
-        </fieldset>
+        <RolePills value={role} onChange={setRole} />
         <LoginButton type="submit" disabled={!role}>Continue</LoginButton>
       </form>
     </SetupStep>

@@ -5,13 +5,13 @@
 .heading { margin-top: 34px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 27px; line-height: 1.25; letter-spacing: -.8px; font-weight: 600; white-space: nowrap; }
 .providers { display: grid; gap: 16px; margin-top: 36px; }
 .providers .providerButton:disabled { background: #343240; color: #fff; opacity: 1; }
-.status { margin-top: 24px; color: #96949c; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.6; }
-.loginLink { margin-left: 3px; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.status { margin-top: 24px; color: #96949c; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 600; line-height: 1.6; }
+.loginLink { margin-left: 3px; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .loginLink:hover { color: #000; }
 .loginLink:focus-visible { outline: 2px solid #777; outline-offset: 4px; border-radius: 2px; }
 .logoFrame:focus-visible { outline: 2px solid #777; outline-offset: 5px; }
 .emailForm { display: grid; gap: 18px; margin-top: 36px; }
-.emailForm input { width: 100%; min-height: 47px; padding: 12px 18px; border: 1.5px solid #7c788a; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+.emailForm input { width: 100%; min-height: 47px; padding: 12px 18px; border: 1.5px solid #7c788a; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .emailForm input::placeholder { color: #85818c; opacity: 1; }
 .emailForm input:focus-visible { border-color: #343240; outline: 2px solid #34324033; outline-offset: 3px; }
 .otpDescription { margin-top: 14px; color: #89858d; font-size: 14px; line-height: 1.6; }
@@ -19,7 +19,7 @@
 .otpForm { display: grid; gap: 22px; margin-top: 30px; }
 .otpFieldset { min-width: 0; border: 0; }
 .otpBoxes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.otpDigit { width: 100%; min-width: 0; height: 52px; padding: 0; border: 1px solid #d5d2dc; border-radius: 10px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 23px; font-weight: 500; text-align: center; caret-color: #343240; }
+.otpDigit { width: 100%; min-width: 0; height: 52px; padding: 0; border: 1px solid #d5d2dc; border-radius: 10px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 23px; font-weight: 600; text-align: center; caret-color: #343240; }
 .otpDigit:focus-visible { border-color: #343240; outline: 2px solid #34324022; outline-offset: 2px; }
 .backLink { display: inline-block; margin-top: 30px; padding: 6px; color: #49464e; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.5; }
 .backLink:hover { color: #000; text-decoration: underline; text-underline-offset: 4px; }
