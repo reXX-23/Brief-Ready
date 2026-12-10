@@ -16,8 +16,7 @@ export default function CompleteScreen() {
       return;
     }
 
-    // The current setup flow is local; transition to the existing home destination.
-    const timeout = window.setTimeout(() => router.replace("/"), 3000);
+    const timeout = window.setTimeout(() => router.replace("/dashboard"), 3000);
     return () => window.clearTimeout(timeout);
   }, [complete, router]);
 
