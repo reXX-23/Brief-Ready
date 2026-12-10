@@ -1,0 +1,27 @@
+.progress { display: flex; gap: 6px; list-style: none; margin: 26px 0 16px; }
+.progress li { height: 3px; flex: 1; border-radius: 999px; background: #e9e7ed; }
+.progress .progressFilled { background: #343240; }
+.stepCount { color: #aaa5b1; font-size: 11px; line-height: 1.5; }
+.heading { margin-top: 18px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 27px; font-weight: 600; letter-spacing: -.8px; line-height: 1.25; text-wrap: balance; }
+.description { margin-top: 12px; font-family: var(--font-abc-diatype), Arial, sans-serif; color: #918a9b; font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+.form { display: grid; gap: 18px; margin-top: 28px; }
+.form > input { width: 100%; min-width: 0; min-height: 52px; padding: 14px 18px; border: 1.5px solid #8a8395; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-abc-diatype), Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+.form > input::placeholder { color: #a39caa; opacity: 1; }
+.form > input:focus-visible { border-color: #343240; outline: 2px solid #34324022; outline-offset: 3px; }
+.form > input[aria-invalid="true"] { border-color: #bd4949; }
+.fieldLabel { margin-bottom: -9px; text-align: left; padding-left: 16px; color: #7b7486; font-size: 12px; }
+.error { text-align: left; color: #a33f3f; font-size: 12px; line-height: 1.5; }
+.back { margin-top: 24px; }
+.roleFieldset { min-width: 0; border: 0; }
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.roleOption { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 12px; border: 1px solid #ddd9e4; border-radius: 12px; color: #6c6577; font-size: 12px; line-height: 1.5; text-align: left; cursor: pointer; }
+.roleOption:has(input:checked) { border-color: #343240; background: #f6f4f9; color: #343240; }
+.roleOption:has(input:focus-visible) { outline: 2px solid #797180; outline-offset: 3px; }
+.radioDot { width: 14px; height: 14px; flex-shrink: 0; border: 1px solid #c6c0ce; border-radius: 50%; }
+.roleOption:has(input:checked) .radioDot { border: 4px solid #343240; }
+.summary { display: grid; gap: 16px; margin-top: 28px; padding: 20px; border: 1px solid #e6e1eb; border-radius: 14px; background: #fcfbfd; text-align: left; }
+.summary dt { margin-bottom: 4px; color: #aaa2b3; font-size: 11px; }
+.summary dd { color: #343240; font-size: 14px; overflow-wrap: anywhere; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 380px) { .heading { font-size: 25px; } }
+@media (max-height: 620px) { .progress { margin-top: 20px; } .heading { margin-top: 14px; } .form { margin-top: 22px; } }

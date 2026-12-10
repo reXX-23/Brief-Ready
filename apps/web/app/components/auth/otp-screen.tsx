@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Button, LoginButton } from "../shared";
 import AuthShell from "./auth-shell";
 import AuthLogo from "./auth-logo";
@@ -10,11 +11,11 @@ import styles from "./auth.module.css";
 
 export default function OtpScreen({ email }: { email?: string }) {
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length: 6 }, () => ""));
-  const [status, setStatus] = useState("");
+  const router = useRouter();
 
   function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setStatus("Code verification isn’t available yet.");
+    if (digits.every((digit) => /^\d$/.test(digit))) router.push("/setup/name");
   }
 
   return (
@@ -23,9 +24,8 @@ export default function OtpScreen({ email }: { email?: string }) {
       <h1 id="auth-heading" className={styles.heading}>Check your email</h1>
       <p className={styles.otpDescription}>Enter your 6-digit sign-in code{email && <><br /><span className={styles.emailAddress}>for {email}</span></>}.</p>
       <form className={styles.otpForm} onSubmit={verifyCode}>
-        <OtpCodeInput value={digits} onChange={(next) => { setDigits(next); setStatus(""); }} />
-        <LoginButton type="submit" disabled={!digits.every((digit) => /^\d$/.test(digit))}>Verify code</LoginButton>
-        {status && <p className={styles.formStatus} role="status">{status}</p>}
+        <OtpCodeInput value={digits} onChange={setDigits} />
+        <LoginButton type="submit" disabled={!digits.every((digit) => /^\d$/.test(digit))}>Continue to setup</LoginButton>
       </form>
       <Button variant="text" className={styles.backLink} href="/welcome">Back to sign in</Button>
     </AuthShell>
