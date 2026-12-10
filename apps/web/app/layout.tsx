@@ -3,8 +3,10 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 const abcDiatype = localFont({
-  src: "./fonts/ABC Diatype.woff2",
+  src: "./fonts/ABC Diatype.woff",
   variable: "--font-abc-diatype",
+  weight: "400",
+  style: "normal",
   display: "swap",
 });
 

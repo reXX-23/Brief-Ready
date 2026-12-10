@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, RefObject } from "react";
+import { CircleArrowButton } from "../shared";
 import styles from "./hero.module.css";
+import TypingRequestInput from "./typing-request-input";
 
-export default function RequestComposer() {
-  const [request, setRequest] = useState("");
+export default function RequestComposer({ request, onRequestChange, category, inputRef }: {
+  request: string;
+  onRequestChange: (value: string) => void;
+  category: string;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+}) {
   const [draft, setDraft] = useState<string | null>(null);
 
   function createDraft(event: FormEvent<HTMLFormElement>) {
@@ -17,13 +23,15 @@ export default function RequestComposer() {
     <div className={styles.composerArea}>
       <form className={styles.composer} onSubmit={createDraft}>
         <label className={styles.srOnly} htmlFor="client-request">Your client’s project request</label>
-        <textarea id="client-request" value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Paste your client’s request. Let’s make it clear." required maxLength={10000} />
+        <TypingRequestInput ref={inputRef} id="client-request" category={category} value={request} onChange={(event) => { onRequestChange(event.target.value); setDraft(null); }} required maxLength={10000} />
         <div className={styles.composerTools}>
-          <span className={styles.composerHint}>A clearer starting point.</span>
-          <span className={styles.mode}>Project brief</span>
-          <button className={styles.submit} type="submit" aria-label="Create a project brief" disabled={!request.trim()}>
-            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" /></svg>
-          </button>
+          <span className={styles.fileIcon} role="img" aria-label="Attach file">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18,15.75q0,2.6-1.82,4.43T11.75,22T7.33,20.18T5.5,15.75V6.5q0-1.88 1.31-3.19T10,2t3.19,1.31T14.5,6.5v8.75q0,1.15-0.8,1.95T11.75,18T9.8,17.2T9,15.25V6h2v9.25q0,0.32 0.21,0.54T11.75,16t0.54-0.21t0.21-0.54V6.5q-0.02-1.05-0.74-1.78T10,4T8.23,4.72T7.5,6.5v9.25q-0.02,1.77 1.22,3.01Q9.98,20 11.75,20q1.75,0 2.98-1.24T16,15.75V6h2v9.75Z" />
+            </svg>
+          </span>
+          <span className={styles.mode}>{category} brief</span>
+          <CircleArrowButton type="submit" aria-label="Create a project brief" disabled={!request.trim()} />
         </div>
       </form>
       {draft !== null && (

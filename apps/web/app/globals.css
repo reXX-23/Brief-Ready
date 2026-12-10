@@ -1,22 +1,26 @@
 :root {
-  --background: #ffffff;
+  --background: #edeef0;
   --foreground: #171717;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  scroll-padding-top: 160px;
+  background: var(--background);
 }
 
 html,
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
 }
 
 body {
+  min-height: 100dvh;
   font-family: var(--font-abc-diatype), Arial, sans-serif;
   color: var(--foreground);
   background: var(--background);
@@ -45,10 +49,6 @@ a {
 }
 
 @media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-
   .imgLight {
     display: none;
   }

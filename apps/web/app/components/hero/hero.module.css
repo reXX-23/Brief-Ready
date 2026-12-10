@@ -4,24 +4,124 @@
   padding: 0 48px 80px;
   text-align: center;
   -webkit-font-smoothing: antialiased;
+  color: #1c1b22;
+  background-color: var(--silver-background);
 }
-.intro { max-width: 1360px; margin: 100px auto 0; }
-.intro h1 { font-family: var(--font-tiktok-sans), Arial, sans-serif; font-size: clamp(44px, 7.4vw, 112px); font-weight: 500; line-height: 1.08; letter-spacing: -.065em; text-wrap: balance; }
-.description { max-width: 760px; margin: 34px auto 0; color: #666; font-size: clamp(17px, 1.6vw, 23px); line-height: 1.55; text-wrap: balance; }
-.composerArea { max-width: 730px; margin: 40px auto 0; }
-.composer { padding: 24px; background: #fff; border: 1px solid var(--silver-border); border-radius: 18px; box-shadow: 0 12px 50px -25px #00000022; text-align: left; }
-.composer:focus-within { border-color: #b9b9bd; }
-.composer textarea { display: block; width: 100%; min-height: 94px; resize: vertical; border: 0; outline: 0; background: transparent; color: #292929; font-size: 17px; line-height: 1.6; scroll-margin-top: 32px; }
-.composer textarea::placeholder { color: #999; }
-.composerTools { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
-.composerHint { color: #aaa; font-size: 12px; margin-right: auto; }
-.mode { color: #6c6c6c; font-size: 13px; }
-.submit { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #c8c9cc; border-radius: 50%; background: linear-gradient(145deg, #f7f7f8, #d5d6d9); color: #333; cursor: pointer; }
-.submit:hover { background: #d9dadd; }
-.submit:disabled { opacity: .5; cursor: default; }
-.submit:focus-visible, .draft textarea:focus-visible { outline: 2px solid #777; outline-offset: 4px; }
+
+.intro { max-width: 1360px; margin: 68px auto 0; }
+.intro h1 {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+  font-family: var(--font-dazzed), Arial, sans-serif;
+  font-size: clamp(44px, 6.1vw, 82px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -3px;
+  text-wrap: balance;
+  color: #1c1b22;
+}
+.description {
+  letter-spacing: -0.4px;
+  font-family: var(--font-tiktok-sans), Arial, sans-serif;
+  font-weight: 500;
+  max-width: 760px;
+  margin: 22px auto 0;
+  color: #65636a;
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* ---------- Composer ---------- */
+.composerArea { max-width: 660px; margin: 40px auto 0; }
+.composer {
+  padding: 22px 24px 16px;
+  background: #fff;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #292929;
+  font-size: 19px;
+  line-height: 1.5;
+  scroll-margin-top: 32px;
+}
+.composer textarea::placeholder { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; color: #6f6f73; opacity: 1; }
+
+.composerTools { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.fileIcon { display: inline-flex; align-items: center; color: #000; margin-right: auto; }
+
+/* "+" attach button, left side */
+.addBtn {
+  display: grid; place-items: center;
+  width: 36px; height: 36px; margin-right: auto;
+  border: 0; border-radius: 8px; background: transparent;
+  color: #1c1b22; font-size: 26px; font-weight: 300; line-height: 1; cursor: pointer;
+}
+.addBtn:hover { background: #f1f0ee; }
+
+/* "Build ⌄" -> "Brief ⌄" mode selector */
+.mode {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 6px; border: 0; background: transparent;
+  color: #1c1b22; font-size: 17px; font-weight: 500; cursor: pointer;
+}
+.mode:hover { color: #000; }
+
+.micBtn {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border: 0; border-radius: 8px;
+  background: transparent; color: #1c1b22; cursor: pointer;
+}
+.micBtn:hover { background: #f1f0ee; }
+
+.addBtn:focus-visible,
+.micBtn:focus-visible,
+.mode:focus-visible,
+.category:focus-visible,
+.draft textarea:focus-visible { outline: 2px solid #1c1b22; outline-offset: 3px; }
+
+/* ---------- Category tabs ---------- */
+.categories {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 10px; margin-top: 28px;
+}
+.category {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 10px 16px; border: 1px solid #dadbde; border-radius: 999px;
+  background: transparent; cursor: pointer;
+  color: #33333a; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 500;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.category svg { color: #7c7d83; flex-shrink: 0; }
+.category:hover { color: #1c1b22; background: #f7f7f8; border-color: #c3c4c9; }
+.category[aria-pressed="true"] { color: #1c1b22; background: #fff; border-color: #bfc0c6; }
+.templates { max-width: 660px; margin: 18px auto 0; }
+.templates > summary { display: flex; width: fit-content; margin: 0 auto; list-style: none; }
+.templates > summary::-webkit-details-marker { display: none; }
+.templates > summary:hover { color: #34343b; }
+.templates > summary:focus-visible { outline: 2px solid #777; outline-offset: 3px; }
+.templatePlus { font-size: 16px; }
+.templates[open] .templatePlus { transform: rotate(45deg); }
+.templateForm { padding: 24px; margin-top: 12px; text-align: left; background: #fff; border: 1px solid #dedfe2; border-radius: 12px; }
+.templateForm label { display: block; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 16px; font-weight: 500; }
+.templateForm p { margin: 8px 0 16px; font-size: 13px; line-height: 1.5; color: #85858d; }
+.templateForm textarea { display: block; width: 100%; min-height: 150px; padding: 12px; margin-bottom: 16px; resize: vertical; border: 1px solid #dedfe2; border-radius: 8px; background: #fafafa; color: #333; font-size: 14px; line-height: 1.6; }
+.templateForm textarea:focus-visible { outline: 2px solid #777; outline-offset: 2px; }
+
+/* ---------- Utility + draft output ---------- */
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.draft { margin-top: 30px; padding: 28px; text-align: left; border: 1px solid var(--silver-border); border-radius: 18px; background: var(--silver-surface); }
+.draft { margin-top: 30px; padding: 28px; text-align: left; border: 1px solid var(--silver-border); border-radius: 12px; background: var(--silver-surface); }
 .eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 1.7px; text-transform: uppercase; color: #999; }
 .draft h2 { margin: 12px 0 22px; font-size: 24px; font-weight: 500; letter-spacing: -.6px; }
 .draft label { display: block; color: #777; font-size: 12px; margin-bottom: 8px; }
@@ -29,14 +129,33 @@
 .draft h3 { margin: 22px 0 12px; font-size: 14px; font-weight: 500; }
 .draft ul { padding-left: 18px; color: #777; font-size: 13px; line-height: 1.9; }
 .draftNote { margin-top: 20px; font-size: 12px; color: #999; }
+
 @media (max-width: 700px) {
   .hero { padding: 0 20px 48px; }
-  .intro { margin-top: 66px; }
-  .intro h1 { font-size: clamp(44px, 10vw, 68px); letter-spacing: -.055em; }
-  .description { margin-top: 24px; }
-  .composer { padding: 18px; }
-  .composer textarea { font-size: 15px; min-height: 100px; }
-  .composerHint { display: none; }
-  .mode { margin-right: auto; }
+  .intro { margin-top: 42px; }
+  .intro h1 { font-size: clamp(36px, 8.5vw, 58px); letter-spacing: -1.8px; }
+  .description { margin-top: 18px; }
+  .composer { padding: 20px 18px 14px; }
+  .composer textarea { font-size: 16px; min-height: 80px; }
+  .categories { margin-top: 32px; }
+  .category { padding: 9px 12px; font-size: 13px; }
+  .mode { font-size: 15px; }
+  .composerArea { margin-top: 28px; }
+  .templateForm { padding: 20px; }
   .draft { padding: 20px; }
+}
+
+@media (max-width: 480px) {
+  .hero { padding-inline: 16px; }
+  .description { font-size: 16px; line-height: 1.45; }
+  .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; margin-inline: auto; gap: 8px; }
+  .category { gap: 6px; padding-inline: 10px; font-size: 12px; }
+  .composer { padding: 18px 16px 14px; }
+  .composer textarea { min-height: 86px; }
+  .composerTools { gap: 8px; }
+  .mode { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category { transition: none; }
 }

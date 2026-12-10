@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "../shared";
 import styles from "./navbar.module.css";
+import ReleaseAnnouncement from "./release-announcement";
 
 const menus = [
   {
@@ -125,7 +127,8 @@ export default function Navbar() {
   const open = active !== null;
 
   return (
-    <>
+    <div className={styles.navbarShell}>
+      <ReleaseAnnouncement />
       {open && <div className={styles.backdrop} aria-hidden="true" />}
       <header
         className={`${styles.header} ${open ? styles.headerOpen : ""}`}
@@ -143,13 +146,8 @@ export default function Navbar() {
           <DesktopNav active={active} setActive={setActive} />
 
           <div className={styles.actions}>
-            <button type="button" className={styles.language} aria-label="Change language">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-                <circle cx="12" cy="12" r="9.5" />
-                <path d="M2.5 12h19M12 2.5c2.6 2.6 4 5.8 4 9.5s-1.4 6.9-4 9.5c-2.6-2.6-4-5.8-4-9.5s1.4-6.9 4-9.5Z" />
-              </svg>
-            </button>
-            <a href="#client-request" className={styles.cta}>Create a brief</a>
+            <Link href="/login" className={styles.loginLink}>Login</Link>
+            <Button href="#client-request">Create a brief</Button>
             <details className={styles.mobileMenu}>
               <summary aria-label="Navigation menu">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -163,6 +161,6 @@ export default function Navbar() {
           </div>
         </div>
       </header>
-    </>
+    </div>
   );
 }
