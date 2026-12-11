@@ -1,0 +1,55 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const packageRoot = process.env.PATH.split(path.delimiter).map((entry) => path.resolve(entry, '..', 'playwright')).find((entry) => fs.existsSync(path.join(entry, 'package.json')));
+const { chromium } = packageRoot ? require(packageRoot) : require('playwright');
+(async () => {
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('briefready-workspace-v1')) localStorage.setItem('briefready-workspace-v1', JSON.stringify({ name: 'Test workspace', sources: [], briefs: [{ id: 'inline-pills', title: 'Inline dropdowns', category: 'App', request: 'Test inline editing.', createdAt: '2026-12-11T00:00:00Z', questions: [{ id: 'goal', section: 'Project', label: 'Project goal', hint: '' }, { id: 'deliverables', section: 'Scope', label: 'Deliverables', hint: '' }, { id: 'timeline', section: 'Planning', label: 'Timeline', hint: '' }], answers: { deliverables: 'Catalog, wishlist, and checkout.' } }] }));
+    });
+    await page.goto('http://localhost:3000/dashboard/briefs/inline-pills');
+    await page.getByRole('heading', { name: 'Inline dropdowns', exact: true }).waitFor();
+    const category = page.getByRole('button', { name: 'Change category for Deliverables', exact: true });
+    await category.click();
+    const menu = page.getByRole('menu', { name: 'Category', exact: true });
+    await menu.waitFor({ state: 'visible' });
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    const bounds = await menu.boundingBox();
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 900, 'Dropdown stays in viewport');
+    await page.screenshot({ path: path.join(__dirname, 'inline-dropdown.png') });
+    await menu.getByRole('menuitemradio', { name: 'Direction', exact: true }).click();
+    await menu.waitFor({ state: 'detached' });
+    const readDetail = () => page.evaluate(() => JSON.parse(localStorage.getItem('briefready-workspace-v1')).briefs[0].questions.find(q => q.id === 'deliverables'));
+    assert.equal((await readDetail()).section, 'Direction');
+    const status = page.getByRole('button', { name: 'Change status for Deliverables', exact: true });
+    await status.click();
+    const statusMenu = page.getByRole('menu', { name: 'Status', exact: true });
+    await statusMenu.getByRole('menuitemradio', { name: 'Ready', exact: true }).click();
+    assert.equal((await readDetail()).status, 'ready');
+    await page.reload();
+    await status.click();
+    assert.equal(await statusMenu.getByRole('menuitemradio', { name: 'Ready', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
+    await statusMenu.waitFor({ state: 'detached' });
+    await status.press('ArrowDown');
+    await statusMenu.waitFor({ state: 'visible' });
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    assert.equal((await readDetail()).status, 'in-progress');
+    await status.click();
+    await page.getByRole('heading', { name: 'Inline dropdowns', exact: true }).click();
+    await statusMenu.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Edit Deliverables', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Deliverables', exact: true });
+    await dialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+    console.log('PASS: category/status open inline dropdowns, no writing modal opens, changes persist through reload, dropdown stays on screen, keyboard/outside click work, detail modal still opens normally.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,9 @@
+.button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 16px; border: 1px solid transparent; border-radius: 999px; background: #171717; color: #fff; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.button:hover:not(:disabled) { background: #333; border-color: transparent; }
+.button:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
+.button:disabled { border-color: #dedede; background: #dedede; color: #8a8a8a; cursor: not-allowed; }
+.button svg { flex-shrink: 0; }
+.compact { min-height: 32px; padding: 6px 12px; font-size: 12px; }
+.circle { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.circle svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }

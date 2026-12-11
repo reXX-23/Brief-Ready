@@ -6,10 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import DashboardSearch from "./dashboard-search";
 import DashboardSidebar from "./dashboard-sidebar";
 import Icon from "./icons";
-import { CircleArrowButton } from "../shared/circle-arrow-button";
+import NewBriefButton from "./new-brief-button";
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 import DashboardLibrary from "./dashboard-library";
 import type { Template } from "./templates";
-import { BriefDetails, Help, ReferenceLink, WorkspaceSettings } from "./dashboard-modals";
+import { createTemplateBrief } from "./templates";
+import { Help, ReferenceLink, WorkspaceSettings } from "./dashboard-modals";
 import { useWorkspace } from "./workspace-store";
 import type { Brief } from "./workspace-store";
 import styles from "./dashboard.module.css";
@@ -21,6 +23,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isSearch = pathname === "/dashboard/search";
   const isWorkflows = pathname === "/dashboard/workflows";
+  const isBriefDetail = pathname.startsWith("/dashboard/briefs/");
   const isHome = pathname === "/dashboard" || isSearch;
   const active = pathname === "/dashboard/sources" ? "Sources" : pathname === "/dashboard/templates" ? "Templates" : "Briefs";
   const LibraryHeading = isHome ? "h2" : "h1";
@@ -30,9 +33,9 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState("Website");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
-  const [view, setView] = useState("grid");
+  const [view, setView] = useState<string | null>(null);
+  const currentView = view === "table" && active !== "Briefs" ? "grid" : (view ?? (pathname === "/dashboard/briefs" ? "table" : "grid"));
   const [modal, setModal] = useState<"workspace" | "help" | "link" | null>(null);
-  const [selected, setSelected] = useState<Brief | null>(null);
   const [error, setError] = useState("");
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -62,14 +65,14 @@ export default function Dashboard({ children }: { children: ReactNode }) {
       const target = event.target;
       const shortcut = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
       const command = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
-      if ((!shortcut && !command) || modal || selected || isSearch) return;
+      if ((!shortcut && !command) || modal || isSearch || document.querySelector("dialog[open]")) return;
       if (shortcut && target instanceof HTMLElement && (target.closest("input, textarea, select") || target.isContentEditable)) return;
       event.preventDefault();
       router.push("/dashboard/search");
     }
     window.addEventListener("keydown", openSearch);
     return () => window.removeEventListener("keydown", openSearch);
-  }, [modal, selected, isSearch, router]);
+  }, [modal, isSearch, router]);
 
   function createBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +80,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
     if (!text) return;
     const brief: Brief = { id: crypto.randomUUID(), title: text.split("\n")[0]!.slice(0, 80), request: text, category, createdAt: new Date().toISOString() };
     if (!save({ briefs: [brief, ...workspace.briefs] })) { setError("Your brief could not be saved. Free up browser storage and try again."); return; }
-    setRequest(""); setError(""); setSearch(""); router.push("/dashboard/briefs"); setSelected(brief);
+    setRequest(""); setError(""); setSearch(""); router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`);
   }
 
   async function uploadSource(event: ChangeEvent<HTMLInputElement>) {
@@ -94,7 +97,10 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   }
 
   function applyTemplate(template: Template) {
-    setRequest(template.request); setCategory(template.category); focusComposer();
+    const brief = createTemplateBrief(template, crypto.randomUUID(), new Date().toISOString());
+    if (!save({ briefs: [brief, ...workspace.briefs] })) { setError("Your template could not be saved. Free up browser storage and try again."); return; }
+    setError("");
+    router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`);
   }
 
 
@@ -113,7 +119,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
               <textarea id="dashboard-request" ref={composerRef} placeholder="Describe the project you want to brief&#8230;" value={request} onChange={(event) => setRequest(event.target.value)} maxLength={10000} required />
               <div className={styles.composerToolbar}>
                 <div className={styles.composerLeft}><button className={styles.attachButton} type="button" aria-label="Attach a text source" onClick={() => fileRef.current?.click()}><Icon name="plus" size={20} /></button></div>
-                <div className={styles.composerRight}><button className={styles.referenceButton} type="button" onClick={() => setModal("link")}><Icon name="globe" size={17} /><span>Add a link</span></button><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><CircleArrowButton direction="right" className={styles.submitButton} type="submit" disabled={!request.trim()} aria-label="Create brief" /></div>
+                <div className={styles.composerRight}><button className={styles.referenceButton} type="button" onClick={() => setModal("link")}><Icon name="globe" size={17} /><span>Add a link</span></button><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><NewBriefButton iconOnly className={styles.submitButton} type="submit" disabled={!request.trim()} label="Create brief" /></div>
               </div>
             </form>
             <div className={styles.categoryTabs} role="group" aria-label="Project type">{categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}><Icon name={item === "Website" ? "globe" : item === "App" ? "grid" : item === "Design" ? "templates" : "brief"} size={19} />{item}</button>)}</div>
@@ -124,22 +130,21 @@ export default function Dashboard({ children }: { children: ReactNode }) {
             <input className={styles.srOnly} type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" ref={fileRef} onChange={uploadSource} aria-label="Upload a text source" tabIndex={-1} />
           {!isHome && error && <p className={styles.error} role="alert">{error}</p>}
 
-          {!isWorkflows && <section id="brief-library" className={`${styles.library} ${!isHome ? styles.libraryPage : ""}`} aria-label={`Your ${active.toLowerCase()}`}>
+          {!isWorkflows && !isBriefDetail && <section id="brief-library" className={`${styles.library} ${!isHome ? styles.libraryPage : ""} ${!isHome && active === "Briefs" ? styles.briefsPage : ""}`} aria-label={`Your ${active.toLowerCase()}`}>
             <div className={styles.libraryTitle}><LibraryHeading>{active === "Briefs" ? (isHome ? "Recent briefs" : "Briefs") : active === "Sources" ? "Sources" : "Templates"}</LibraryHeading><span>{active === "Briefs" ? `${workspace.briefs.length} ${workspace.briefs.length === 1 ? "brief" : "briefs"}` : active === "Sources" ? `${workspace.sources.length} sources` : "Made for your next project"}</span></div>
             {!isHome && <p className={styles.libraryDescription}>{active === "Briefs" ? "Create, organize, and revisit your project briefs." : active === "Sources" ? "Keep your client requests, notes, and project context in one place." : "Start with a little direction. Make a template your own."}</p>}
-            <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}><button className={styles.newBrief} type="button" aria-label={active === "Sources" ? "Add source" : "New brief"} onClick={active === "Sources" ? () => fileRef.current?.click() : newBrief}><Icon name="plus" size={17} /><span>{active === "Sources" ? "Add source" : "New brief"}</span></button><div className={styles.viewSwitch}><button type="button" aria-label="Grid view" aria-pressed={view === "grid"} className={view === "grid" ? styles.viewActive : ""} onClick={() => setView("grid")}><Icon name="grid" size={17} /></button><button type="button" aria-label="List view" aria-pressed={view === "list"} className={view === "list" ? styles.viewActive : ""} onClick={() => setView("list")}><Icon name="list" size={19} /></button></div></div></div>
+            <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}><NewBriefButton className={styles.libraryCreateButton} label={active === "Sources" ? "Add source" : "New brief"} onClick={active === "Sources" ? () => fileRef.current?.click() : newBrief} /><SegmentedControl label="Library view">{active === "Briefs" && <SegmentedControlItem iconOnly label="Table view" icon="table" active={currentView === "table"} onClick={() => setView("table")} />}<SegmentedControlItem iconOnly label="Grid view" icon="grid" active={currentView === "grid"} onClick={() => setView("grid")} /><SegmentedControlItem iconOnly label="List view" icon="list" active={currentView === "list"} onClick={() => setView("list")} /></SegmentedControl></div></div>
 
-            <DashboardLibrary active={active} briefs={workspace.briefs} sources={workspace.sources} search={search} sort={sort} view={view} onSelect={setSelected} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={focusComposer} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
+            <DashboardLibrary active={active} briefs={workspace.briefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`)} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={focusComposer} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
           </section>}
           {children}
         </main>
       </div>
 
-      {isSearch && <DashboardSearch workspace={workspace} onClose={() => router.replace(previousPage.current)} onSelectBrief={(brief) => { router.push("/dashboard/briefs"); setSelected(brief); }} onSelectSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onTemplate={applyTemplate} onSettings={() => { router.push(previousPage.current); setModal("workspace"); }} />}
+      {isSearch && <DashboardSearch workspace={workspace} onClose={() => router.replace(previousPage.current)} onSelectBrief={(brief) => { router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`); }} onSelectSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onTemplate={applyTemplate} onSettings={() => { router.push(previousPage.current); setModal("workspace"); }} />}
       {modal === "workspace" && <WorkspaceSettings name={workspace.name} save={save} onClose={() => setModal(null)} />}
       {modal === "link" && <ReferenceLink onAdd={(url) => { setRequest((current) => `${current}${current ? "\n\n" : ""}Reference: ${url}`.slice(0, 10000)); }} onClose={() => { setModal(null); composerRef.current?.focus(); }} />}
       {modal === "help" && <Help onClose={() => setModal(null)} />}
-      {selected && <BriefDetails brief={selected} onSave={(updated) => save({ briefs: workspace.briefs.map((brief) => brief.id === updated.id ? updated : brief) })} onClose={() => setSelected(null)} />}
     </div>
   );
 }

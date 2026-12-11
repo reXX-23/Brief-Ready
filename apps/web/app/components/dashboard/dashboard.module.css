@@ -57,8 +57,7 @@
 .categoryTabs button:hover { background: var(--silver-surface); }
 .categoryTabs button[aria-pressed="true"] { border-color: #111; background: #111; color: #fff; box-shadow: none; }
 .categoryTabs button[aria-pressed="true"]:hover { background: #252525; border-color: #252525; }
-.composer { margin-top: 32px; padding: 14px 16px 12px; border: 1px solid #cec6bd; border-radius: 10px; background: #fff; box-shadow: 0 3px 12px rgb(0 0 0 / 5%); text-align: left; }
-.composer:focus-within { border-color: #a79b8f; box-shadow: 0 0 0 3px var(--silver-surface); }
+.composer { margin-top: 32px; padding: 14px 16px 12px; border: 1px solid transparent; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; }
 .composer textarea { display: block; width: 100%; min-height: 56px; padding: 3px 4px; resize: none; border: 0; outline: none !important; background: transparent; color: #171717; font-size: 16px; line-height: 1.5; }
 .composer textarea::placeholder { color: #9a938d; opacity: 1; }
 .composerToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
@@ -77,16 +76,10 @@
 .searchField input { width: 100%; min-width: 0; border: 0; background: transparent; color: #65636a; font-size: 15px; line-height: 1.5; font-weight: 500; }
 .searchField input::placeholder { color: #73737c; }
 .searchField:focus-within { outline: 2px solid var(--silver-border); outline-offset: 2px; }
-.searchField input:focus-visible { outline: none; }
+.searchField input:focus { outline: none; box-shadow: none; }
 .sort { appearance: none; max-width: 148px; min-height: 40px; padding: 8px 34px 8px 14px; border: 1px solid var(--silver-border); border-radius: 999px; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23514b45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; color: #514b45; font-size: 15px; font-weight: 500; cursor: pointer; }
 .sort:hover { border-color: #b9afa4; }
 .viewControls { display: flex; align-items: center; flex-shrink: 0; gap: 12px; }
-.newBrief { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 9px 13px; border: 1px solid #171717; border-radius: 999px; background: #171717; color: #fff; font-size: 15px; font-weight: 500; white-space: nowrap; }
-.newBrief:hover { background: #333; border-color: #333; }
-.viewSwitch { display: flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--silver-border); border-radius: 999px; background: #fff; }
-.viewSwitch button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #81776e; }
-.viewSwitch button:hover { background: #f0ece7; color: #171717; }
-.viewSwitch .viewActive, .viewSwitch .viewActive:hover { background: #171717; color: #fff; }
 .emptyState { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 244px; padding: 40px 15px 20px; text-align: center; }
 .emptyIllustration { position: relative; display: grid; place-items: center; width: 68px; height: 63px; margin-bottom: 18px; color: #7c7d83; }
 .emptyIllustration > svg { position: relative; z-index: 1; }
@@ -196,7 +189,6 @@
   .searchField { padding: 8px 10px; }
   .sort { max-width: 148px; font-size: 15px; padding: 7px 34px 7px 12px; }
   .viewControls { gap: 5px; }
-  .newBrief { min-height: 40px; padding: 8px 12px; }
   .cards { grid-template-columns: 1fr; }
   .briefCard { padding: 17px; }
   .listView .cardExcerpt, .listView .cardMeta time, .listView .templateAction { display: none; }
@@ -226,6 +218,17 @@
 .libraryDescription { margin-bottom: 32px; color: #71685f; font-size: 14px; line-height: 1.6; }
 .libraryPage .searchField { width: min(100%, 440px); }
 .libraryPage .libraryToolbar { margin-bottom: 28px; }
+.briefsPage { background: var(--silver-background); font-weight: 500; }
+.briefsPage .libraryTitle { gap: 12px; margin-bottom: 10px; }
+.briefsPage .libraryTitle :is(h1, h2) { color: #292d34; font-size: 32px; letter-spacing: -.7px; }
+.briefsPage .libraryTitle > span { padding: 3px 8px; background: #ebe7e2; color: #71685f; font-size: 12px; }
+.briefsPage .libraryDescription { color: #8a8d94; font-size: 13px; margin-bottom: 24px; }
+.briefsPage .libraryToolbar { flex-wrap: wrap; gap: 16px; margin-bottom: 0; }
+.briefsPage .searchField { width: min(100%, 300px); }
+.briefsPage .searchField input { font-size: 13px; }
+.briefsPage .sort { min-height: 34px; font-size: 12px; }
+.briefsPage .filters { flex-basis: 100%; justify-content: space-between; }
+.briefsPage .viewControls { width: 100%; gap: 12px; justify-content: space-between; }
 .briefsEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 380px; padding: 48px 24px; margin-top: 24px; border: 1px solid #e7e1da; border-radius: 14px; background: #fff; text-align: center; }
 .briefsEmptyIcon { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 4px; border: 1px solid #eee7df; border-radius: 20px; background: #faf7f3; color: #8b7968; }
 .briefsEmpty h3 { font-size: 20px; font-weight: 600; letter-spacing: -.4px; color: #171717; }
@@ -283,3 +286,16 @@
 .workflowStepAction { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; color: #51463b; font-size: 14px; }
 .workflowStepAction svg { transform: rotate(90deg); }
 @media (max-width: 1000px) { .workflowSteps { grid-template-columns: 1fr; } }
+
+/* Keep the briefs library aligned with the detail editor. */
+.briefsPage { width: 100%; max-width: 1152px; margin-inline: auto; }
+.briefsPage .libraryTitle :is(h1, h2) { color: #171717; }
+.briefsPage .libraryDescription { color: #626262; }
+
+.briefsPage .libraryCreateButton { order: 1; }
+
+/* Quiet borders for rounded search and filter controls. */
+.searchField, .sort { border-color: transparent; }
+.searchField:focus-within { outline: 2px solid #d8d4cf; outline-offset: 2px; }
+.sort:hover { border-color: transparent; background-color: #f4f3f1; }
+.sort:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 2px; }

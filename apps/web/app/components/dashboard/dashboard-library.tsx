@@ -1,4 +1,7 @@
 import Icon from "./icons";
+import { Pill } from "../shared/pill";
+import BriefTable from "./brief-table";
+import NewBriefButton from "./new-brief-button";
 import type { Brief, Source } from "./workspace-store";
 import styles from "./dashboard.module.css";
 
@@ -38,8 +41,8 @@ export default function DashboardLibrary(props: LibraryProps) {
     if (!visible.length) return <EmptyState title="No templates found" description="Try a different name or brief type." />;
     return <div className={classes}>{visible.map((template) => <button type="button" key={template.name} className={styles.briefCard} onClick={() => props.onTemplate(template)}>
       <span className={styles.cardIcon}><Icon name="templates" size={23} /></span>
-      <span className={styles.cardBody}><span className={styles.cardCategory}>{template.category}</span><strong>{template.name}</strong><span className={styles.cardExcerpt}>{template.description}</span></span>
-      <span className={styles.templateAction}>Use template <Icon name="plus" size={14} /></span>
+      <span className={styles.cardBody}><Pill tone="blue">{template.category}</Pill><strong>{template.name}</strong><span className={styles.cardExcerpt}>{template.description}</span></span>
+      <span className={styles.templateAction}>Customize template <Icon name="plus" size={14} /></span>
     </button>)}</div>;
   }
 
@@ -57,7 +60,7 @@ export default function DashboardLibrary(props: LibraryProps) {
   return <BriefLibrary {...props} classes={classes} query={query} />;
 }
 
-function BriefLibrary({ briefs, sort, query, classes, onSelect, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
+function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
   const visible = briefs.filter((brief) => `${brief.title} ${brief.request} ${brief.category}`.toLowerCase().includes(query)).sort((a, b) => {
     if (sort === "name") return a.title.localeCompare(b.title);
     if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
@@ -68,13 +71,15 @@ function BriefLibrary({ briefs, sort, query, classes, onSelect, onFocusComposer,
     <span className={styles.briefsEmptyIcon} aria-hidden="true"><Icon name="brief" size={32} /></span>
     <h3>Create your first brief</h3>
     <p>Give your next project a clear beginning.<br />Start with an idea or choose a template.</p>
-    <div className={styles.emptyActions}><button type="button" className={styles.newBrief} onClick={onFocusComposer}><Icon name="compose" size={18} />Create brief</button><button type="button" className={styles.browseTemplates} onClick={onBrowseTemplates}>Browse templates<Icon name="arrow" size={16} /></button></div>
+    <div className={styles.emptyActions}><NewBriefButton label="Create brief" onClick={onFocusComposer} /><button type="button" className={styles.browseTemplates} onClick={onBrowseTemplates}>Browse templates<Icon name="arrow" size={16} /></button></div>
   </div>;
+
+  if (view === "table") return <BriefTable briefs={visible} onNewBrief={onFocusComposer} />;
 
   return <div className={classes}>{visible.map((brief) => <button type="button" className={`${styles.briefCard} ${styles.projectCard}`} key={brief.id} onClick={() => onSelect(brief)}>
     <span className={styles.cardHeader}>
       <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span><span className={styles.cardCategory}>{brief.category} brief</span></span>
-      <span className={styles.draftBadge}>Draft</span>
+      <Pill dot>Draft</Pill>
     </span>
     <span className={styles.cardBody}><strong>{brief.title}</strong>{brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
     <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{dateFormatter.format(new Date(brief.updatedAt ?? brief.createdAt))}</time><span className={styles.openBrief}>Open brief<Icon name="arrow" size={16} /></span></span>

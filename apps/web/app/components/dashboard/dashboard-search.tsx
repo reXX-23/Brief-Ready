@@ -19,7 +19,7 @@ type SearchProps = {
 };
 
 const pages: { label: string; href: string; icon: IconName }[] = [
-  { label: "New brief", href: "/dashboard", icon: "compose" },
+  { label: "Home", href: "/dashboard", icon: "home" },
   { label: "Briefs", href: "/dashboard/briefs", icon: "brief" },
   { label: "Sources", href: "/dashboard/sources", icon: "attachment" },
   { label: "Templates", href: "/dashboard/templates", icon: "templates" },

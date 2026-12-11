@@ -28,7 +28,7 @@ export default function DashboardSidebar({ pathname, collapsed, workspace, onTog
           <Link href="/" className={styles.brand} aria-label="BriefReady home"><span className={styles.logoFrame}><Image className={styles.logo} src="/brief-ready-logo.png" alt="" width={1920} height={383} sizes="210px" priority /></span>BriefReady</Link>
           <button className={styles.iconButton} type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={onToggle}><Icon name="sidebar" size={18} /></button>
         </div>
-        <button className={`${styles.navItem} ${isHome && !isSearch ? styles.newAction : ""}`} type="button" title="New brief" onClick={onNewBrief}><Icon name="compose" size={20} /><span>New brief</span></button>
+        <button className={`${styles.navItem} ${isHome && !isSearch ? styles.newAction : ""}`} type="button" title="Home" onClick={onNewBrief}><Icon name="home" size={20} /><span>Home</span></button>
         <Link className={`${styles.sidebarSearch} ${isSearch ? styles.navActive : ""}`} href="/dashboard/search" aria-current={isSearch ? "page" : undefined} title="Search"><Icon name="search" size={19} /><span>Search</span></Link>
         <nav className={styles.navigation} aria-label="Your workspace"><Link className={`${styles.navItem} ${!isHome && active === "Briefs" ? styles.navActive : ""}`} href="/dashboard/briefs" aria-current={!isHome && active === "Briefs" ? "page" : undefined} onClick={onNavigate} title="Briefs"><Icon name="grid" size={19} /><span>Briefs</span><small>{workspace.briefs.length}</small></Link></nav>
         <p className={styles.navLabel}>Explore<Icon name="chevron" size={15} /></p>

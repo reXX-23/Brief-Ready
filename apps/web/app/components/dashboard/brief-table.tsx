@@ -1,0 +1,26 @@
+import Link from "next/link";
+import Icon from "./icons";
+import NewBriefButton from "./new-brief-button";
+import { Pill } from "../shared/pill";
+import { Table } from "../shared/table";
+import { answeredCount, getBriefQuestions } from "./brief-fields";
+import type { Brief } from "./workspace-store";
+import styles from "./brief-table.module.css";
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+export default function BriefTable({ briefs, onNewBrief }: { briefs: Brief[]; onNewBrief: () => void }) {
+  return <Table caption="Project briefs, detail completion, status, and last update" className={styles.table} containerClassName={styles.scroll}>
+    <thead><tr><th scope="col">Brief</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Last edited</th><th scope="col"><span className={styles.srOnly}>Actions</span></th></tr></thead>
+    <tbody>{briefs.map((brief) => {
+      const date = new Date(brief.updatedAt ?? brief.createdAt);
+      const validDate = !Number.isNaN(date.getTime());
+      const href = `/dashboard/briefs/${encodeURIComponent(brief.id)}`;
+      const count = answeredCount(brief);
+      const total = getBriefQuestions(brief).length;
+      const complete = total > 0 && count === total;
+      return <tr key={brief.id}><th scope="row"><Link className={styles.name} href={href} aria-label={`Open ${brief.title}`}><span className={styles.icon}><Icon name="brief" size={19} /></span><span>{brief.title || "Untitled brief"}</span><small>OPEN<Icon name="arrow" size={12} /></small></Link></th><td><Pill tone="blue">{brief.category}</Pill></td><td><span className={styles.completion} title={`${count} of ${total} details completed`}><span>{count}/{total}</span><progress value={count} max={total || 1} aria-label={`${brief.title}: details completed`} /></span></td><td><Pill tone={complete ? "green" : count > 0 ? "blue" : "neutral"} dot>{complete ? "Ready" : count > 0 ? "In progress" : "Draft"}</Pill></td><td>{validDate ? <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time> : "Unknown"}</td><td><Link className={styles.preview} href={`${href}/preview`} aria-label={`Preview ${brief.title}`}>Preview<Icon name="arrow" size={15} /></Link></td></tr>;
+    })}</tbody>
+    <tfoot><tr><td colSpan={6}><NewBriefButton compact label="Add brief" onClick={onNewBrief} /></td></tr></tfoot>
+  </Table>;
+}
