@@ -1,7 +1,7 @@
-.pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 6px 11px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; min-height: var(--pill-height); box-sizing: border-box; flex-shrink: 0; padding: var(--pill-padding-block) var(--pill-padding-inline); border-radius: 999px; font: inherit; font-size: var(--pill-font-size); font-weight: 500; line-height: 18px; white-space: nowrap; color: #000; }
 .dot { width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
-.neutral { background: #efede9; color: #7c756c; }
-.green { background: #e6f2e9; color: #568769; }
-.blue { background: #e7eff7; color: #5d80a1; }
-.amber { background: #fbf1db; color: #a68b50; }
-.purple { background: #f0eaf7; color: #9981b2; }
+.neutral { background: #efede9; color: #000; }
+.green { background: #e6f2e9; color: #000; }
+.blue { background: #e7eff7; color: #000; }
+.amber { background: #fbf1db; color: #000; }
+.purple { background: #f0eaf7; color: #000; }
