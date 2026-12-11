@@ -91,6 +91,10 @@ function BriefLibrary({ briefs, hasSharedBriefs, sort, query, classes, view, onS
       <Pill tone={complete ? "green" : count > 0 ? "blue" : "neutral"} dot>{complete ? "Ready" : count > 0 ? "In progress" : "Draft"}</Pill>
     </span>
     <span className={styles.cardBody}><strong>{brief.title}</strong>{brief.sharedAccess && <span>Shared · {brief.sharedAccess === "viewer" ? "Viewer" : "Editor"}</span>}{view !== "list" && brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
-    <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{Number.isNaN(date.getTime()) ? "Unknown date" : dateFormatter.format(date)}</time></span>
-  </button><div className={styles.cardMembers}><BriefPeople compact brief={brief} onContributorsChange={brief.sharedAccess ? undefined : (members) => onMembersChange(brief.id, members)} /></div><BriefActions className={styles.cardActions} brief={brief} onRename={onRename} onDelete={onDelete} onNew={onNew} /></div>; })}</div>;
+  </button><div className={styles.cardFooter}>
+    <time dateTime={brief.updatedAt ?? brief.createdAt}>{Number.isNaN(date.getTime()) ? "Unknown date" : dateFormatter.format(date)}</time>
+    <div className={styles.cardControls}><BriefPeople compact brief={brief} onContributorsChange={brief.sharedAccess ? undefined : (members) => onMembersChange(brief.id, members)} />
+      <BriefActions className={styles.cardActions} brief={brief} onRename={onRename} onDelete={onDelete} onNew={onNew} />
+    </div>
+  </div></div>; })}</div>;
 }

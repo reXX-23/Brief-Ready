@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthUser } from "../auth/hooks";
 import { invitationApi } from "./api";
@@ -19,6 +19,9 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
   const { data: user } = useAuthUser();
   const [open, setOpen] = useState(initialOpen);
   const [inviting, setInviting] = useState(false);
+  const [panel, setPanel] = useState<"members" | "activity">("members");
+  const carouselId = useId();
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const [names, setNames] = useState((brief.members || []).join("\n"));
   const [error, setError] = useState("");
   const people = useQuery({ queryKey: ["brief-people", user?.id, brief.id], enabled: !!user,
@@ -29,12 +32,33 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
   const preview = people.data?.members.slice(0, compact ? 2 : 3) || [];
   function close() { setOpen(false); onClosed?.(); }
   return <>{!hideTrigger && <button type="button" className={[styles.trigger, compact ? styles.compact : styles.headerTrigger].join(" ")}
-    aria-label={`View members for ${brief.title}`} aria-haspopup="dialog" onClick={() => { setOpen(true); void people.refetch(); }}>
+    aria-label={`View members for ${brief.title}`} aria-haspopup="dialog" aria-expanded={open || inviting} onClick={() => { setPanel("members"); setOpen(true); void people.refetch(); }}>
     {preview.length ? <span className={styles.avatarStack} aria-hidden="true">{preview.map((person, index) => <span key={person.userId} className={`${styles.avatar} ${styles.smallAvatar} ${styles[`tone${index % 4}`]}`}>{initials(person.name)}</span>)}</span> : <span className={styles.peopleIcon}><Icon name="people" size={19} /></span>}
     {!compact && <span>Members</span>}<span className={styles.count} aria-label={count === undefined ? (people.isPending ? "Member count loading" : "Member count unavailable") : `${count} members`}>{count ?? (people.isPending ? "…" : "—")}</span>
   </button>}{open && <DashboardDialog title="People with access" onClose={close} showStorageError={false} className={`${styles.dialog} ${styles.peopleDialog}`}>
     <div className={styles.subtitle}><span>{brief.title}</span><span className={styles.role}>{count === undefined ? "Loading…" : `${count} ${count === 1 ? "member" : "members"}`}</span></div>
-    <div className={styles.rosterLayout}><div className={styles.body}>
+    <div className={styles.carouselToolbar}>
+      <div className={styles.carouselTabs} role="tablist" aria-label="Members and activity" onKeyDown={(event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === "Home" ? "members" : event.key === "End" ? "activity" : panel === "members" ? "activity" : "members";
+        setPanel(next); document.getElementById(`${carouselId}-tab-${next}`)?.focus();
+      }}>
+        <button type="button" role="tab" id={`${carouselId}-tab-members`} aria-controls={`${carouselId}-members`} aria-selected={panel === "members"} tabIndex={panel === "members" ? 0 : -1} onClick={() => setPanel("members")}><Icon name="people" size={17} />Members{count !== undefined && <span>{count}</span>}</button>
+        <button type="button" role="tab" id={`${carouselId}-tab-activity`} aria-controls={`${carouselId}-activity`} aria-selected={panel === "activity"} tabIndex={panel === "activity" ? 0 : -1} onClick={() => setPanel("activity")}><Icon name="activity" size={17} />Activity</button>
+      </div>
+    </div>
+    <div className={styles.carouselViewport} onTouchStart={(event) => {
+      if ((event.target as HTMLElement).closest("input,textarea,select,button,a,summary")) { swipe.current = null; return; }
+      const touch = event.touches[0]; swipe.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    }} onTouchEnd={(event) => {
+      const touch = event.changedTouches[0], start = swipe.current; swipe.current = null;
+      if (!touch || !start) return;
+      const x = touch.clientX - start.x, y = touch.clientY - start.y;
+      if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 1.5) setPanel(x < 0 ? "activity" : "members");
+    }}>
+      <div className={styles.carouselTrack} style={{ transform: `translateX(${panel === "members" ? "0" : "-50%"})` }}>
+      <div className={styles.carouselSlide} id={`${carouselId}-members`} role="tabpanel" aria-labelledby={`${carouselId}-tab-members`} aria-hidden={panel !== "members"} inert={panel !== "members"} tabIndex={0}><div className={styles.body}>
       {people.data?.canInvite && people.data.workspaceId && <Button shape="pill" onClick={() => { setOpen(false); setInviting(true); }}><Icon name="plus" size={17} />Invite member</Button>}
       <p className={styles.summary}>People who can view or edit this brief, including workspace members and invited guests.</p>
       {people.isPending && <p role="status">Loading members…</p>}
@@ -53,6 +77,6 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
           {error && <p role="alert" className={styles.error}>{error}</p>}<Button type="submit">Save contributors</Button>
         </AsyncForm>
       </details>}
-    </div><BriefActivityPanel briefId={brief.id} /></div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} ${count === 1 ? "person" : "people"} with access`}</span><button type="button" onClick={close}>Done</button></footer>
+    </div></div><div className={styles.carouselSlide} id={`${carouselId}-activity`} role="tabpanel" aria-labelledby={`${carouselId}-tab-activity`} aria-hidden={panel !== "activity"} inert={panel !== "activity"} tabIndex={0}><BriefActivityPanel briefId={brief.id} active={open && panel === "activity"} /></div></div></div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} ${count === 1 ? "person" : "people"} with access`}</span><button type="button" onClick={close}>Done</button></footer>
   </DashboardDialog>}{inviting && people.data?.workspaceId && <ShareDialog workspaceId={people.data.workspaceId} briefId={brief.id} owner={people.data.isOwner === true} onClose={() => { setInviting(false); setOpen(true); }} />}</>;
 }

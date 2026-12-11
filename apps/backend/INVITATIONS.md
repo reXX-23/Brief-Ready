@@ -43,8 +43,9 @@ Contributor names remain separately editable by permitted writers; they do not c
 ## Members, invitations, activity and leaving
 
 Apply `supabase/migrations/202612120004_brief_activity_leave.sql` after the people migration.
-The Members dialog shows people on the left and recent activity on the right; on small
-screens the activity panel follows the roster. Owners/admins can choose **Invite member**
+The Members dialog has a two-slide carousel: **Members** and **Activity**. Switch using
+the tabs, keyboard arrows, or a horizontal swipe. Inactive panels
+are excluded from keyboard focus and screen readers. Owners/admins can choose **Invite member**
 to open the same Share dialog. Brief guests cannot grant access to other accounts.
 
 Activity uses actual version history, invitation creation/acceptance/revocation, and

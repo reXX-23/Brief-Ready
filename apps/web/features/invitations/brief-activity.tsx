@@ -11,10 +11,10 @@ const descriptions: Record<BriefActivity["action"], string> = {
   joined: "joined the brief", revoked_invitation: "Invitation revoked", left_brief: "left the brief", left_workspace: "left the workspace",
 };
 
-export default function BriefActivityPanel({ briefId }: { briefId: string }) {
+export default function BriefActivityPanel({ briefId, active = true }: { briefId: string; active?: boolean }) {
   const { data: user } = useAuthUser();
-  const activity = useQuery({ queryKey: ["brief-activity", user?.id, briefId], enabled: !!user,
-    queryFn: () => invitationApi.activity(briefId), retry: false, staleTime: 10_000, refetchInterval: 30_000 });
+  const activity = useQuery({ queryKey: ["brief-activity", user?.id, briefId], enabled: !!user && active,
+    queryFn: () => invitationApi.activity(briefId), retry: false, staleTime: 10_000, refetchInterval: active ? 30_000 : false });
   return <aside className={styles.activityPanel} aria-label="Brief activity"><div className={styles.activityTitle}><Icon name="activity" size={18} /><h3>Activity</h3></div>
     <p className={styles.summary}>Latest 100 updates, invitations, and membership changes.</p>
     {activity.isPending && <p role="status">Loading activity…</p>}

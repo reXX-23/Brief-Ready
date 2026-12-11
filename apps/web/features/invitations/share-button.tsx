@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DashboardDialog from "../../app/components/dashboard/dashboard-dialog";
 import { AsyncForm } from "../../app/components/shared/async-form";
@@ -17,6 +17,7 @@ export default function ShareButton({ workspaceId, briefId, owner = false }: { w
 }
 
 export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspaceId: string; briefId?: string; owner: boolean; onClose: () => void }) {
+  const resultId = useId();
   const { data: user } = useAuthUser();
   const client = useQueryClient();
   const [method, setMethod] = useState<InvitationInput["method"]>("link");
@@ -29,30 +30,36 @@ export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspac
   const revoke = useMutation({ mutationFn: invitationApi.revoke, onSuccess: () => { create.reset(); void client.invalidateQueries({ queryKey: key }); } });
   const busy = create.isPending || revoke.isPending;
   const value = create.data?.code || create.data?.link;
-  return <DashboardDialog title={briefId ? "Share this brief" : "Invite to workspace"} onClose={() => { if (!busy) onClose(); }} showStorageError={false}>
-    <AsyncForm className={styles.form} onSubmit={async () => {
+  const invitations = list.data?.filter((item) => item.brief_id === (briefId || null)) || [];
+  return <DashboardDialog title={briefId ? "Share this brief" : "Invite to workspace"} onClose={() => { if (!busy) onClose(); }} showStorageError={false} className={styles.shareDialog}>
+    <div className={styles.shareBody}>
+    <div className={styles.scopeNote}><span className={styles.scopeIcon}><Icon name="lock" size={18} /></span><div><strong>{briefId ? "Only this brief" : "Workspace access"}</strong><p>{briefId ? "Guests access only this brief and its files. Other briefs stay private." : "Choose the access each invited member will have."}</p></div></div>
+    <AsyncForm className={`${styles.form} ${styles.shareForm}`} onSubmit={async () => {
       setCopied(false);
       await create.mutateAsync({ workspaceId, briefId, scope: briefId ? "brief" : "workspace", method, role, expiresInHours: hours }).catch(() => undefined);
     }}>
-      <p>{briefId ? "Guests can access only this brief and its files. They will not become workspace members." : "Members can access this workspace according to their assigned role."}</p>
       <label>Invitation method<select value={method} onChange={(event) => { setMethod(event.target.value as InvitationInput["method"]); create.reset(); }} disabled={busy}>
         <option value="link">Copy invitation link</option><option value="code">Create invitation code</option>
       </select></label>
-      <label>Access role<select value={role} onChange={(event) => setRole(event.target.value)} disabled={busy}><option value="viewer">Viewer</option><option value="editor">Editor</option>{!briefId && owner && <option value="admin">Admin</option>}</select></label>
-      <label>Expires in<select value={hours} onChange={(event) => setHours(Number(event.target.value))} disabled={busy}><option value={1}>1 hour</option><option value={24}>24 hours</option><option value={168}>7 days</option></select></label>
-      <Button type="submit" disabled={busy}>{create.isPending ? "Creating invitation…" : "Create invitation"}</Button>
+      <div className={styles.shareFields}><label>Access role<select value={role} onChange={(event) => setRole(event.target.value)} disabled={busy}><option value="viewer">Viewer</option><option value="editor">Editor</option>{!briefId && owner && <option value="admin">Admin</option>}</select></label>
+      <label>Expires in<select value={hours} onChange={(event) => setHours(Number(event.target.value))} disabled={busy}><option value={1}>1 hour</option><option value={24}>24 hours</option><option value={168}>7 days</option></select></label></div>
+      <Button type="submit" shape="pill" className={styles.shareButton} disabled={busy}><Icon name="plus" size={16} />{create.isPending ? "Creating invitation…" : "Create invitation"}</Button>
       {create.error && <p className={styles.error} role="alert">{create.error.message}</p>}
-      {create.data && <div className={styles.result} role="status">
-        <label>{create.data.code ? "Invitation code" : "Invitation link"}<input readOnly value={value || ""} onFocus={(event) => event.target.select()} /></label>
-        <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(value || ""); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Copied" : "Copy"}</Button>
-        <p>Single use. Shown only now; create a new invitation if you lose it. Any signed-in person with this invitation can accept.</p>
+      {create.data && <div className={`${styles.result} ${styles.shareResult}`} role="status">
+        <label htmlFor={resultId}>{create.data.code ? "Invitation code" : "Invitation link"}</label><div className={styles.copyRow}><input id={resultId} readOnly value={value || ""} onFocus={(event) => event.target.select()} /><Button variant="secondary" shape="pill" onClick={async () => { try { await navigator.clipboard.writeText(value || ""); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Copied" : "Copy"}</Button></div>
+        <p>Single use. Copy it before closing. Any signed-in person with this invitation can accept.</p>
       </div>}
     </AsyncForm>
-    <div className={styles.form}><h3>Invitations</h3>{list.error && <p role="alert">{list.error.message}</p>}
-      <ul className={styles.list}>{list.data?.filter((item) => item.brief_id === (briefId || null)).map((item) => <li key={item.id}>
-        <span>{item.email || `Anyone with the ${item.method}`} · {item.role}<br /><small>{item.accepted_at ? "Accepted" : item.revoked_at ? "Revoked" : `Expires ${new Date(item.expires_at).toLocaleString()}`}</small></span>
-        {!item.accepted_at && !item.revoked_at && (owner || item.role !== "admin") && <Button variant="text" disabled={busy} onClick={() => revoke.mutate(item.id)}>Revoke</Button>}
+    <section className={styles.invitationHistory} aria-label="Invitations"><div className={styles.historyHeading}><h3>Invitations</h3><span>{invitations.length}</span></div>
+      {list.isPending && <p className={styles.historyHint} role="status">Loading invitations…</p>}
+      {list.error && <p className={styles.error} role="alert">{list.error.message}</p>}
+      {!list.isPending && !list.error && !invitations.length && <p className={styles.historyHint}>No invitations yet. Create a link or code to get started.</p>}
+      <ul className={styles.invitationList}>{invitations.map((item) => <li key={item.id}>
+        <span className={styles.invitationIcon}><Icon name={item.method === "code" ? "grid" : "share"} size={17} /></span>
+        <div className={styles.invitationInfo}><strong>{item.email || (item.method === "code" ? "Invitation code" : "Invitation link")}</strong><span>{item.role.charAt(0).toUpperCase() + item.role.slice(1)} access{!item.accepted_at && !item.revoked_at && <> · Expires <time dateTime={item.expires_at}>{new Date(item.expires_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></>}</span></div>
+        {item.accepted_at || item.revoked_at ? <span className={`${styles.invitationStatus} ${item.accepted_at ? styles.accepted : ""}`}>{item.accepted_at ? "Accepted" : "Revoked"}</span> : (owner || item.role !== "admin") && <button type="button" className={styles.revokeButton} disabled={busy} onClick={() => revoke.mutate(item.id)}>Revoke</button>}
       </li>)}</ul>{revoke.error && <p className={styles.error} role="alert">{revoke.error.message}</p>}
-    </div>
+    </section></div>
+    <footer className={styles.shareFooter}><span><Icon name="lock" size={14} />Private access</span><Button variant="primary" shape="pill" className={styles.shareButton} disabled={busy} onClick={onClose}>Done</Button></footer>
   </DashboardDialog>;
 }

@@ -26,11 +26,19 @@ export default function SettingsPage({ section }: { section: "general" | "member
     </label><footer className={styles.formFooter}><Button type="submit" disabled={!canManage || !name.trim() || name.trim() === workspace.name}>Save changes</Button></footer>
     {!canManage && <p>Only workspace owners and admins can rename this workspace.</p>}
     <p role="status">{message}</p></AsyncForm> : section === "members" ? <>
-      <p>These accounts have access to this workspace. Brief-only guests do not become workspace members.</p>
-      {canManage && <ShareButton workspaceId={workspace.id} owner={role === "owner"} />}
-      <Table caption="Workspace account memberships"><thead><tr><th>Account</th><th>Role</th></tr></thead><tbody>
-        {workspace.accessMembers.map((member) => <tr key={member.userId}><td>{member.userId === user?.id ? user.email : member.userId}</td><td>{member.role}</td></tr>)}
-      </tbody></Table>
+      <div className={styles.membersHeader}>
+        <div><div className={styles.membersTitle}><h2>People with access</h2><span>{workspace.accessMembers.length}</span></div>
+          <p>Manage who can access {workspace.name}.</p></div>
+        {canManage && <ShareButton workspaceId={workspace.id} owner={role === "owner"} />}
+      </div>
+      <div className={styles.membersTable}><Table caption="Workspace account memberships"><thead><tr><th>Account</th><th>Role</th></tr></thead><tbody>
+        {workspace.accessMembers.map((member) => {
+          const isYou = member.userId === user?.id;
+          const account = (isYou ? user.email : null) || member.userId;
+          return <tr key={member.userId}><td><div className={styles.accountIdentity}><span className={styles.memberAvatar} aria-hidden="true">{account.slice(0, 2).toUpperCase()}</span><span className={styles.accountName}>{account}{isYou && <small>You</small>}</span></div></td><td><span className={styles.roleBadge}>{member.role}</span></td></tr>;
+        })}
+      </tbody></Table></div>
+      <p className={styles.membersHint}>Brief-only guests can access their shared briefs and are listed separately from workspace members.</p>
     </> : <><h2>Download workspace data</h2><p>Your briefs and sources are saved in your workspace database. Attachment preview links in an export expire; the files remain in private storage.</p>
       <Button onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), workspace }, null, 2)], { type: "application/json" }));

@@ -3,6 +3,78 @@ import { randomUUID } from "node:crypto";
 
 test.setTimeout(120_000);
 
+for (const width of [1280, 390]) {
+  test(`card members and Modify do not overlap in grid or list at width ${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    expect((await page.request.post("/api/auth/verify-email", { data: { email: `cards-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+    const workspaceId = (await (await page.request.post("/api/auth/workspaces/current")).json()).id;
+    const ownId = randomUUID(), sharedId = randomUUID();
+    expect((await page.request.post(`/api/auth/workspaces/${workspaceId}/briefs`, { data: { id: ownId, title: "My project card", request: "", category: "Website", questions: [], answers: {}, createdAt: "2026-12-12T00:00:00Z" } })).ok()).toBe(true);
+    await page.route("**/api/auth/sharing/shared-briefs?guest_only=true", (route) => route.fulfill({ json: [{ id: sharedId, title: "Shared project card", category: "Website", role: "editor", detailCount: 0, answeredCount: 0, createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z" }] }));
+    await page.route("**/api/auth/sharing/shared-briefs/*/members", (route) => route.fulfill({ json: { count: 2, members: [
+      { userId: randomUUID(), name: "Alex Taylor", role: "owner", scope: "workspace" },
+      { userId: randomUUID(), name: "Will Turner", role: "editor", scope: "brief" },
+    ] } }));
+    await page.goto("/dashboard/briefs");
+    for (const view of ["Grid view", "List view"]) {
+      await page.getByRole("button", { name: view, exact: true }).click({ timeout: 60_000 });
+      for (const title of ["My project card", "Shared project card"]) {
+        const members = page.getByRole("button", { name: `View members for ${title}`, exact: true });
+        const modify = page.getByRole("button", { name: `Modify ${title}`, exact: true });
+        await expect(members).toContainText("2");
+        await expect(modify).toBeVisible();
+        const a = (await members.boundingBox())!, b = (await modify.boundingBox())!;
+        expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+        const frame = (await page.getByRole("button", { name: `Open ${title}`, exact: true }).locator("..").boundingBox())!;
+        expect(a.x).toBeGreaterThanOrEqual(frame.x);
+        expect(b.x + b.width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(a.y + a.height).toBeLessThanOrEqual(frame.y + frame.height);
+        expect(b.y + b.height).toBeLessThanOrEqual(frame.y + frame.height);
+      }
+      const group = page.getByRole("button", { name: "View members for Shared project card", exact: true });
+      await group.hover();
+      await expect.poll(() => group.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(238, 236, 232)");
+      expect(parseFloat(await group.evaluate((element) => getComputedStyle(element).borderRadius))).toBeGreaterThan(20);
+      await page.screenshot({ path: testInfo.outputPath(`${view.replace(" ", "-")}.png`), fullPage: true, animations: "disabled" });
+      await page.getByRole("button", { name: "Modify Shared project card", exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Leave brief", exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`share modal keeps its header and footer visible with long history at width ${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    expect((await page.request.post("/api/auth/verify-email", { data: { email: `share-ui-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+    const workspaceId = (await (await page.request.post("/api/auth/workspaces/current")).json()).id;
+    const briefId = randomUUID();
+    expect((await page.request.post(`/api/auth/workspaces/${workspaceId}/briefs`, { data: { id: briefId, title: "Share layout", request: "", category: "Website", questions: [], answers: {}, createdAt: "2026-12-12T00:00:00Z" } })).ok()).toBe(true);
+    const invitations = Array.from({ length: 20 }, (_, index) => ({ id: randomUUID(), brief_id: briefId, scope: "brief", role: "viewer", email: null, method: index % 2 ? "code" : "link", expires_at: "2099-01-01T12:00:00Z", accepted_at: index % 3 === 0 ? "2026-12-12T00:00:00Z" : null, revoked_at: null }));
+    await page.route("**/api/auth/sharing/invitations?workspace_id=*", (route) => route.fulfill({ json: invitations }));
+    await page.goto(`/dashboard/briefs/${briefId}`);
+    await page.getByRole("button", { name: "Share brief", exact: true }).click({ timeout: 60_000 });
+    const dialog = page.getByRole("dialog", { name: "Share this brief", exact: true });
+    await expect(dialog.getByRole("heading", { name: "Invitations", exact: true })).toBeVisible();
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(844);
+    const role = (await dialog.getByLabel("Access role").boundingBox())!;
+    const expires = (await dialog.getByLabel("Expires in").boundingBox())!;
+    expect(Math.abs(role.y - expires.y)).toBeLessThan(2);
+    const headingBefore = (await dialog.getByRole("heading", { name: "Share this brief", exact: true }).boundingBox())!.y;
+    await dialog.locator('[class*="shareBody"]').evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await expect(dialog.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close dialog", exact: true })).toBeVisible();
+    expect((await dialog.getByRole("heading", { name: "Share this brief", exact: true }).boundingBox())!.y).toBe(headingBefore);
+    await dialog.locator('[class*="shareBody"]').evaluate((element) => { element.scrollTop = 0; });
+    await page.screenshot({ path: testInfo.outputPath("share-modal.png"), fullPage: true, animations: "disabled" });
+    await dialog.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+}
+
 test("share action is black and rounded above the title with an actual member count", async ({ page }, testInfo) => {
   expect((await page.request.post("/api/auth/verify-email", { data: { email: `owner-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
   const workspace = (await (await page.request.post("/api/auth/workspaces/current")).json()).id;
@@ -22,7 +94,20 @@ test("share action is black and rounded above the title with an actual member co
   const dialog = page.getByRole("dialog", { name: "People with access", exact: true });
   await expect(dialog).toContainText("1 member");
   await expect(dialog).toContainText("Owner");
+  await expect(dialog.getByRole("tab", { name: /Members/ })).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("complementary", { name: "Brief activity", exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("group", { name: "Carousel navigation", exact: true })).toHaveCount(0);
+  await dialog.getByRole("tab", { name: "Activity", exact: true }).click();
+  await expect(dialog.getByRole("tab", { name: "Activity", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(dialog.getByRole("complementary", { name: "Brief activity", exact: true })).toContainText("created the brief");
+  await expect.poll(async () => Math.round((await dialog.getByRole("tabpanel", { name: "Activity", exact: true }).boundingBox())!.x - (await dialog.boundingBox())!.x)).toBe(0);
+  await page.screenshot({ path: testInfo.outputPath("members-activity-carousel.png"), fullPage: true, animations: "disabled" });
+  await dialog.getByRole("tab", { name: /Members/ }).click();
+  await dialog.getByRole("tab", { name: /Members/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("tab", { name: "Activity", exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog.getByRole("tab", { name: /Members/ })).toHaveAttribute("aria-selected", "true");
   await dialog.getByRole("button", { name: "Invite member", exact: true }).click();
   const shareDialog = page.getByRole("dialog", { name: "Share this brief", exact: true });
   await expect(shareDialog).toBeVisible();
@@ -111,7 +196,17 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
   else {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Workspace menu", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Join with link or code", exact: true }).click();
+    const menu = page.getByRole("menu", { name: "Workspace menu", exact: true });
+    await expect(menu.getByRole("menuitem", { name: "Create workspace", exact: true })).toHaveCount(0);
+    const items = await menu.getByRole("menuitem").allTextContents();
+    expect(items.slice(-2)).toEqual(["Settings", "Log out"]);
+    expect(items.some((label) => label.includes("✓"))).toBe(false);
+    if (kind === "code") {
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Join Brief", exact: true }).click();
+    } else {
+      await menu.getByRole("menuitem", { name: "Join with link or code", exact: true }).click();
+    }
     await page.getByLabel("Invitation link or code").fill(secret);
   }
   await expect(page.getByRole("button", { name: "Accept invitation", exact: true })).toBeVisible({ timeout: 60_000 });
@@ -158,6 +253,7 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
   await expect(roster).toContainText("Project Owner");
   await expect(roster).toContainText("Invited Client");
   await expect(roster).toContainText("Viewer");
+  await roster.getByRole("tab", { name: "Activity", exact: true }).click();
   await expect(roster.getByRole("complementary", { name: "Brief activity", exact: true })).toContainText("joined the brief");
   await expect(roster.getByRole("button", { name: "Invite member", exact: true })).toHaveCount(0);
   await expect(roster.locator("input, textarea, select")).toHaveCount(0);

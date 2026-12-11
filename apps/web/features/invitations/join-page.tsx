@@ -10,6 +10,7 @@ import { AsyncForm } from "../../app/components/shared/async-form";
 import { Button } from "../../app/components/shared/button";
 import { invitationApi } from "./api";
 import InvitationSignIn from "./sign-in";
+import NewBriefButton from "../../app/components/dashboard/new-brief-button";
 import styles from "./invitations.module.css";
 
 const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
@@ -29,7 +30,7 @@ export default function JoinPage() {
 
 export function JoinInvitationButton() {
   const [open, setOpen] = useState(false);
-  return <><Button variant="secondary" onClick={() => setOpen(true)}>Join with link or code</Button>
+  return <><NewBriefButton label="Join Brief" onClick={() => setOpen(true)} />
     {open && <JoinInvitationDialog onClose={() => setOpen(false)} onAccepted={() => setOpen(false)} />}</>;
 }
 

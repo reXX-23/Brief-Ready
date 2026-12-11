@@ -10,7 +10,10 @@ import styles from "./action-dropdown.module.css";
 function menuPosition(bounds: DOMRect, count: number, workspace = false) {
   const height = count * 40 + (workspace ? 116 : 12);
   const width = Math.min(workspace ? 300 : 190, window.innerWidth - 16);
-  return { top: window.innerHeight - bounds.bottom >= height + 8 ? bounds.bottom + 6 : Math.max(8, bounds.top - height - 6), left: Math.max(8, Math.min(workspace ? bounds.left : bounds.right - width, window.innerWidth - width - 8)) };
+  const placement = window.innerHeight - bounds.bottom >= height + 8
+    ? { top: bounds.bottom + 6 }
+    : { bottom: window.innerHeight - bounds.top + 6 };
+  return { ...placement, left: Math.max(8, Math.min(workspace ? bounds.left : bounds.right - width, window.innerWidth - width - 8)) };
 }
 
 type Action = { label: string; icon: IconName; onSelect: () => void };
@@ -18,7 +21,7 @@ export function ActionDropdown({ label = "Modify", menuLabel, options, className
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [position, setPosition] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const open = position !== null;
   function show() {
     const bounds = trigger.current?.getBoundingClientRect();
