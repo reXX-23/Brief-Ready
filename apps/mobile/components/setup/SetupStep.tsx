@@ -1,0 +1,106 @@
+import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Icon } from "@/components/icons/Icon";
+import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController";
+import { SafeScreen } from "@/components/layout/SafeScreen";
+import { colors, fonts } from "@/theme/tokens";
+
+export function SetupStep({
+  title,
+  step,
+  totalSteps = 4,
+  backHref,
+  children,
+}: {
+  title: string;
+  step: number;
+  totalSteps?: number;
+  backHref?: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+
+  return (
+    <SafeScreen backgroundColor={colors.background} maxWidth={480}>
+      <AppKeyboardAvoidingView>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => (backHref ? router.replace(backHref as never) : router.back())}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={10}
+            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
+          >
+            <Icon name="back" size={20} color={colors.foreground} />
+          </Pressable>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${(step / totalSteps) * 100}%` }]} />
+          </View>
+          <Text style={styles.stepText}>
+            {step}/{totalSteps}
+          </Text>
+        </View>
+        <View style={styles.content}>
+          <Text style={styles.title}>{title}</Text>
+          {children}
+        </View>
+      </AppKeyboardAvoidingView>
+    </SafeScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  progressTrack: {
+    flex: 1,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.surfaceSubtle,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.foreground,
+    borderRadius: 3,
+  },
+  stepText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.textMuted,
+  },
+  content: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+    gap: 20,
+  },
+  title: {
+    fontFamily: fonts.heading,
+    fontSize: 28,
+    fontWeight: "600",
+    color: colors.foreground,
+    letterSpacing: -0.5,
+  },
+});
