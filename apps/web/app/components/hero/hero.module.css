@@ -100,7 +100,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   min-height: 44px; padding: 10px 16px; border: 1px solid #dadbde; border-radius: 999px;
   background: transparent; cursor: pointer;
-  color: #33333a; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 500;
+  color: #33333a; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 15px; font-weight: 600;
   transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
 .category svg { color: #7c7d83; flex-shrink: 0; }
@@ -138,7 +138,7 @@
   .composer { padding: 20px 18px 14px; }
   .composer textarea { font-size: 16px; min-height: 80px; }
   .categories { margin-top: 32px; }
-  .category { padding: 9px 12px; font-size: 13px; }
+  .category { padding: 9px 12px; font-size: 14px; }
   .mode { font-size: 15px; }
   .composerArea { margin-top: 28px; }
   .templateForm { padding: 20px; }
@@ -149,7 +149,7 @@
   .hero { padding-inline: 16px; }
   .description { font-size: 16px; line-height: 1.45; }
   .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; margin-inline: auto; gap: 8px; }
-  .category { gap: 6px; padding-inline: 10px; font-size: 12px; }
+  .category { gap: 6px; padding-inline: 10px; font-size: 13px; }
   .composer { padding: 18px 16px 14px; }
   .composer textarea { min-height: 86px; }
   .composerTools { gap: 8px; }

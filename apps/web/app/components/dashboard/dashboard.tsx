@@ -8,6 +8,7 @@ import DashboardSidebar from "./dashboard-sidebar";
 import Icon from "./icons";
 import NewBriefButton from "./new-brief-button";
 import { Button } from "../shared/button";
+import { useAutoResizeTextarea } from "../shared/use-auto-resize-textarea";
 import NewBriefDialog from "./new-brief-dialog";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 import DashboardLibrary from "./dashboard-library";
@@ -44,6 +45,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const focusPending = useRef(false);
   const previousPage = useRef("/dashboard");
+  useAutoResizeTextarea(composerRef, request, isHome);
 
   useEffect(() => {
     if (!isSearch) previousPage.current = pathname;

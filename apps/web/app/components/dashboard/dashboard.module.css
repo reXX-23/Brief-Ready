@@ -53,10 +53,10 @@
 .hero h1 > span { display: block; }
 .greetingDot { color: #ff7a3d; }
 .categoryTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
-.categoryTabs button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; padding: 12px; border: 1px solid #e7e3de; border-radius: 10px; background: #fff; color: #171717; font-size: 15px; font-weight: 600; }
+.categoryTabs button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 8px 12px; border: 1px solid transparent; border-radius: 999px; background: #fff; color: #171717; font-size: 15px; font-weight: 600; }
 .categoryTabs button:hover { background: var(--silver-surface); }
-.categoryTabs button[aria-pressed="true"] { border-color: #111; background: #111; color: #fff; box-shadow: none; }
-.categoryTabs button[aria-pressed="true"]:hover { background: #252525; border-color: #252525; }
+.categoryTabs button[aria-pressed="true"] { border-color: transparent; background: #111; color: #fff; box-shadow: none; }
+.categoryTabs button[aria-pressed="true"]:hover { background: #252525; border-color: transparent; }
 .composer { margin-top: 32px; padding: 14px 16px 12px; border: 1px solid transparent; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; }
 .composer textarea { display: block; width: 100%; min-height: 56px; padding: 3px 4px; resize: none; border: 0; outline: none !important; background: transparent; color: #171717; font-size: 16px; line-height: 1.5; }
 .composer textarea::placeholder { color: #9a938d; opacity: 1; }
@@ -173,7 +173,7 @@
   .hero { width: calc(100% - 32px); min-height: 400px; margin-top: 64px; padding-bottom: 60px; }
   .hero h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -1px; }
   .categoryTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-  .categoryTabs button { min-height: 44px; font-size: 14px; gap: 8px; padding: 8px; }
+  .categoryTabs button { min-height: 40px; font-size: 14px; gap: 8px; padding: 7px 10px; }
   .composer { margin-top: 28px; padding: 14px 10px 10px; }
   .composer textarea { min-height: 64px; font-size: 16px; padding-inline: 3px; }
   .composerToolbar { flex-wrap: wrap; gap: 10px; }
@@ -342,3 +342,7 @@
 .listView .projectCardFrame > .projectCard { padding-right: 116px; }
 .listView .projectCardFrame > .cardActions { top: 50%; bottom: auto; transform: translateY(-50%); }
 .listView .projectCardFrame .cardMeta { padding-right: 0; }
+
+.shell .categoryTabs button:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }
+
+.composer textarea { max-height: min(40dvh, 320px); overflow-y: hidden; }

@@ -6,6 +6,11 @@ import Icon from "./icons";
 import type { IconName } from "./icons";
 import styles from "./action-dropdown.module.css";
 
+function menuPosition(bounds: DOMRect, count: number) {
+  const height = count * 40 + 12;
+  return { top: window.innerHeight - bounds.bottom >= height + 8 ? bounds.bottom + 6 : Math.max(8, bounds.top - height - 6), left: Math.max(8, Math.min(bounds.right - 190, window.innerWidth - 198)) };
+}
+
 type Action = { label: string; icon: IconName; onSelect: () => void };
 export function ActionDropdown({ label = "Modify", menuLabel, options, className }: { label?: string; menuLabel: string; options: Action[]; className?: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -16,20 +21,23 @@ export function ActionDropdown({ label = "Modify", menuLabel, options, className
   function show() {
     const bounds = trigger.current?.getBoundingClientRect();
     if (!bounds) return;
-    const height = options.length * 40 + 12;
-    setPosition({ top: window.innerHeight - bounds.bottom >= height + 8 ? bounds.bottom + 6 : Math.max(8, bounds.top - height - 6), left: Math.max(8, Math.min(bounds.right - 190, window.innerWidth - 198)) });
+    setPosition(menuPosition(bounds, options.length));
   }
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    menu.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     function outside(event: PointerEvent) { if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setPosition(null); }
-    function close() { setPosition(null); }
-    function scroll(event: Event) { if (!menu.current?.contains(event.target as Node)) close(); }
+    function reposition() {
+      const bounds = trigger.current?.getBoundingClientRect();
+      if (!bounds || bounds.bottom < 0 || bounds.top > window.innerHeight || bounds.right < 0 || bounds.left > window.innerWidth) { setPosition(null); return; }
+      setPosition(menuPosition(bounds, options.length));
+    }
+    function scroll(event: Event) { if (!menu.current?.contains(event.target as Node)) reposition(); }
     document.addEventListener("pointerdown", outside);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", reposition);
     window.addEventListener("scroll", scroll, true);
-    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", close); window.removeEventListener("scroll", scroll, true); };
-  }, [open]);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", reposition); window.removeEventListener("scroll", scroll, true); };
+  }, [open, options.length]);
   return <div className={[styles.root, className].filter(Boolean).join(" ")}>
     <button ref={trigger} type="button" className={styles.trigger} aria-label={menuLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => { if (open) setPosition(null); else show(); }} onKeyDown={(event) => { if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); show(); } }}>{label}<Icon name="chevron" size={13} /></button>
     {position && createPortal(<div ref={menu} id={menuId} role="menu" aria-label={menuLabel} className={styles.menu} style={position} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger.current) setPosition(null); }} onKeyDown={(event) => {
