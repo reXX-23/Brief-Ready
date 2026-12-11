@@ -182,6 +182,46 @@ def workspace_client():
                         "scope": "brief",
                     }
             return httpx.Response(200, json=list(people.values()))
+        if path == "brief_activity":
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "id": f"version-{row['version']}",
+                        "action": "created" if row["version"] == 1 else "updated",
+                        "actor": "Workspace owner",
+                        "createdAt": row["document"]["updatedAt"],
+                    }
+                    for row in state["versions"]
+                    if row["id"] == body["p_brief"]
+                ],
+            )
+        if path == "leave_brief_access":
+            row = state["briefs"][body["p_brief"]]
+            current_role = role(actor, row["workspace_id"])
+            if body["p_workspace"]:
+                if current_role == "owner":
+                    return httpx.Response(200, json={"error": "owner_cannot_leave"})
+                if not current_role:
+                    return httpx.Response(200, json={"error": "not_workspace_member"})
+                del memberships[row["workspace_id"]][actor]
+                for key in list(state["brief_guests"]):
+                    if (
+                        key[1] == actor
+                        and state["briefs"][key[0]]["workspace_id"] == row["workspace_id"]
+                    ):
+                        del state["brief_guests"][key]
+            else:
+                if current_role:
+                    return httpx.Response(200, json={"error": "workspace_access"})
+                state["brief_guests"].pop((row["id"], actor), None)
+            return httpx.Response(
+                200,
+                json={
+                    "scope": "workspace" if body["p_workspace"] else "brief",
+                    "workspaceId": row["workspace_id"],
+                },
+            )
         if path == "briefs" and "workspace_id" not in request.url.params:
             identifier = request.url.params.get("id", "").removeprefix("eq.")
             identifiers = (
@@ -499,6 +539,45 @@ def test_upload_policy_failure_returns_actionable_code_without_saving(workspace_
     assert response.json()["detail"]["code"] == "workspace_file_policy_denied"
     assert "row-level" not in response.text
     assert state["briefs"] == state["objects"] == {}
+
+
+def test_activity_is_scoped_and_guest_can_leave_without_deleting_the_brief(workspace_client):
+    client, state = workspace_client
+    saved = client.post(f"{BASE}/briefs", json=brief()).json()
+    other = client.post(f"{BASE}/briefs", json=brief()).json()
+    state["brief_guests"][(saved["id"], OTHER)] = "viewer"
+    headers = {"Authorization": "Bearer other-token"}
+    route = f"/api/v1/shared-briefs/{saved['id']}"
+    assert client.get(f"{route}/activity", headers=headers).json()[0]["action"] == "created"
+    assert (
+        client.get(f"/api/v1/shared-briefs/{other['id']}/activity", headers=headers).status_code
+        == 404
+    )
+    response = client.post(f"{route}/leave", headers=headers, json={"scope": "brief"})
+    assert response.status_code == 200
+    assert client.get(route, headers=headers).status_code == 404
+    assert client.get(f"{route}/members", headers=headers).status_code == 404
+    assert client.get(f"{route}/activity", headers=headers).status_code == 404
+    assert saved["id"] in state["briefs"] and other["id"] in state["briefs"]
+
+
+def test_owner_cannot_leave_and_workspace_viewer_can_leave_all_access(workspace_client):
+    client, state = workspace_client
+    saved = client.post(f"{BASE}/briefs", json=brief()).json()
+    route = f"/api/v1/shared-briefs/{saved['id']}"
+    assert client.post(f"{route}/leave", json={"scope": "workspace"}).status_code == 409
+    headers = {"Authorization": "Bearer viewer-token"}
+    assert (
+        client.post(f"{route}/leave", headers=headers, json={"scope": "brief"}).status_code == 409
+    )
+    state["brief_guests"][(saved["id"], VIEWER)] = "editor"
+    assert (
+        client.post(f"{route}/leave", headers=headers, json={"scope": "workspace"}).status_code
+        == 200
+    )
+    assert client.get(BASE, headers=headers).status_code == 404
+    assert client.get(route, headers=headers).status_code == 404
+    assert saved["id"] in state["briefs"]
 
 
 @pytest.mark.parametrize("guest_role", ["viewer", "editor"])

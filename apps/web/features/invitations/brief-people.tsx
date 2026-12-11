@@ -10,12 +10,15 @@ import Icon from "../../app/components/shared/icons";
 import { AsyncForm } from "../../app/components/shared/async-form";
 import { Button } from "../../app/components/shared/button";
 import styles from "../../app/components/dashboard/brief-members.module.css";
+import { ShareDialog } from "./share-button";
+import BriefActivityPanel from "./brief-activity";
 
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase(); }
 
-export default function BriefPeople({ brief, compact = false, onContributorsChange }: { brief: Brief; compact?: boolean; onContributorsChange?: (names: string[]) => Promise<boolean> }) {
+export default function BriefPeople({ brief, compact = false, onContributorsChange, initialOpen = false, hideTrigger = false, onClosed }: { brief: Brief; compact?: boolean; onContributorsChange?: (names: string[]) => Promise<boolean>; initialOpen?: boolean; hideTrigger?: boolean; onClosed?: () => void }) {
   const { data: user } = useAuthUser();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
+  const [inviting, setInviting] = useState(false);
   const [names, setNames] = useState((brief.members || []).join("\n"));
   const [error, setError] = useState("");
   const people = useQuery({ queryKey: ["brief-people", user?.id, brief.id], enabled: !!user,
@@ -24,14 +27,16 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
   const count = people.data?.count;
   const canEditContributors = !!onContributorsChange && !!people.data?.members.some((person) => person.userId === user?.id && person.role !== "viewer");
   const preview = people.data?.members.slice(0, compact ? 2 : 3) || [];
-  return <><button type="button" className={[styles.trigger, compact ? styles.compact : styles.headerTrigger].join(" ")}
+  function close() { setOpen(false); onClosed?.(); }
+  return <>{!hideTrigger && <button type="button" className={[styles.trigger, compact ? styles.compact : styles.headerTrigger].join(" ")}
     aria-label={`View members for ${brief.title}`} aria-haspopup="dialog" onClick={() => { setOpen(true); void people.refetch(); }}>
     {preview.length ? <span className={styles.avatarStack} aria-hidden="true">{preview.map((person, index) => <span key={person.userId} className={`${styles.avatar} ${styles.smallAvatar} ${styles[`tone${index % 4}`]}`}>{initials(person.name)}</span>)}</span> : <span className={styles.peopleIcon}><Icon name="people" size={19} /></span>}
-    {!compact && <span>Members</span>}<span className={styles.count} aria-label={count === undefined ? "Member count loading" : `${count} members`}>{count ?? (people.isPending ? "…" : "—")}</span>
-  </button>{open && <DashboardDialog title="People with access" onClose={() => setOpen(false)} showStorageError={false} className={styles.dialog}>
+    {!compact && <span>Members</span>}<span className={styles.count} aria-label={count === undefined ? (people.isPending ? "Member count loading" : "Member count unavailable") : `${count} members`}>{count ?? (people.isPending ? "…" : "—")}</span>
+  </button>}{open && <DashboardDialog title="People with access" onClose={close} showStorageError={false} className={`${styles.dialog} ${styles.peopleDialog}`}>
     <div className={styles.subtitle}><span>{brief.title}</span><span className={styles.role}>{count === undefined ? "Loading…" : `${count} ${count === 1 ? "member" : "members"}`}</span></div>
-    <div className={styles.body}>
-      <p className={styles.summary}>Workspace members and invited guests who can access this brief. This count shows access, not online activity.</p>
+    <div className={styles.rosterLayout}><div className={styles.body}>
+      {people.data?.canInvite && people.data.workspaceId && <Button shape="pill" onClick={() => { setOpen(false); setInviting(true); }}><Icon name="plus" size={17} />Invite member</Button>}
+      <p className={styles.summary}>People who can view or edit this brief, including workspace members and invited guests.</p>
       {people.isPending && <p role="status">Loading members…</p>}
       {people.error && <div role="alert"><p className={styles.error}>{people.error.message}</p><Button variant="secondary" onClick={() => { void people.refetch(); }}>Retry members</Button></div>}
       <ul className={styles.people}>{people.data?.members.map((person, index) => <li key={person.userId}>
@@ -43,11 +48,11 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
         <AsyncForm onSubmit={async () => {
           const next = [...new Set(names.split(/[\n,]+/).map((name) => name.trim()).filter(Boolean))];
           if (next.length > 20 || next.some((name) => name.length > 80)) { setError("Use up to 20 names, at most 80 characters each."); return; }
-          if (await onContributorsChange(next)) setOpen(false); else setError("Contributor names could not be saved.");
+          if (await onContributorsChange(next)) close(); else setError("Contributor names could not be saved.");
         }}><label htmlFor={`contributors-${brief.id}`}>Contributor names</label><textarea id={`contributors-${brief.id}`} value={names} onChange={(event) => setNames(event.target.value)} rows={4} maxLength={2000} />
           {error && <p role="alert" className={styles.error}>{error}</p>}<Button type="submit">Save contributors</Button>
         </AsyncForm>
       </details>}
-    </div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} people with access`}</span><button type="button" onClick={() => setOpen(false)}>Done</button></footer>
-  </DashboardDialog>}</>;
+    </div><BriefActivityPanel briefId={brief.id} /></div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} ${count === 1 ? "person" : "people"} with access`}</span><button type="button" onClick={close}>Done</button></footer>
+  </DashboardDialog>}{inviting && people.data?.workspaceId && <ShareDialog workspaceId={people.data.workspaceId} briefId={brief.id} owner={people.data.isOwner === true} onClose={() => { setInviting(false); setOpen(true); }} />}</>;
 }

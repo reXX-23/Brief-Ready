@@ -5,6 +5,8 @@ export type Invitation = { id: string; brief_id: string | null; scope: "workspac
 export type InvitationInput = { workspaceId: string; briefId?: string; scope: "workspace" | "brief"; role: string; method: "link" | "code"; expiresInHours: number };
 export type InvitationResult = { invitation: Invitation; link: string | null; code: string | null };
 export type BriefPerson = { userId: string; name: string; role: "owner" | "admin" | "editor" | "viewer"; scope: "workspace" | "brief" };
+export type BriefRoster = { count: number; members: BriefPerson[]; workspaceId?: string; canInvite?: boolean; isOwner?: boolean; canLeaveBrief?: boolean; canLeaveWorkspace?: boolean };
+export type BriefActivity = { id: string; action: "created" | "updated" | "invited" | "joined" | "revoked_invitation" | "left_brief" | "left_workspace"; actor: string | null; createdAt: string };
 export type GuestBrief = { id: string; title: string; category: string; role: "editor" | "viewer"; createdAt: string; updatedAt: string; detailCount?: number | null; answeredCount?: number };
 export async function sharingRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`/api/auth/sharing/${path}`, {
@@ -24,7 +26,9 @@ export const invitationApi = {
   accept: (secret: string, method: "link" | "code") => sharingRequest<{ scope: "workspace" | "brief"; workspaceId: string; briefId: string | null }>("invitations/accept", "POST", { secret, method }),
   briefs: () => sharingRequest<{ id: string; title: string }[]>("shared-briefs"),
   guestBriefs: () => sharingRequest<GuestBrief[]>("shared-briefs?guest_only=true"),
-  people: (id: string) => sharingRequest<{ count: number; members: BriefPerson[] }>(`shared-briefs/${id}/members`),
+  people: (id: string) => sharingRequest<BriefRoster>(`shared-briefs/${id}/members`),
+  activity: (id: string) => sharingRequest<BriefActivity[]>(`shared-briefs/${id}/activity`),
+  leave: (id: string, scope: "brief" | "workspace") => sharingRequest<{ scope: "brief" | "workspace"; workspaceId: string }>(`shared-briefs/${id}/leave`, "POST", { scope }),
   brief: (id: string) => sharingRequest<{ document: Brief; canEdit: boolean }>(`shared-briefs/${id}`),
   save: (document: Brief) => sharingRequest<Brief>(`shared-briefs/${document.id}`, "PUT", { document, expectedVersion: document.version }),
 };

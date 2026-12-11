@@ -3,8 +3,8 @@ import { AuthProxyError, authError, authResponse, backendApiUrl, clearSession, h
 
 const uuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 const allowed: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:invitations|shared-briefs(?:/${uuid}(?:/members)?)?)$`),
-  POST: /^(?:invitations|invitations\/accept)$/,
+  GET: new RegExp(`^(?:invitations|shared-briefs(?:/${uuid}(?:/(?:members|activity))?)?)$`),
+  POST: new RegExp(`^(?:invitations|invitations/accept|shared-briefs/${uuid}/leave)$`),
   DELETE: new RegExp(`^invitations/${uuid}$`),
   PUT: new RegExp(`^shared-briefs/${uuid}$`),
 };
@@ -57,7 +57,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
         429: "Too many requests. Wait 15 minutes before trying again.",
       };
       const message = failure?.detail?.code === "workspace_schema_missing"
-        ? (path.endsWith("/members") ? "Member names and counts need a database update. Apply the brief people migration." : "Sharing needs a database update. Apply the invitations migration.")
+        ? (path.endsWith("/activity") || path.endsWith("/leave") ? "Activity and leaving need a database update. Apply the brief activity migration." : path.endsWith("/members") ? "Member names and counts need a database update. Apply the brief people migration." : "Sharing needs a database update. Apply the invitations migration.")
+        : upstream.status === 409 && path.endsWith("/leave") ? "Owners must transfer ownership before leaving. Workspace members must leave their workspace instead."
         : messages[upstream.status] || "Sharing is unavailable. Please try again.";
       throw new AuthProxyError(upstream.status >= 500 ? 503 : upstream.status, message);
     }

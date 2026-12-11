@@ -3,6 +3,16 @@
 .trigger:hover { background: #f0eeeb; }
 .trigger > svg { flex-shrink: 0; }
 .peopleIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #eeece8; color: #48443e; }
+.dialog.peopleDialog[open] { width: min(1080px, calc(100% - 32px)); }
+.rosterLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); overflow: hidden; min-height: 300px; }
+.activityPanel { padding: 24px; overflow-y: auto; border-left: 1px solid #eeeae5; background: #faf9f7; }
+.activityTitle { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.activityTitle h3 { font-size: 17px; font-weight: 600; }
+.activityPanel .summary { margin-bottom: 24px; line-height: 1.5; }
+.activityDot { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #e5e0d8; border-radius: 50%; background: white; flex-shrink: 0; z-index: 1; }
+.activityPanel time { color: #777; font-size: 12px; line-height: 1.5; }
+.activityPanel > div > button { margin-top: 12px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 999px; background: white; cursor: pointer; }
+@media(max-width: 760px) { .rosterLayout { display: block; overflow-y: auto; } .rosterLayout .body { overflow: visible; } .activityPanel { overflow: visible; border-left: 0; border-top: 1px solid #eeeae5; } }
 .trigger:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
 .compact { min-height: 34px; padding: 0; gap: 5px; font-size: 11px; }
 .emptyTrigger { width: 34px; height: 34px; border-radius: 50%; background: #f4f3f1; }

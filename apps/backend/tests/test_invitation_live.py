@@ -34,6 +34,9 @@ def test_live_invitations_and_brief_guest_isolation():
         assert schema.is_success and "/rpc/brief_people" in schema.json().get("paths", {}), (
             "Apply 202612120003_brief_people.sql first"
         )
+        assert "/rpc/brief_activity" in schema.json().get("paths", {}), (
+            "Apply 202612120004_brief_activity_leave.sql first"
+        )
         with TestClient(create_app(settings), client=("127.0.0.1", 50001)) as client:
             try:
                 sessions, emails = [], []
@@ -131,6 +134,31 @@ def test_live_invitations_and_brief_guest_isolation():
                     "/rest/v1/workspace_members", params={"user_id": f"eq.{users[1]}"}
                 )
                 assert memberships.json() == []
+                assert (
+                    client.post(
+                        f"/api/v1/shared-briefs/{first['id']}/leave",
+                        headers=owner,
+                        json={"scope": "workspace"},
+                    ).status_code
+                    == 409
+                )
+                left = client.post(
+                    f"/api/v1/shared-briefs/{first['id']}/leave",
+                    headers=guest,
+                    json={"scope": "brief"},
+                )
+                assert left.status_code == 200
+                assert (
+                    client.get(f"/api/v1/shared-briefs/{first['id']}", headers=guest).status_code
+                    == 404
+                )
+                assert client.get(base, headers=owner).status_code == 200
+                activity = client.get(
+                    f"/api/v1/shared-briefs/{first['id']}/activity", headers=owner
+                )
+                assert activity.status_code == 200 and any(
+                    event["action"] == "left_brief" for event in activity.json()
+                )
 
                 revoked = invite()
                 assert (

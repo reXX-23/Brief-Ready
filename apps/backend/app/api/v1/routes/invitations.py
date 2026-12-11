@@ -7,7 +7,7 @@ from app.api.dependencies import (
     InvitationServiceDependency,
     WorkspaceServiceDependency,
 )
-from app.schemas.invitation import AcceptInvitation, CreateInvitation
+from app.schemas.invitation import AcceptInvitation, CreateInvitation, LeaveBrief
 from app.schemas.workspace import SaveBrief
 
 router = APIRouter(tags=["invitations"])
@@ -111,11 +111,61 @@ async def permitted_brief(brief_id: UUID, service):
 @router.get("/shared-briefs/{brief_id}/members")
 async def brief_members(brief_id: UUID, user: CurrentUser, service: WorkspaceServiceDependency):
     # RLS verifies visibility before the scoped function exposes display names/roles.
-    await permitted_brief(brief_id, service)
+    row = await permitted_brief(brief_id, service)
     people = await service.repository.request(
         "POST", "rpc/brief_people", body={"p_brief": str(brief_id)}
     )
-    return {"count": len(people), "members": people}
+    memberships = await service.repository.request(
+        "GET",
+        "workspace_members",
+        params={
+            "workspace_id": f"eq.{row['workspace_id']}",
+            "user_id": f"eq.{user.id}",
+            "select": "user_id,role",
+        },
+    )
+    role = next(
+        (member["role"] for member in memberships if member["user_id"] == str(user.id)), None
+    )
+    return {
+        "count": len(people),
+        "members": people,
+        "workspaceId": row["workspace_id"],
+        "canInvite": role in ("owner", "admin"),
+        "isOwner": role == "owner",
+        "canLeaveBrief": role is None,
+        "canLeaveWorkspace": role in ("admin", "editor", "viewer"),
+    }
+
+
+@router.get("/shared-briefs/{brief_id}/activity")
+async def brief_activity(brief_id: UUID, user: CurrentUser, service: WorkspaceServiceDependency):
+    await permitted_brief(brief_id, service)
+    return await service.repository.request(
+        "POST", "rpc/brief_activity", body={"p_brief": str(brief_id)}
+    )
+
+
+@router.post("/shared-briefs/{brief_id}/leave")
+async def leave_brief(
+    brief_id: UUID, payload: LeaveBrief, user: CurrentUser, service: WorkspaceServiceDependency
+):
+    await permitted_brief(brief_id, service)
+    result = await service.repository.request(
+        "POST",
+        "rpc/leave_brief_access",
+        body={
+            "p_brief": str(brief_id),
+            "p_workspace": payload.scope == "workspace",
+        },
+    )
+    if result.get("error"):
+        raise HTTPException(
+            409,
+            "Owners must transfer ownership before leaving; "
+            "workspace members must leave their workspace",
+        )
+    return result
 
 
 @router.get("/shared-briefs/{brief_id}")

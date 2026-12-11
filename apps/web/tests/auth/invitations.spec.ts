@@ -22,6 +22,13 @@ test("share action is black and rounded above the title with an actual member co
   const dialog = page.getByRole("dialog", { name: "People with access", exact: true });
   await expect(dialog).toContainText("1 member");
   await expect(dialog).toContainText("Owner");
+  await expect(dialog.getByRole("complementary", { name: "Brief activity", exact: true })).toContainText("created the brief");
+  await dialog.getByRole("button", { name: "Invite member", exact: true }).click();
+  const shareDialog = page.getByRole("dialog", { name: "Share this brief", exact: true });
+  await expect(shareDialog).toBeVisible();
+  await expect(shareDialog.getByLabel("Invitation method")).toHaveValue("link");
+  await shareDialog.getByRole("button", { name: "Close dialog", exact: true }).click();
+  await expect(dialog).toBeVisible();
   await dialog.locator("summary").filter({ hasText: "Contributor names" }).click();
   await dialog.getByLabel("Contributor names", { exact: true }).fill("Alex\nSam");
   await dialog.getByRole("button", { name: "Save contributors", exact: true }).click();
@@ -92,10 +99,14 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
     canEdit: false, document: { id, title: "Client brief only", request: "Client context", category: "Website", createdAt: "2026-12-12T00:00:00Z", version: 1,
       questions: [{ id: "q1", label: "Audience", section: "Goals", hint: "", attachments: [{ id: "image1", kind: "image", name: "shared-reference.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZfoAAAAASUVORK5CYII=" }] }], answers: { q1: "Only this content" } },
   } }));
-  await page.route(`**/api/auth/sharing/shared-briefs/${id}/members`, (route) => route.fulfill({ json: { count: 2, members: [
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/members`, (route) => route.fulfill({ json: { count: 2, workspaceId: workspace, canInvite: false, isOwner: false, canLeaveBrief: true, canLeaveWorkspace: false, members: [
     { userId: randomUUID(), name: "Project Owner", role: "owner", scope: "workspace" },
     { userId: randomUUID(), name: "Invited Client", role: "viewer", scope: "brief" },
   ] } }));
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/activity`, (route) => route.fulfill({ json: [
+    { id: "v1", action: "created", actor: "Project Owner", createdAt: "2026-12-12T00:00:00Z" },
+    { id: "join", action: "joined", actor: "Invited Client", createdAt: "2026-12-12T01:00:00Z" },
+  ] }));
   if (kind === "link") await page.goto(`/invitations#token=${secret}`);
   else {
     await page.goto("/dashboard");
@@ -117,13 +128,17 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("link", { name: "Open My private brief", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Shared with you", exact: true })).toHaveCount(0);
-  await expect(shared).toContainText("Viewer");
+  await expect(shared.getByRole("table").getByText("Viewer", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Create your first brief", exact: true })).toHaveCount(0);
   await page.reload();
   await expect(shared.getByRole("link", { name: "Open Client brief only", exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("navigation", { name: "Your workspace", exact: true })).toContainText("2");
   const guestRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "Open Client brief only", exact: true }) });
-  await expect(guestRow.getByRole("button", { name: /Delete|Modify|Edit members/ })).toHaveCount(0);
+  await expect(guestRow.getByRole("button", { name: "Modify Client brief only", exact: true })).toBeVisible();
+  await guestRow.getByRole("button", { name: "Modify Client brief only", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Leave brief", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(table.getByRole("button", { name: "Modify My private brief", exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "Search briefs", exact: true }).fill("No matching project");
   await expect(shared).toContainText("No briefs found");
@@ -143,6 +158,8 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
   await expect(roster).toContainText("Project Owner");
   await expect(roster).toContainText("Invited Client");
   await expect(roster).toContainText("Viewer");
+  await expect(roster.getByRole("complementary", { name: "Brief activity", exact: true })).toContainText("joined the brief");
+  await expect(roster.getByRole("button", { name: "Invite member", exact: true })).toHaveCount(0);
   await expect(roster.locator("input, textarea, select")).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("shared-brief-members.png"), fullPage: true });
   await roster.getByRole("button", { name: "Done", exact: true }).click();
@@ -184,6 +201,42 @@ for (const blank of [false, true]) {
     }
   });
 }
+
+test("shared Modify confirms leaving, retains access on failure, and removes the brief on success", async ({ page }) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `leave-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const id = randomUUID(), workspaceId = randomUUID();
+  let active = true, attempts = 0;
+  await page.route("**/api/auth/sharing/shared-briefs?guest_only=true", (route) => route.fulfill({ json: active ? [{ id, title: "Leaving client brief", category: "Website", role: "editor", detailCount: 0, answeredCount: 0, createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z" }] : [] }));
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/members`, (route) => route.fulfill({ json: { count: 2, members: [], canLeaveBrief: true } }));
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/leave`, (route) => {
+    attempts++;
+    expect(route.request().postDataJSON()).toEqual({ scope: "brief" });
+    if (attempts === 1) return route.fulfill({ status: 503, json: { message: "Could not leave. Try again." } });
+    active = false;
+    return route.fulfill({ json: { scope: "brief", workspaceId } });
+  });
+  await page.goto("/dashboard/briefs");
+  const modify = page.getByRole("button", { name: "Modify Leaving client brief", exact: true });
+  await expect(modify).toBeVisible({ timeout: 60_000 });
+  expect(await modify.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(23, 23, 23)");
+  await modify.click();
+  await page.getByRole("menuitem", { name: "Leave brief", exact: true }).click();
+  const confirmation = page.getByRole("dialog", { name: "Leave this brief?", exact: true });
+  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(attempts).toBe(0);
+  await expect(modify).toBeVisible();
+  await modify.click();
+  await page.getByRole("menuitem", { name: "Leave brief", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Leave brief", exact: true }).click();
+  await expect(confirmation.getByRole("alert")).toContainText("Could not leave");
+  await expect(page.getByRole("link", { name: "Open Leaving client brief", exact: true })).toBeVisible();
+  await confirmation.getByRole("button", { name: "Leave brief", exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open Leaving client brief", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Briefs", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Leaving client brief", exact: true })).toHaveCount(0);
+});
 
 for (const kind of ["link", "code"] as const) {
   test(`join modal accepts a pasted ${kind} and preserves input after failure`, async ({ page }) => {

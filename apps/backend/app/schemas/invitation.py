@@ -28,3 +28,8 @@ class AcceptInvitation(BaseModel):
     model_config = ConfigDict(extra="forbid")
     secret: SecretStr = Field(min_length=12, max_length=128)
     method: Literal["link", "code"] = "link"
+
+
+class LeaveBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scope: Literal["brief", "workspace"] = "brief"

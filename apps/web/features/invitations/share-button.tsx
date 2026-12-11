@@ -16,7 +16,7 @@ export default function ShareButton({ workspaceId, briefId, owner = false }: { w
     {open && <ShareDialog workspaceId={workspaceId} briefId={briefId} owner={owner} onClose={() => setOpen(false)} />}</>;
 }
 
-function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspaceId: string; briefId?: string; owner: boolean; onClose: () => void }) {
+export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspaceId: string; briefId?: string; owner: boolean; onClose: () => void }) {
   const { data: user } = useAuthUser();
   const client = useQueryClient();
   const [method, setMethod] = useState<InvitationInput["method"]>("link");

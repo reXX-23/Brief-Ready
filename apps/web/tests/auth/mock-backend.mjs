@@ -34,6 +34,15 @@ createServer(async (request, response) => {
   for await (const chunk of request) text += chunk;
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
+  if (request.method === "GET" && request.url.startsWith("/api/v1/invitations?")) return reply(accessTokens.has(token) ? 200 : 401, []);
+  if (/^\/api\/v1\/shared-briefs\/[^/]+\/activity$/.test(request.url)) {
+    const email = accessTokens.get(token);
+    if (!email) return reply(401, {});
+    const actor = user(email), briefId = request.url.split("/")[4];
+    const workspace = [...workspaces.values()].find((item) => item.owner === actor.id && item.briefs.some((brief) => brief.id === briefId));
+    const brief = workspace?.briefs.find((item) => item.id === briefId);
+    return brief ? reply(200, [{ id: `created-${brief.id}`, action: "created", actor: profiles.get(email).name || "Workspace owner", createdAt: brief.createdAt }]) : reply(404, {});
+  }
   if (request.url === "/api/v1/shared-briefs?guest_only=true") return reply(accessTokens.has(token) ? 200 : 401, []);
   if (/^\/api\/v1\/shared-briefs\/[^/]+\/members$/.test(request.url)) {
     const email = accessTokens.get(token);
@@ -41,7 +50,7 @@ createServer(async (request, response) => {
     const actor = user(email);
     const briefId = request.url.split("/")[4];
     const workspace = [...workspaces.values()].find((item) => item.owner === actor.id && item.briefs.some((brief) => brief.id === briefId));
-    return workspace ? reply(200, { count: 1, members: [{ userId: actor.id, name: profiles.get(email).name || "Workspace owner", role: "owner", scope: "workspace" }] }) : reply(404, {});
+    return workspace ? reply(200, { count: 1, workspaceId: workspace.id, canInvite: true, isOwner: true, canLeaveBrief: false, canLeaveWorkspace: false, members: [{ userId: actor.id, name: profiles.get(email).name || "Workspace owner", role: "owner", scope: "workspace" }] }) : reply(404, {});
   }
   if (request.url.startsWith("/api/v1/workspaces")) {
     const email = accessTokens.get(token);

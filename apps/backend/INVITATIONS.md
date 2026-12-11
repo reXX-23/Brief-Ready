@@ -40,7 +40,29 @@ Counts measure access, not online presence. The roster refreshes when opened and
 while open. Without the migration, the UI shows an unavailable count rather than a fake zero.
 Contributor names remain separately editable by permitted writers; they do not change access.
 
-## Environment settings
+## Members, invitations, activity and leaving
+
+Apply `supabase/migrations/202612120004_brief_activity_leave.sql` after the people migration.
+The Members dialog shows people on the left and recent activity on the right; on small
+screens the activity panel follows the roster. Owners/admins can choose **Invite member**
+to open the same Share dialog. Brief guests cannot grant access to other accounts.
+
+Activity uses actual version history, invitation creation/acceptance/revocation, and
+membership-leave events, newest first, up to 100 events. It does not fabricate view or
+download tracking. The new table stores leave events from the time this migration is applied.
+
+Shared rows use the same black **Modify** dropdown as other briefs. Their menu contains
+**View brief**, **Members & activity**, and **Leave brief**. Access-role labels remain in
+the roster rather than under the table's Members count.
+
+Leaving requires confirmation, removes only the signed-in caller's membership, and
+does not delete a brief or anyone else's access. A brief guest loses access only to
+that brief. Non-owner workspace members can **Leave workspace**, which removes workspace
+access and any overlapping direct brief memberships there. Owners must transfer ownership
+before leaving; the API rejects owner leave attempts. Returning requires a new invitation.
+Cached private content is cleared when leaving succeeds; failures preserve the current list.
+
+## Application environment
 
 Invitation SMTP settings and email delivery are removed. Links/codes need no SMTP sender.
 Existing Supabase authentication and email OTP sign-in continue to use their existing settings.
