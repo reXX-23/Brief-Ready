@@ -62,9 +62,9 @@
 .composer textarea::placeholder { color: #9a938d; opacity: 1; }
 .composerToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .composerLeft, .composerRight { display: flex; align-items: center; gap: 8px; }
-.attachButton, .referenceButton, .briefMode { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 10px; border: 1px solid #cec6bd; border-radius: 7px; background: #fff; color: #171717; font-size: 14px; font-weight: 600; }
+.attachButton, .briefMode { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 10px; border: 1px solid #cec6bd; border-radius: 7px; background: #fff; color: #171717; font-size: 14px; font-weight: 600; }
 .attachButton { width: 38px; padding: 0; }
-.attachButton:hover, .referenceButton:hover { background: var(--silver-surface); }
+.attachButton:hover { background: var(--silver-surface); }
 .submitButton { margin-left: 8px; }
 .library { width: 100%; margin-inline: auto; padding: 20px 48px 36px; background: var(--silver-background); flex: 1; }
 .libraryTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
@@ -177,8 +177,7 @@
   .composer textarea { min-height: 64px; font-size: 16px; padding-inline: 3px; }
   .composerToolbar { flex-wrap: wrap; gap: 10px; }
   .composerRight { margin-left: auto; gap: 6px; }
-  .referenceButton, .briefMode { padding: 6px 8px; font-size: 13px; }
-  .referenceButton > span { display: none; }
+  .briefMode { padding: 6px 8px; font-size: 13px; }
   .submitButton { margin-left: 0; }
   .library { padding: 20px 18px; }
   .libraryToolbar { flex-wrap: wrap; gap: 10px; }
@@ -402,3 +401,11 @@
 
 .collapsed .sidebarBottom { margin-inline: 0; }
 @media (max-width: 760px) { .sidebarBottom { margin-inline: 0; } .planningExpanded .sidebarBottom { margin-inline: 0; } }
+
+.composerAttachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.composerAttachments li { display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 7px 10px; border: 1px solid #e7e2dd; border-radius: 9px; font-size: 13px; }
+.composerAttachments li > svg { flex-shrink: 0; }
+.composerAttachments li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composerAttachments button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 3px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.composerAttachments button:hover { background: var(--silver-surface); }
+.attachButton:disabled { opacity: .5; cursor: not-allowed; }

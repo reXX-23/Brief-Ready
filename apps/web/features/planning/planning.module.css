@@ -234,7 +234,7 @@
 
 .chatComposerFooter button:hover:not(:disabled) { background: #333; }
 .chatComposerFooter button:disabled { background: #e8e8e8; color: #929292; }
-.chatComposer:focus-within { border-color: #888; box-shadow: 0 0 0 1px #888; }
+.chatComposer:focus-within { border: 0; box-shadow: none; }
 .reviewBar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 20px 0; border-bottom: 1px solid #e7e2dc; margin-bottom: 20px; }
 .reviewBar strong { font-size: 16px; font-weight: 600; }
 .reviewBar p { margin: 6px 0 0; color: #686159; font-size: 13px; line-height: 1.6; }
@@ -264,8 +264,8 @@
 .toolbarActions > button { color: #000; font-size: 14px; }
 
 /* A single compact input surface, with files and send controls below the text. */
-.chat .chatComposer { padding: 12px 14px 10px; border: 1px solid #dcdcdc; border-radius: 16px; background: #fff; box-shadow: none; }
-.chat .chatComposer:focus-within { border-color: #a3a3a3; box-shadow: 0 0 0 2px #17171708; }
+.chat .chatComposer { padding: 12px 14px 10px; border: 0; border-radius: 16px; background: #fff; box-shadow: none; }
+.chat .chatComposer:focus-within { border: 0; box-shadow: none; }
 .chat .chatComposer textarea { min-height: 44px; max-height: 160px; padding: 2px 0; font-size: 16px; line-height: 1.6; }
 .chat .chatComposer textarea:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
 .chat .chatComposer textarea::placeholder { color: #737373; opacity: 1; }
@@ -288,3 +288,14 @@
 .chat .suggestions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 .chat .suggestions button { flex-shrink: 0; font-size: 12px; }
 @media (max-width: 400px) { .chat .chatComposerFooter .chatInputHint { font-size: 10px; } .chatBottom { padding-inline: 12px; } }
+
+.changePreview { flex-shrink: 0; margin: 12px 20px; padding: 20px; border: 1px solid #ddd; border-radius: 16px; background: white; max-height: 60vh; overflow: auto; }
+.changePreview h2 { font-size: 18px; margin: 0 0 8px; }
+.changePreview > p { white-space: pre-wrap; }
+.changeList details { padding: 10px 0; border-bottom: 1px solid #eee; }
+.changeList summary { cursor: pointer; font-weight: 500; }
+.changeList pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
+.changeColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.changeColumns > div { min-width: 0; }
+.previewActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+@media (max-width: 600px) { .changeColumns { grid-template-columns: 1fr; } .changePreview { flex-shrink: 0; margin: 8px; padding: 12px; } }

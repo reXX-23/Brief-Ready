@@ -138,3 +138,50 @@ def test_explicit_bulk_removal_does_not_depend_on_ai(instruction, monkeypatch):
 def test_invalid_edits_are_rejected(action, value):
     with pytest.raises(ValidationError):
         edit(action, "detail", value)
+
+
+def test_empty_sections_clear_remove_and_reorder():
+    result, payload = data(
+        [
+            edit("add_section", "Requirements", "Requirements"),
+            edit("reorder_sections", "sections", '["Requirements","Pages"]'),
+        ]
+    )
+    assert len(validate_edits(result, payload)["edits"]) == 2
+    for action in ("clear_section", "remove_section"):
+        result, payload = data([edit(action, "Pages", "")])
+        assert validate_edits(result, payload)["plan"]["pages"] == []
+    result, payload = data([edit("reorder_details", "Pages", '["missing"]')])
+    with pytest.raises(HTTPException):
+        validate_edits(result, payload)
+
+
+def test_duplicate_with_files_then_move_and_bulk_properties():
+    result, payload = data(
+        [
+            edit("duplicate_detail", "plan-page-home", "chat-copy"),
+            edit("set_detail_section", "chat-copy", "Later release"),
+            edit("set_detail_priority", "chat-copy", "Later"),
+            edit("set_detail_links", "chat-copy", '["https://example.com/reference"]'),
+            edit("move_file", "chat-copy-file-0", "plan-page-home"),
+            edit("remove_file", "file-one", ""),
+        ]
+    )
+    assert len(validate_edits(result, payload)["edits"]) == 6
+    assert len(payload["context"]["questions"][0]["attachments"]) == 1
+
+
+def test_attachment_destination_limits_and_invalid_references():
+    result, payload = data([edit("move_file", "file-one", "missing")])
+    with pytest.raises(HTTPException):
+        validate_edits(result, payload)
+
+
+def test_priority_and_milestone_can_be_cleared():
+    assert edit("set_detail_priority", "row", "")["value"] == ""
+    assert edit("set_detail_milestone", "row", "")["value"] == ""
+    with pytest.raises(ValidationError):
+        edit("set_detail_milestone", "row", "x" * 81)
+    result, payload = data([edit("set_detail_links", "plan-page-home", '["javascript:alert(1)"]')])
+    with pytest.raises(HTTPException):
+        validate_edits(result, payload)

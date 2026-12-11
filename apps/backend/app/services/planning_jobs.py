@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 from app.core.config import Settings
 from app.repositories.workspaces import WorkspaceRepository
+from app.services.attachment_reader import read_attachments
 from app.services.groq_planning import generate
 
 
@@ -99,7 +100,12 @@ class PlanningJobs:
             "id": row["id"],
             "status": row["status"],
             "error": row["error"],
-            "result": json.loads(row["result"]) if row["result"] else None,
+            "result": {
+                **json.loads(row["result"]),
+                "baseVersion": json.loads(row["payload"])["expectedVersion"],
+            }
+            if row["result"]
+            else None,
         }
 
     def resume(self, row: dict, token: str):
@@ -139,7 +145,14 @@ class PlanningJobs:
                     await repository.require_write_access(
                         UUID(row["workspace"]), UUID(row["brief"])
                     )
-                    result = await generate(self.settings, json.loads(row["payload"]))
+                    payload = await read_attachments(
+                        self.settings,
+                        json.loads(row["payload"]),
+                        UUID(row["workspace"]),
+                        UUID(row["brief"]),
+                        token,
+                    )
+                    result = await generate(self.settings, payload)
                 with self.connect() as db:
                     db.execute(
                         "update planning_jobs set status='ready',result=?,updated=? "

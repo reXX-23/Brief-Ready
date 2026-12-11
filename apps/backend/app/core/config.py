@@ -28,6 +28,14 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("GROQ_API_KEY", "BRIEFREADY_GROQ_API_KEY")
     )
     groq_model: str = "openai/gpt-oss-120b"
+    groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    groq_transcription_model: str = "whisper-large-v3-turbo"
+    adaption_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("ADAPTION_API_KEY", "BRIEFREADY_ADAPTION_API_KEY"),
+    )
+    adaption_model: str = "glm-5.2"
+    planning_primary_provider: Literal["groq", "adaption"] = "groq"
     planning_database: str = str(BACKEND_ROOT / "data" / "planning.sqlite3")
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     supabase_url: HttpUrl | None = Field(
@@ -46,6 +54,12 @@ class Settings(BaseSettings):
             "BRIEFREADY_SUPABASE_ADMIN_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"
         ),
     )
+
+    @field_validator("groq_api_key", "adaption_api_key")
+    @classmethod
+    def normalize_planning_key(cls, value: SecretStr | None) -> SecretStr | None:
+        key = value.get_secret_value().strip() if value else ""
+        return SecretStr(key) if key else None
 
     @model_validator(mode="after")
     def guard_auth_test_mode(self) -> "Settings":

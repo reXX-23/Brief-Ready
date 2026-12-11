@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.api.dependencies import get_access_token, get_current_user, get_workspace_service
 from app.core.config import Settings
@@ -99,6 +99,7 @@ def test_jobs_authorization_deduplication_versions_and_cancel(planning):
 def test_missing_key_is_explicit(planning):
     client, _, path, app = planning
     app.state.settings.groq_api_key = None
+    app.state.settings.adaption_api_key = None
     response = client.post(path, json={"operation": "analyze", "expectedVersion": 1})
     assert response.status_code == 503
     assert "GROQ_API_KEY" in response.json()["detail"]
@@ -242,3 +243,141 @@ def test_invalid_response_never_becomes_a_ready_plan(tmp_path, monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(groq_planning.generate(settings(tmp_path), {}))
     assert error.value.status_code == 502
+
+
+def test_adaption_only_configuration_can_enqueue(planning):
+    client, _, path, app = planning
+    app.state.settings.groq_api_key = None
+    app.state.settings.adaption_api_key = SecretStr("private-adaption-key")
+    assert client.post(path, json={"operation": "analyze", "expectedVersion": 1}).status_code == 202
+
+
+def test_adaption_key_environment_alias_and_blank_keys(monkeypatch):
+    monkeypatch.setenv("ADAPTION_API_KEY", "  private-adaption-key  ")
+    config = Settings(_env_file=None, groq_api_key="   ")
+    assert config.adaption_api_key.get_secret_value() == "private-adaption-key"
+    assert config.groq_api_key is None
+    assert "private-adaption-key" not in repr(config)
+
+
+@pytest.mark.parametrize("failure", [401, 402, 403, 404, 429, 500, "timeout", "invalid"])
+def test_groq_failure_uses_adaption_with_its_own_key(tmp_path, monkeypatch, failure):
+    config = settings(tmp_path)
+    config.adaption_api_key = SecretStr("private-adaption-key")
+    original = httpx.AsyncClient
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        body = json.loads(request.content)
+        if request.url.host == "api.groq.com":
+            assert request.headers["Authorization"] == "Bearer private-test-key"
+            if failure == "timeout":
+                raise httpx.ReadTimeout("private-provider-details", request=request)
+            if failure == "invalid":
+                return httpx.Response(200, json={"choices": [{"message": {"content": "invalid"}}]})
+            return httpx.Response(failure, json={"error": {"message": "private-provider-details"}})
+        assert request.url.path == "/api/v1/chat/completions"
+        assert request.headers["Authorization"] == "Bearer private-adaption-key"
+        assert body["model"] == config.adaption_model
+        assert body["response_format"]["json_schema"]["strict"] is True
+        assert body["max_completion_tokens"] == 8000
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": json.dumps(result())}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: original(**kw, transport=httpx.MockTransport(handler))
+    )
+    response = asyncio.run(groq_planning.generate(config, {}))
+    assert response["model"] == config.adaption_model
+    expected_attempts = 2 if failure == "invalid" else 1
+    assert calls == ["api.groq.com"] * expected_attempts + ["api.prod.adaptionlabs.ai"]
+
+
+@pytest.mark.parametrize("primary", ["groq", "adaption"])
+def test_successful_primary_does_not_call_fallback(tmp_path, monkeypatch, primary):
+    config = settings(tmp_path)
+    config.adaption_api_key = SecretStr("private-adaption-key")
+    config.planning_primary_provider = primary
+    original = httpx.AsyncClient
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": json.dumps(result())}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: original(**kw, transport=httpx.MockTransport(handler))
+    )
+    assert asyncio.run(groq_planning.generate(config, {}))["model"] == getattr(
+        config, f"{primary}_model"
+    )
+    assert calls == ["api.groq.com" if primary == "groq" else "api.prod.adaptionlabs.ai"]
+
+
+def test_adaption_failure_falls_back_to_groq(tmp_path, monkeypatch):
+    config = settings(tmp_path)
+    config.adaption_api_key = SecretStr("private-adaption-key")
+    config.planning_primary_provider = "adaption"
+    original = httpx.AsyncClient
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        if request.url.host == "api.prod.adaptionlabs.ai":
+            return httpx.Response(402, json={"error": {"message": "private-provider-details"}})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": json.dumps(result())}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: original(**kw, transport=httpx.MockTransport(handler))
+    )
+    assert asyncio.run(groq_planning.generate(config, {}))["model"] == config.groq_model
+    assert calls == ["api.prod.adaptionlabs.ai", "api.groq.com"]
+
+
+def test_adaption_works_without_groq_key(tmp_path, monkeypatch):
+    config = settings(tmp_path)
+    config.groq_api_key = None
+    config.adaption_api_key = SecretStr("private-adaption-key")
+    original = httpx.AsyncClient
+
+    def handler(request):
+        assert request.url.host == "api.prod.adaptionlabs.ai"
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": json.dumps(result())}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: original(**kw, transport=httpx.MockTransport(handler))
+    )
+    assert asyncio.run(groq_planning.generate(config, {}))["model"] == config.adaption_model
+
+
+@pytest.mark.parametrize("invalid", [False, True])
+def test_both_providers_fail_safely_and_attempts_are_bounded(tmp_path, monkeypatch, invalid):
+    config = settings(tmp_path)
+    config.adaption_api_key = SecretStr("private-adaption-key")
+    original = httpx.AsyncClient
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        return httpx.Response(
+            200 if invalid else 402,
+            json={"error": "private-provider-details private-adaption-key private-test-key"},
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: original(**kw, transport=httpx.MockTransport(handler))
+    )
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(groq_planning.generate(config, {}))
+    assert len(calls) == (4 if invalid else 2)
+    assert error.value.status_code == (502 if invalid else 503)
+    assert "Groq and Adaption" in error.value.detail
+    assert "private-" not in error.value.detail

@@ -12,10 +12,10 @@ import DashboardDialog from "./dashboard-dialog";
 import Icon from "./icons";
 import styles from "./brief-detail.module.css";
 
-export default function BriefReadOnlyDetails({ questions, answers }: { questions: BriefQuestion[]; answers: Record<string, string> }) {
+export default function BriefReadOnlyDetails({ questions, answers, sectionNames = [] }: { questions: BriefQuestion[]; sectionNames?: string[]; answers: Record<string, string> }) {
   const [view, setView] = useState<"table" | "cards">("table");
   const [selected, setSelected] = useState<BriefQuestion | null>(null);
-  const groups = [...new Set(questions.map((question) => question.section))];
+  const groups = [...new Set([...sectionNames, ...questions.map((question) => question.section)])];
   return <>
     <BriefScopeOverview readOnly questions={questions} answers={answers} onOpen={setSelected} />
     <div className={styles.detailViewToolbar}><h2>Brief details</h2><SegmentedControl label="Detail view">
@@ -41,6 +41,7 @@ export default function BriefReadOnlyDetails({ questions, answers }: { questions
       <div className={styles.editorBody}><div className={styles.documentMeta}><Pill tone={detailTone(selected)}>{selected.pillLabel || selected.section}</Pill><Pill>View only</Pill></div>
         {selected.hint && <p className={styles.editorIntro}>{selected.hint}</p>}
         <div className={styles.readOnlyNotes}><h3>Notes</h3><p>{answers[selected.id]?.trim() || "No notes have been added."}</p></div>
+        <p>{[selected.priority, selected.milestone].filter(Boolean).join(" ? ")}</p>{selected.links?.map((link) => <p key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></p>)}
         <BriefAttachmentPreview files={selected.attachments || []} />
       </div><footer className={styles.editorFooter}><div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={() => setSelected(null)}>Close</button></div></footer>
     </DashboardDialog>}

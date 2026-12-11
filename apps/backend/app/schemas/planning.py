@@ -45,6 +45,7 @@ class BriefEdit(StrictModel):
         "set_brief_request",
         "set_brief_category",
         "add_detail",
+        "duplicate_detail",
         "set_detail_name",
         "set_detail_notes",
         "set_detail_section",
@@ -56,6 +57,16 @@ class BriefEdit(StrictModel):
         "remove_all_pages",
         "rename_section",
         "rename_file",
+        "add_section",
+        "remove_section",
+        "clear_section",
+        "reorder_sections",
+        "reorder_details",
+        "remove_file",
+        "move_file",
+        "set_detail_priority",
+        "set_detail_milestone",
+        "set_detail_links",
     ]
     targetId: str | None = Field(max_length=160)
     value: str = Field(max_length=20_000)
@@ -66,12 +77,14 @@ class BriefEdit(StrictModel):
             "set_brief_title": 160,
             "set_brief_category": 80,
             "add_detail": 300,
+            "duplicate_detail": 80,
             "set_detail_name": 300,
             "set_detail_section": 80,
             "set_category_label": 40,
             "set_status_label": 40,
             "rename_section": 80,
             "rename_file": 255,
+            "add_section": 80,
         }
         if self.action in limits and (
             not self.value.strip() or len(self.value) > limits[self.action]
@@ -95,6 +108,15 @@ class BriefEdit(StrictModel):
             raise ValueError("Unsupported status")
         if self.action == "rename_file" and any(char in self.value for char in "/\\\r\n"):
             raise ValueError("Use a file name without a path")
+        if self.action == "set_detail_priority" and self.value not in {
+            "",
+            "Must-have",
+            "Should-have",
+            "Later",
+        }:
+            raise ValueError("Unsupported priority")
+        if self.action == "set_detail_milestone" and len(self.value) > 80:
+            raise ValueError("Milestone labels must be at most 80 characters")
         return self
 
 
@@ -102,7 +124,7 @@ class PlanResult(StrictModel):
     plan: ApplicationPlan
     reply: str = Field(min_length=1, max_length=10000)
     changed: bool
-    edits: list[BriefEdit] = Field(default_factory=list, max_length=40)
+    edits: list[BriefEdit] = Field(default_factory=list, max_length=400)
 
 
 class PlanningRequest(StrictModel):

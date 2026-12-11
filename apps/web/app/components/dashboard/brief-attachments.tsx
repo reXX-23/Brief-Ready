@@ -7,6 +7,8 @@ import Icon from "./icons";
 import type { BriefAttachment } from "./workspace-store";
 import styles from "./brief-detail.module.css";
 
+import { readAttachmentFile } from "../../../features/planning/lib/attachment-files";
+
 const MAX_BYTES = 1_048_576;
 const MAX_TOTAL = 2_800_000;
 const supportedImage = /^image\/(png|jpeg|webp|gif)$/;
@@ -24,6 +26,7 @@ function asDataUrl(file: Blob): Promise<string> {
 export function BriefAttachments({ files, onChange, onError, onBusyChange }: { files: BriefAttachment[]; onChange: (files: BriefAttachment[]) => void; onError: (error: string) => void; onBusyChange: (busy: boolean) => void }) {
   const imageInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
+  const documentInput = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -54,16 +57,16 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
     onError(""); onChange(next);
   }
 
-  async function upload(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio") {
+  async function upload(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio" | "document") {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!selected.length) return;
     if (selected.length + latestFiles.current.length > 4) { onError("Add up to 4 attachments to a detail."); return; }
-    if (selected.some((file) => !(kind === "image" ? supportedImage : supportedAudio).test(file.type))) { onError(kind === "image" ? "Choose PNG, JPG, WebP, or GIF images." : "Choose a WebM, MP3, MP4, OGG, or WAV audio file."); return; }
+    if (kind !== "document" && selected.some((file) => !(kind === "image" ? supportedImage : supportedAudio).test(file.type))) { onError(kind === "image" ? "Choose PNG, JPG, WebP, or GIF images." : "Choose a WebM, MP3, MP4, OGG, or WAV audio file."); return; }
     if (selected.some((file) => file.size > MAX_BYTES)) { onError("Choose files smaller than 1 MB each."); return; }
     setBusy(true); onBusyChange(true);
     try {
-      const incoming = await Promise.all(selected.map(async (file) => ({ id: crypto.randomUUID(), kind, name: file.name, mimeType: file.type, dataUrl: await asDataUrl(file) })));
+      const incoming = await Promise.all(selected.map(readAttachmentFile));
       if (mounted.current) commit(incoming);
     } catch { if (mounted.current) onError("A file could not be read. Please try again."); }
     finally { if (mounted.current) { setBusy(false); onBusyChange(false); } }
@@ -108,13 +111,15 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
     }
   }
 
-  return <section className={styles.attachmentSection} aria-label="Images and voice notes">
-    <div className={styles.attachmentHeading}><span>Images &amp; voice notes</span><small>{files.length}/4 attachments</small></div>
+  return <section className={styles.attachmentSection} aria-label="Attachments">
+    <div className={styles.attachmentHeading}><span>Files, images &amp; voice notes</span><small>{files.length}/4 attachments</small></div>
     <div className={styles.attachmentTools}>
       <button type="button" disabled={busy || files.length >= 4} onClick={() => imageInput.current?.click()}><Icon name="image" size={17} />Add images</button>
       <button type="button" disabled={busy && !recording} onClick={() => { if (recording) { if (recorder.current?.state === "recording") recorder.current.stop(); } else void startRecording(); }}><Icon name={recording ? "stop" : "mic"} size={17} />{recording ? `Stop recording · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "Record voice note"}</button>
       <button type="button" disabled={busy || files.length >= 4} onClick={() => audioInput.current?.click()}><Icon name="attachment" size={17} />Upload audio</button>
+      <button type="button" disabled={busy || files.length >= 4} onClick={() => documentInput.current?.click()}><Icon name="attachment" size={17} />Add documents</button>
     </div>
+    <input ref={documentInput} type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" multiple hidden aria-label="Attach documents" onChange={(event) => void upload(event, "document")} />
     <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden aria-label="Attach images" onChange={(event) => void upload(event, "image")} />
     <input ref={audioInput} type="file" accept="audio/webm,audio/ogg,audio/wav,audio/mpeg,audio/mp4,audio/x-wav" multiple hidden aria-label="Attach audio" onChange={(event) => void upload(event, "audio")} />
     <p className={styles.attachmentHint}>{recording ? "Recording... Stop when you’re finished. Maximum 60 seconds." : "Up to 4 files, 1 MB each. Attachments upload to your private workspace when you save this detail."}</p>
@@ -125,7 +130,7 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
 export function BriefAttachmentPreview({ files, onRemove }: { files: BriefAttachment[]; onRemove?: (id: string) => void }) {
   if (!files.length) return null;
   return <div className={styles.attachmentGrid}>{files.map((file) => <figure className={styles.attachmentCard} key={file.id}>
-    {file.kind === "image" ? <Image src={file.dataUrl} alt={file.name} width={480} height={300} unoptimized className={styles.attachmentImage} /> : <audio src={file.dataUrl} controls preload="metadata" aria-label={file.name}>Your browser does not support audio playback.</audio>}
+    {file.kind === "image" ? <Image src={file.dataUrl} alt={file.name} width={480} height={300} unoptimized className={styles.attachmentImage} /> : file.kind === "document" ? <a href={file.dataUrl} target="_blank" rel="noreferrer">Open {file.name}</a> : <audio src={file.dataUrl} controls preload="metadata" aria-label={file.name}>Your browser does not support audio playback.</audio>}
     <figcaption><span>{file.name}</span><a href={file.dataUrl} download={file.kind === "audio" && file.name === "Voice note" ? (file.mimeType.includes("mp4") ? "voice-note.m4a" : file.mimeType.includes("ogg") ? "voice-note.ogg" : "voice-note.webm") : file.name} aria-label={`Download ${file.name}`}><Icon name="download" size={15} /></a>{onRemove && <button type="button" onClick={() => onRemove(file.id)} aria-label={`Remove attachment ${file.name}`}><Icon name="close" size={15} /></button>}</figcaption>
   </figure>)}</div>;
 }

@@ -8,13 +8,21 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 MIMES = {
     "image": {"image/png", "image/jpeg", "image/webp", "image/gif"},
     "audio": {"audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4"},
+    "document": {
+        "application/pdf",
+        "text/plain",
+        "text/markdown",
+        "text/csv",
+        "application/json",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    },
 }
 
 
 class FileReference(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(min_length=1, max_length=160)
-    kind: Literal["image", "audio"]
+    kind: Literal["image", "audio", "document"]
     name: str = Field(min_length=1, max_length=255)
     mimeType: str = Field(max_length=100)
     dataUrl: str = Field(default="", max_length=1_500_000)
@@ -37,6 +45,9 @@ class BriefQuestion(BaseModel):
     status: Literal["draft", "in-progress", "ready"] | None = None
     pillLabel: str | None = Field(default=None, max_length=40)
     statusLabel: str | None = Field(default=None, max_length=40)
+    priority: Literal["Must-have", "Should-have", "Later"] | None = None
+    milestone: str | None = Field(default=None, max_length=80)
+    links: list[str] = Field(default_factory=list, max_length=20)
     attachments: list[FileReference] = Field(default_factory=list, max_length=4)
 
 
@@ -49,6 +60,7 @@ class BriefDocument(BaseModel):
     createdAt: datetime
     updatedAt: datetime | None = None
     questions: list[BriefQuestion] | None = Field(default=None, max_length=200)
+    sections: list[str] = Field(default_factory=list, max_length=200)
     answers: dict[str, str] = Field(default_factory=dict)
     templateName: str | None = Field(default=None, max_length=160)
     members: list[str] = Field(default_factory=list, max_length=20)
@@ -64,6 +76,16 @@ class BriefDocument(BaseModel):
 
     @model_validator(mode="after")
     def bounded_content(self):
+        if len(set(self.sections)) != len(self.sections) or any(
+            not section.strip() or len(section) > 80 for section in self.sections
+        ):
+            raise ValueError("Section names must be unique and between 1 and 80 characters")
+        for question in self.questions or []:
+            if any(
+                len(link) > 2000 or not link.startswith(("https://", "http://"))
+                for link in question.links
+            ):
+                raise ValueError("Reference links must be HTTP or HTTPS URLs")
         ids = [question.id for question in self.questions or []]
         if len(ids) != len(set(ids)):
             raise ValueError("Question IDs must be unique inside a brief")

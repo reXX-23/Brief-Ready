@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Brief } from "../../../app/components/dashboard/workspace-types";
-import type { ApplicationPlan, PlanMessage, PlanProvider, PlanningSession, BriefEdit } from "../types";
+import type { ApplicationPlan, PlanMessage, PlanProvider, PlanningSession, BriefEdit, PlanRevision } from "../types";
 
 type State = { session: PlanningSession; chatPending: boolean; chatError: string; lastInstruction: string; saveError: string };
-type Action = { type: "start" } | { type: "ready"; plan: ApplicationPlan; message: PlanMessage; model?: string; edits?: BriefEdit[]; editBatchId?: string } | { type: "failed"; error: string } | { type: "edit"; plan: ApplicationPlan; manualEdits?: string[] } | { type: "chat-start"; instruction: string; message?: PlanMessage } | { type: "chat-ready"; plan: ApplicationPlan; message: PlanMessage; model?: string; edits?: BriefEdit[]; editBatchId?: string } | { type: "chat-failed"; error: string } | { type: "save-error"; error: string } | { type: "approved"; at: string };
+type Action = { type: "replace"; session: PlanningSession } | { type: "start" } | { type: "ready"; plan: ApplicationPlan; message: PlanMessage; model?: string; edits?: BriefEdit[]; editBatchId?: string } | { type: "failed"; error: string } | { type: "edit"; plan: ApplicationPlan; manualEdits?: string[] } | { type: "chat-start"; instruction: string; message?: PlanMessage } | { type: "chat-ready"; plan: ApplicationPlan; message: PlanMessage; model?: string; edits?: BriefEdit[]; editBatchId?: string } | { type: "chat-failed"; error: string } | { type: "save-error"; error: string } | { type: "approved"; at: string };
 function reducer(state: State, action: Action): State {
   switch (action.type) {
+    case "replace": return { ...state, session: action.session, chatPending: false, chatError: "", saveError: "" };
     case "start": return { ...state, session: { ...state.session, status: "generating", error: undefined } };
     case "ready": return { ...state, session: { ...state.session, status: "ready", plan: action.plan, model: action.model, documentEdits: action.edits, editBatchId: action.editBatchId, error: undefined, messages: [...state.session.messages, action.message].slice(-60) } };
     case "failed": return { ...state, session: { ...state.session, status: "error", error: action.error } };
@@ -22,6 +23,11 @@ function reducer(state: State, action: Action): State {
 const message = (role: PlanMessage["role"], text: string): PlanMessage => ({ id: crypto.randomUUID(), role, text });
 export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSession) => Promise<boolean>, provider: PlanProvider) {
   const initialSession = useRef(brief.planning);
+  const [proposal, setProposal] = useState<PlanRevision | null>(null);
+  const proposalRef = useRef<PlanRevision | null>(null);
+  const applying = useRef(false);
+  const briefRef = useRef(brief);
+  useEffect(() => { briefRef.current = brief; }, [brief]);
   const [state, dispatch] = useReducer(reducer, brief, (initial): State => ({ session: initial.planning ?? { status: "generating", messages: [message("user", initial.request)] }, chatPending: false, chatError: "", lastInstruction: initial.planning?.messages.filter((entry) => entry.role === "user").at(-1)?.text ?? "", saveError: "" }));
   const stateRef = useRef(state);
   const persistRef = useRef(onPersist);
@@ -41,6 +47,16 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     }
     return Promise.resolve(true);
   }, []);
+  const receiveRevision = useCallback((revision: PlanRevision) => {
+    const current = stateRef.current.session;
+    if ((revision.edits?.length ?? 0) > 0 || JSON.stringify(revision.plan) !== JSON.stringify(current.plan)) {
+      proposalRef.current = revision; setProposal(revision);
+      void push({ type: "chat-failed", error: "" });
+    } else {
+      void push({ type: "replace", session: { ...current, model: revision.model,
+        messages: [...current.messages, message("assistant", revision.reply)].slice(-60) } }, true);
+    }
+  }, [push]);
   const { id, request, category } = brief;
   useEffect(() => {
     if (attempt === 0 && (initialSession.current?.plan || initialSession.current?.status === "error")) return;
@@ -58,23 +74,63 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     const controller = new AbortController();
     chat.current = controller;
     void provider.resume(controller.signal, () => { if (!controller.signal.aborted) push({ type: "chat-start", instruction: stateRef.current.lastInstruction }); }).then((revision) => {
-      if (revision && !controller.signal.aborted) push({ type: "chat-ready", plan: revision.plan, model: revision.model, edits: revision.edits, editBatchId: revision.editBatchId, message: message("assistant", revision.reply) }, true);
+      if (revision && !controller.signal.aborted) receiveRevision(revision);
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) push({ type: "chat-failed", error: error instanceof Error ? error.message : "Could not resume generation." });
     });
     return () => controller.abort();
-  }, [provider, push]);
+  }, [provider, push, receiveRevision]);
   function edit(plan: ApplicationPlan, persist = true, manualEdits?: string[]) { if (!stateRef.current.chatPending) push({ type: "edit", plan, manualEdits }, persist); }
   async function send(instruction: string, retry = false) {
     const current = stateRef.current;
-    if (!current.session.plan || current.chatPending || !instruction.trim()) return;
+    if (!current.session.plan || current.chatPending || proposalRef.current || applying.current || !instruction.trim()) return;
+    if (/^(undo|restore|restore deleted content|undo the last chat change)[.!]?$/i.test(instruction.trim())) { await undo(); return; }
     const controller = new AbortController(); chat.current = controller;
     const saved = await push({ type: "chat-start", instruction: instruction.trim(), message: retry ? undefined : message("user", instruction.trim()) }, true);
     if (!saved) { push({ type: "chat-failed", error: "Save your changes before asking AI to revise the plan." }); return; }
     try {
       const revision = await provider.revise(current.session.plan, instruction, controller.signal);
-      if (!controller.signal.aborted) push({ type: "chat-ready", plan: revision.plan, model: revision.model, edits: revision.edits, editBatchId: revision.editBatchId, message: message("assistant", revision.reply) }, true);
+      if (!controller.signal.aborted) receiveRevision(revision);
     } catch (error: unknown) { if (!controller.signal.aborted) push({ type: "chat-failed", error: error instanceof Error ? error.message : "This change could not be applied. Try again." }); }
+  }
+  async function applyProposal() {
+    const revision = proposalRef.current;
+    if (!revision || applying.current) return;
+    applying.current = true;
+    await push({ type: "chat-start", instruction: stateRef.current.lastInstruction });
+    const next: PlanningSession = { ...stateRef.current.session, approvedAt: undefined,
+      plan: revision.plan, model: revision.model, documentEdits: revision.edits,
+      editBatchId: revision.editBatchId, proposalVersion: revision.baseVersion,
+      messages: [...stateRef.current.session.messages, message("assistant", revision.reply)].slice(-60) };
+    try {
+      if (await persistRef.current(next)) {
+        await push({ type: "replace", session: { ...next, proposalVersion: undefined } });
+        proposalRef.current = null; setProposal(null);
+      } else await push({ type: "chat-failed", error: "Could not apply this preview. If the brief changed, discard it and ask again." });
+    } finally { applying.current = false; }
+  }
+  function discardProposal() {
+    if (applying.current) return;
+    proposalRef.current = null; setProposal(null);
+    const current = stateRef.current.session;
+    void push({ type: "replace", session: { ...current,
+      messages: [...current.messages, message("assistant", "Proposed changes discarded.")].slice(-60) } }, true);
+  }
+  async function undo() {
+    const snapshot = briefRef.current.planning?.undoSnapshot;
+    if (!snapshot || applying.current || stateRef.current.chatPending || proposalRef.current) return;
+    applying.current = true;
+    await push({ type: "chat-start", instruction: "Undo last chat change" });
+    const next: PlanningSession = { ...stateRef.current.session, approvedAt: undefined,
+      restoreSnapshot: snapshot, proposalVersion: briefRef.current.version,
+      messages: [...stateRef.current.session.messages, message("assistant", "Restored the previous saved content.")].slice(-60) };
+    try {
+      if (await persistRef.current(next)) await push({ type: "replace", session: { ...next,
+        restoreSnapshot: undefined, proposalVersion: undefined, plan: snapshot.plan,
+        documentEdits: [], editBatchId: undefined, appliedEditBatchId: undefined,
+        hiddenDetailIds: snapshot.hiddenDetailIds, manualEdits: snapshot.manualEdits } });
+      else await push({ type: "chat-failed", error: "Previous content could not be restored. Reload and retry." });
+    } finally { applying.current = false; }
   }
   function stop() { generation.current?.abort(); chat.current?.abort(); void provider.cancel?.(); push({ type: "failed", error: "Plan preparation was stopped. Your original idea is saved, and you can try again whenever you are ready." }, true); }
   async function retrySave() { const error = await persistRef.current(stateRef.current.session) ? "" : "Your changes still could not be saved. Please try again."; push({ type: "save-error", error }); }
@@ -85,5 +141,5 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     if (await persistRef.current({ ...current.session, approvedAt: at })) push({ type: "approved", at });
     else push({ type: "save-error", error: "Approval could not be saved. Retry saving your brief." });
   }
-  return { ...state, edit, send, stop, approve, retry: () => { push({ type: "start" }); setAttempt((value) => value + 1); }, retrySave, retryChat: () => void send(stateRef.current.lastInstruction, true) };
+  return { ...state, proposal, applyProposal, discardProposal, undo, edit, send, stop, approve, retry: () => { push({ type: "start" }); setAttempt((value) => value + 1); }, retrySave, retryChat: () => void send(stateRef.current.lastInstruction, true) };
 }

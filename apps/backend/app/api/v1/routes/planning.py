@@ -43,24 +43,30 @@ async def start_job(
     service: WorkspaceServiceDependency,
 ):
     row = await authorized_brief(service, workspace_id, brief_id)
-    if not request.app.state.settings.groq_api_key:
-        raise HTTPException(503, "Add GROQ_API_KEY to the Python backend .env and restart it.")
+    settings = request.app.state.settings
+    if not (settings.groq_api_key or settings.adaption_api_key):
+        raise HTTPException(
+            503, "Add GROQ_API_KEY or ADAPTION_API_KEY to the Python backend .env and restart it."
+        )
     if row["version"] != payload.expectedVersion:
         raise HTTPException(409, "This brief changed. Reload before generating a new plan.")
     document = row["document"]
-    # Only text the user has saved in this brief is sent; signed URLs and inline media are excluded.
+    # Persist references only. The worker reads private bytes with the user's RLS token.
     context = {
         "title": document.get("title", ""),
         "request": document.get("request", ""),
         "category": document.get("category", ""),
+        "sections": document.get("sections", []),
+        "hiddenDetailIds": (document.get("planning") or {}).get("hiddenDetailIds", []),
         "answers": {
-            key: value[:4000] for key, value in list(document.get("answers", {}).items())[:20]
+            key: value[:20_000] for key, value in document.get("answers", {}).items()
         },
         "questions": [
             {
                 **{key: value for key, value in q.items() if key != "attachments"},
                 "attachments": [
-                    {"id": file["id"], "name": file["name"]} for file in q.get("attachments", [])
+                    {key: file[key] for key in ("id", "name", "kind", "mimeType", "storagePath")
+                     if key in file} for file in q.get("attachments", [])
                 ],
             }
             for q in document.get("questions") or []
