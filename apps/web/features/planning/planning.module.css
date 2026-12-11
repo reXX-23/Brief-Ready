@@ -185,7 +185,7 @@
 .assistantMessage { padding: 14px 0; }
 .chatBottom { padding: 14px 18px 10px; }
 .chatComposer { border: 1px solid #ebebeb; border-radius: 14px; background: #fff; box-shadow: 0 2px 12px #28282806; }
-.chatComposer textarea { min-height: 100px; }
+
 .chatComposerFooter button { border-radius: 9px; }
 .suggestions { gap: 6px; }
 .suggestions button { border-radius: 8px; background: #e7e7e7; }
@@ -262,3 +262,29 @@
 .toolbar .privateBadge, .toolbar .saved { color: #000; font-size: 13px; }
 .toolbar .demoBadge { color: #000; font-size: 12px; }
 .toolbarActions > button { color: #000; font-size: 14px; }
+
+/* A single compact input surface, with files and send controls below the text. */
+.chat .chatComposer { padding: 12px 14px 10px; border: 1px solid #dcdcdc; border-radius: 16px; background: #fff; box-shadow: none; }
+.chat .chatComposer:focus-within { border-color: #a3a3a3; box-shadow: 0 0 0 2px #17171708; }
+.chat .chatComposer textarea { min-height: 44px; max-height: 160px; padding: 2px 0; font-size: 16px; line-height: 1.6; }
+.chat .chatComposer textarea:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
+.chat .chatComposer textarea::placeholder { color: #737373; opacity: 1; }
+.chat .chatComposerFooter { gap: 8px; margin-top: 8px; }
+.chat .chatComposerFooter button { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; }
+.chat .chatComposerFooter button svg { transform: none; }
+.chat .chatComposerFooter .chatAttachButton { border: 0; background: transparent; color: #616161; }
+.chat .chatComposerFooter .chatAttachButton:hover:not(:disabled) { background: #f1f1f1; color: #171717; }
+.chat .chatComposerFooter .chatAttachButton:disabled { opacity: .4; }
+.chat .chatComposerFooter .chatInputHint { flex: 1; color: #858585; font-size: 11px; }
+.chat .chatSendButton { margin-left: auto; }
+.chatAttachments { display: flex; flex-wrap: wrap; gap: 6px; max-height: 110px; margin: 0 0 10px; padding: 0; overflow-y: auto; list-style: none; }
+.chatAttachments li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 7px; border: 1px solid #e9e9e9; border-radius: 8px; background: #fafafa; color: #525252; font-size: 12px; }
+.chatAttachments li > svg { flex-shrink: 0; }
+.chatAttachments li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatAttachments button { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #737373; cursor: pointer; }
+.chatAttachments button:hover:not(:disabled) { background: #e9e9e9; }
+.chat .chatAttachmentError { margin-top: 8px; color: #a33d32; font-size: 12px; line-height: 1.5; }
+.chatComposer button:focus-visible { outline: 2px solid #737373; outline-offset: 2px; }
+.chat .suggestions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.chat .suggestions button { flex-shrink: 0; font-size: 12px; }
+@media (max-width: 400px) { .chat .chatComposerFooter .chatInputHint { font-size: 10px; } .chatBottom { padding-inline: 12px; } }

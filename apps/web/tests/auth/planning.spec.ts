@@ -106,3 +106,43 @@ test("queued generation survives reload without another draft", async ({ page })
   const workspace = await response.json();
   expect(workspace.briefs.filter((brief: { request: string }) => brief.request === "I want to sell clothes online")).toHaveLength(1);
 });
+
+
+test("chat composer attaches text content, removes files, and stays compact", async ({ page }) => {
+  test.setTimeout(90_000);
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `attachments-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  let instruction = "";
+  const plan = { name: "Attachment chat", summary: "A simple store", pages: [], features: [], questions: [], assumptions: [], stage: "draft" };
+  await page.route(/\/api\/auth\/workspaces\/[^/]+\/briefs\/[^/]+\/planning\/jobs(?:\/[^/]+)?$/, async (route) => {
+    const payload = route.request().method() === "POST" ? route.request().postDataJSON() : {};
+    if (payload.operation === "revise") instruction = payload.instruction;
+    await route.fulfill({ status: payload.operation ? 202 : 200, json: { id: randomUUID(), status: "ready", error: null, result: { plan, reply: instruction ? "Applied the attached requirements." : "Ready for changes.", changed: true, model: "test-model" } } });
+  });
+  await page.goto("/dashboard");
+  await expect(page.locator("#dashboard-request")).toBeVisible({ timeout: 60_000 });
+  await page.locator("#dashboard-request").fill("Create a simple store");
+  await page.locator("form").filter({ has: page.locator("#dashboard-request") }).getByRole("button", { name: "Create brief", exact: true }).click();
+  const input = page.getByLabel("Customize your plan");
+  await expect(input).toBeEnabled();
+  await input.focus();
+  expect(await input.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("none");
+  expect((await input.boundingBox())!.height).toBeLessThan(80);
+  const attachment = { name: "requirements.md", mimeType: "text/markdown", buffer: Buffer.from("Support local delivery and card payments.") };
+  await page.getByLabel("Attach text files").setInputFiles(attachment);
+  await expect(page.getByRole("list", { name: "Attached files" })).toContainText("requirements.md");
+  await page.getByRole("button", { name: "Remove attachment requirements.md" }).click();
+  await expect(page.getByRole("list", { name: "Attached files" })).toHaveCount(0);
+  await page.getByLabel("Attach text files").setInputFiles({ name: "unsupported.png", mimeType: "image/png", buffer: Buffer.from("image") });
+  await expect(page.getByRole("alert")).toContainText("Choose TXT, Markdown, CSV, or JSON");
+  await page.getByLabel("Attach text files").setInputFiles(attachment);
+  await expect(page.getByRole("button", { name: "Send plan change" })).toBeEnabled();
+  await page.getByRole("button", { name: "Send plan change" }).click();
+  await expect(page.getByRole("log", { name: "Plan conversation" })).toContainText("Applied the attached requirements.");
+  expect(instruction).toContain("requirements.md");
+  expect(instruction).toContain("Support local delivery and card payments.");
+  await expect(page.getByRole("list", { name: "Attached files" })).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const bounds = (await input.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(375);
+});

@@ -184,3 +184,46 @@ test("a concurrent server edit returns conflict and keeps the editor draft", asy
   const saved = await (await page.request.post("/api/auth/workspaces/current", { data: {} })).json();
   expect(saved.briefs[0].title).toBe("Newer server version");
 });
+
+
+test("detail columns contain long text and support pointer and keyboard resizing", async ({ page }) => {
+  await login(page);
+  await manualBrief(page, "Resizable details");
+  const title = "Which pages and features should be selected for the shopping application? ".repeat(2);
+  await page.getByRole("button", { name: "Add to brief", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Add table", exact: true }).click();
+  await page.getByLabel("Detail title", { exact: false }).fill(title.trim());
+  await page.getByLabel("Notes", { exact: true }).fill("Long notes about the shopping app. ".repeat(20));
+  await page.getByRole("button", { name: "Add detail", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const detail = page.getByRole("button", { name: `Edit ${title.trim()}`, exact: true });
+  const table = page.getByRole("table").filter({ has: detail });
+  const header = table.locator("thead th").first();
+  const initialWidth = (await header.boundingBox())!.width;
+  const tableWidth = (await table.boundingBox())!.width;
+  expect(initialWidth).toBeLessThan(600);
+  const text = detail.locator("span");
+  expect(await text.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  const handle = table.getByRole("separator", { name: "Resize Detail column" });
+  const bounds = (await handle.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 60, bounds.y + bounds.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await header.boundingBox())!.width).toBeCloseTo(initialWidth + 60, 0);
+  expect((await table.boundingBox())!.width).toBeCloseTo(tableWidth, 0);
+  await handle.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(async () => (await header.boundingBox())!.width).toBeCloseTo(initialWidth + 50, 0);
+  await page.keyboard.press("Home");
+  await expect.poll(async () => (await header.boundingBox())!.width).toBeCloseTo(320, 0);
+  expect((await table.boundingBox())!.width).toBeCloseTo(tableWidth, 0);
+  const containerWidth = await table.evaluate((element) => element.parentElement!.clientWidth);
+  expect((await table.boundingBox())!.width).toBeCloseTo(containerWidth, 0);
+  await detail.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByLabel("Detail title", { exact: false })).toHaveValue(title.trim());
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
