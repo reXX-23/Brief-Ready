@@ -4,9 +4,9 @@ import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 import styles from "./auth.module.css";
 
-type OtpCodeInputProps = { value: string[]; onChange: (digits: string[]) => void };
+type OtpCodeInputProps = { value: string[]; onChange: (digits: string[]) => void; disabled?: boolean; invalid?: boolean };
 
-export default function OtpCodeInput({ value, onChange }: OtpCodeInputProps) {
+export default function OtpCodeInput({ value, onChange, disabled, invalid }: OtpCodeInputProps) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
   function fillCode(index: number, raw: string) {
@@ -36,7 +36,7 @@ export default function OtpCodeInput({ value, onChange }: OtpCodeInputProps) {
   }
 
   return (
-    <fieldset className={styles.otpFieldset}>
+    <fieldset className={styles.otpFieldset} disabled={disabled} aria-invalid={invalid}>
       <legend className={styles.srOnly}>Six-digit verification code</legend>
       <div className={styles.otpBoxes}>
         {value.map((digit, index) => (

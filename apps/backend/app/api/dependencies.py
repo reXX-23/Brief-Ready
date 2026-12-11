@@ -1,0 +1,74 @@
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.core.config import Settings
+from app.services.development_auth import DevelopmentAuth
+from app.services.supabase_auth import SupabaseAuth
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_request_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+async def get_auth_service(
+    settings: Annotated[Settings, Depends(get_request_settings)],
+) -> AsyncIterator[SupabaseAuth]:
+    if not settings.supabase_url or not settings.supabase_key:
+        raise HTTPException(503, "Supabase Auth is not configured on this server")
+    key = settings.supabase_key.get_secret_value()
+    if not key or key.startswith("sb_secret_"):
+        raise HTTPException(503, "Configure a Supabase publishable or anon key")
+    async with httpx.AsyncClient(
+        base_url=f"{str(settings.supabase_url).rstrip('/')}/auth/v1/",
+        headers={"apikey": key},
+        timeout=httpx.Timeout(15.0, connect=5.0),
+        follow_redirects=False,
+    ) as client:
+        yield SupabaseAuth(client)
+
+
+def get_access_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> str:
+    if credentials is None:
+        raise HTTPException(401, "Bearer token required", headers={"WWW-Authenticate": "Bearer"})
+    return credentials.credentials
+
+
+AuthService = Annotated[SupabaseAuth, Depends(get_auth_service)]
+AccessToken = Annotated[str, Depends(get_access_token)]
+
+
+async def get_development_auth(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+    public: AuthService,
+) -> AsyncIterator[DevelopmentAuth | None]:
+    if not settings.auth_test_mode:
+        yield None
+        return
+    local = request.client is not None and request.client.host in ("127.0.0.1", "::1")
+    key = settings.supabase_admin_key.get_secret_value() if settings.supabase_admin_key else ""
+    if not key or key.startswith("sb_publishable_"):
+        yield DevelopmentAuth(public, None, local=local)
+        return
+    headers = {"apikey": key}
+    # Legacy service_role keys are JWTs. Modern secret keys belong only in apikey.
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    async with httpx.AsyncClient(
+        base_url=f"{str(settings.supabase_url).rstrip('/')}/auth/v1/",
+        headers=headers,
+        timeout=httpx.Timeout(15.0, connect=5.0),
+        follow_redirects=False,
+    ) as client:
+        yield DevelopmentAuth(public, SupabaseAuth(client), local=local)
+
+
+DevelopmentAuthService = Annotated[DevelopmentAuth | None, Depends(get_development_auth)]

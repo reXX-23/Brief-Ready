@@ -3,7 +3,7 @@ import { nextJsConfig } from "@repo/eslint-config/next-js";
 /** @type {import("eslint").Linter.Config[]} */
 export default [
   ...nextJsConfig,
-  { ignores: [".verification/**"] },
+  { ignores: [".verification/**", ".next-auth-tests/**", "test-results/**", "playwright-report/**"] },
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: { parserOptions: { babelOptions: { presets: [], parserOpts: { plugins: ["typescript", "jsx"] } } } },

@@ -26,6 +26,17 @@
 .backLink:focus-visible { outline: 2px solid #777; outline-offset: 3px; border-radius: 4px; }
 .formStatus { color: #77727e; font-size: 12px; line-height: 1.5; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.field { display: grid; gap: 8px; color: #49464e; font-size: 13px; font-weight: 500; text-align: left; }
+.resendButton { display: block; margin: 14px auto 0; border: 0; background: transparent; color: #49464e; font-size: 13px; }
+.resendButton:disabled { background: transparent; color: #77727e; cursor: default; opacity: 1; }
+.formError { padding: 10px 12px; border: 1px solid #e8c1bd; border-radius: 8px; background: #fff6f5; color: #9c3028; font-size: 13px; line-height: 1.5; text-align: left; overflow-wrap: anywhere; }
+.emailInput { width: 100%; min-height: 47px; padding: 12px 18px; border: 1.5px solid #7c788a; border-radius: 999px; background: #fff; color: #343240; font: inherit; }
+.emailInput:focus-visible { outline: 2px solid #343240; outline-offset: 3px; }
+.emailForm input:disabled, .otpFieldset:disabled { opacity: .65; }
+.otpForm + .formStatus { margin-top: 18px; }
+.retryButton { margin-top: 24px; padding: 12px 24px; border: 0; border-radius: 999px; background: #343240; color: #fff; cursor: pointer; }
+.retryButton:disabled { opacity: .65; cursor: wait; }
+.panel:has(.retryButton) .heading { white-space: normal; }
 @media (max-width: 380px) {
   .screen { padding-inline: 20px; }
   .heading { font-size: 25px; white-space: normal; }

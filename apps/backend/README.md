@@ -40,7 +40,8 @@ tests/                    # API and configuration checks
 Keep routes focused on HTTP validation and responses. As features grow, put business
 logic in `app/services/` and database access in `app/repositories/`, injecting them
 with FastAPI `Depends`. Add those layers when there is logic to put in them.
-No database, authentication, or business endpoints are configured yet.
+Supabase Auth handles passwordless email OTP authentication. See [AUTH_SETUP.md](AUTH_SETUP.md)
+for project configuration, SQL, and backend-only testing. Business endpoints are not added yet.
 
 ## Configuration
 

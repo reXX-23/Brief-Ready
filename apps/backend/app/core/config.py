@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, HttpUrl, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -16,12 +16,55 @@ class Settings(BaseSettings):
         env_file=BACKEND_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     app_name: str = Field(default="BriefReady API", min_length=1)
     environment: Literal["development", "test", "production"] = "development"
     debug: bool = False
+    auth_test_mode: bool = False
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    supabase_url: HttpUrl | None = Field(
+        default=None,
+        validation_alias=AliasChoices("BRIEFREADY_SUPABASE_URL", "SUPABASE_URL"),
+    )
+    supabase_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "BRIEFREADY_SUPABASE_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY"
+        ),
+    )
+    supabase_admin_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "BRIEFREADY_SUPABASE_ADMIN_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def guard_auth_test_mode(self) -> "Settings":
+        if self.auth_test_mode and self.environment == "production":
+            raise ValueError("Auth test mode cannot be enabled in production")
+        return self
+
+    @field_validator("supabase_url")
+    @classmethod
+    def validate_supabase_url(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is not None and (
+            value.username
+            or value.password
+            or value.query
+            or value.fragment
+            or value.path not in (None, "/")
+        ):
+            raise ValueError("Use the Supabase project URL without credentials or a path")
+        if (
+            value is not None
+            and value.scheme != "https"
+            and value.host not in ("localhost", "127.0.0.1", "::1")
+        ):
+            raise ValueError("Remote Supabase projects require HTTPS")
+        return value
 
 
 @lru_cache

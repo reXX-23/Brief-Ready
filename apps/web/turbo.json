@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["NODE_ENV", "BACKEND_API_URL", "BRIEFREADY_AUTH_TEST"]
+    },
+    "dev": {
+      "passThroughEnv": ["NODE_ENV", "BACKEND_API_URL", "BRIEFREADY_AUTH_TEST"]
+    },
+    "start": {
+      "passThroughEnv": ["NODE_ENV", "BACKEND_API_URL"]
+    }
+  }
+}

@@ -5,10 +5,12 @@ import { ActionDropdown } from "../shared/action-dropdown";
 import { getWorkspaceMembers } from "./workspace-members";
 import { useWorkspace } from "./workspace-store";
 import styles from "./dashboard.module.css";
+import { useLogout } from "../../../features/auth/hooks";
 
 export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
+  const logout = useLogout();
   return <>
     <ActionDropdown
       variant="workspace"
@@ -19,9 +21,10 @@ export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
       options={[
         { label: "Settings", icon: "settings", onSelect: () => router.push("/settings") },
         { label: "Members", icon: "person", onSelect: () => router.push("/settings/members") },
-        { label: "Log out", icon: "logout", onSelect: () => router.replace("/welcome") },
+        { label: logout.isPending ? "Logging out…" : "Log out", icon: "logout", onSelect: () => { if (!logout.isPending) logout.mutate(); } },
       ]}
     />
+    {logout.isError && <p role="alert">{logout.error.message}</p>}
   </>;
 }
 
