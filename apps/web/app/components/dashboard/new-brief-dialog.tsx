@@ -1,28 +1,30 @@
 "use client";
 
+import { AsyncForm } from "../shared/async-form";
+
 import { useState } from "react";
 import DashboardDialog from "./dashboard-dialog";
 import Icon from "./icons";
 import NewBriefButton from "./new-brief-button";
 import styles from "./new-brief-dialog.module.css";
 
-export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual: (title: string, category: string) => boolean; onPlan: () => void; onClose: () => void }) {
+export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual: (title: string, category: string) => Promise<boolean>; onPlan: () => void; onClose: () => void }) {
   const [manual, setManual] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Website");
   const [error, setError] = useState("");
   return <DashboardDialog title={manual ? "Create a manual brief" : "Create a new brief"} onClose={onClose} className={styles.dialog}>
-    {manual ? <form className={styles.form} onSubmit={(event) => {
+    {manual ? <AsyncForm className={styles.form} onSubmit={async (event) => {
       event.preventDefault();
       if (!title.trim()) { setError("Give your brief a name."); return; }
-      if (!onManual(title.trim(), category)) setError("Your brief could not be saved. Free up browser storage and try again.");
+      if (!await onManual(title.trim(), category)) setError("Your brief could not be saved. Please try again.");
     }}>
       <p className={styles.description}>Start with a blank brief. Add your own tables, cards, and notes.</p>
       <label htmlFor="new-brief-title">Brief name<input id="new-brief-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Website redesign" required maxLength={120} /></label>
       <label htmlFor="new-brief-category">Project type<select id="new-brief-category" value={category} onChange={(event) => setCategory(event.target.value)}>{["Website", "App", "Design", "Campaign"].map((item) => <option key={item}>{item}</option>)}</select></label>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.footer}><button type="button" className={styles.back} onClick={() => setManual(false)}>Back</button><NewBriefButton type="submit" label="Create brief" /></div>
-    </form> : <div className={styles.content}>
+    </AsyncForm> : <div className={styles.content}>
       <p className={styles.description}>A clear brief starts here. Choose how you want to build it.</p>
       <div className={styles.options}>
         <button type="button" className={styles.option} onClick={() => setManual(true)}>
@@ -32,7 +34,7 @@ export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual
         </button>
         <button type="button" className={styles.option} onClick={onPlan}>
           <span className={`${styles.visual} ${styles.aiVisual}`} aria-hidden="true"><span className={styles.paper}><span className={styles.paperIcon}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z" /><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7L20 2Z" /></svg></span><span className={styles.paperLine} /><span className={styles.paperLine} /><span className={styles.paperLine} /></span><span className={styles.visualBadge}><Icon name="brief" size={14} /></span></span>
-          <span className={styles.optionCopy}><strong>Plan with chat</strong><span>Explore a demo plan with suggested pages, features, and an editable brief.</span></span>
+          <span className={styles.optionCopy}><strong>Start from a request</strong><span>Save your project request and fill in the brief details.</span></span>
           <span className={styles.optionAction}>Describe your idea<Icon name="arrow" size={16} /></span>
         </button>
       </div>

@@ -43,6 +43,8 @@ with FastAPI `Depends`. Add those layers when there is logic to put in them.
 Supabase Auth handles passwordless email OTP authentication. See [AUTH_SETUP.md](AUTH_SETUP.md)
 for project configuration and [SETUP_STORAGE.md](SETUP_STORAGE.md) for persisted account
 setup, its SQL migration, and verification commands.
+See [WORKSPACE_STORAGE.md](WORKSPACE_STORAGE.md) for the first workspace/brief storage
+milestone, its database migration, API contract, and optional live database checks.
 
 ## Configuration
 

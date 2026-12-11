@@ -29,7 +29,7 @@ type LibraryProps = BriefActionHandlers & {
   sort: string;
   view: string;
   onSelect: (brief: Brief) => void;
-  onMembersChange: (id: string, members: string[]) => boolean;
+  onMembersChange: (id: string, members: string[]) => Promise<boolean>;
   onTemplate: (template: Template) => void;
   onSource: (source: Source) => void;
   onFocusComposer: () => void;

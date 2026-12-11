@@ -8,10 +8,13 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.repositories.profiles import ProfileRepository
+from app.repositories.workspaces import WorkspaceRepository
 from app.schemas.auth import AuthUser
 from app.services.development_auth import DevelopmentAuth
 from app.services.setup import SetupService
 from app.services.supabase_auth import SupabaseAuth
+from app.services.workspace_files import WorkspaceFiles
+from app.services.workspaces import WorkspaceService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -108,3 +111,26 @@ async def get_setup_service(
 
 
 SetupServiceDependency = Annotated[SetupService, Depends(get_setup_service)]
+
+
+async def get_workspace_service(
+    token: AccessToken,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+) -> AsyncIterator[WorkspaceService]:
+    if not settings.supabase_url or not settings.supabase_key:
+        raise HTTPException(503, "Workspace storage is not configured")
+    base = str(settings.supabase_url).rstrip("/")
+    headers = {
+        "apikey": settings.supabase_key.get_secret_value(),
+        "Authorization": f"Bearer {token}",
+    }
+    async with httpx.AsyncClient(
+        base_url=f"{base}/rest/v1/", headers=headers, timeout=20
+    ) as database:
+        async with httpx.AsyncClient(
+            base_url=f"{base}/storage/v1/", headers=headers, timeout=20
+        ) as storage:
+            yield WorkspaceService(WorkspaceRepository(database), WorkspaceFiles(storage, base))
+
+
+WorkspaceServiceDependency = Annotated[WorkspaceService, Depends(get_workspace_service)]

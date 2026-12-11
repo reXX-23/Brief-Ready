@@ -1,0 +1,539 @@
+"""API/service contracts with a simulated RLS-aware Supabase transport.
+
+These checks do not prove deployed SQL policies; live verification is opt-in.
+"""
+
+import base64
+import json
+from copy import deepcopy
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.dependencies import AccessToken, get_auth_service, get_workspace_service
+from app.core.config import Settings
+from app.main import create_app
+from app.repositories.workspaces import WorkspaceRepository
+from app.services.supabase_auth import SupabaseAuth
+from app.services.workspace_files import WorkspaceFiles
+from app.services.workspaces import WorkspaceService
+
+OWNER, OTHER, EDITOR, VIEWER = [str(uuid4()) for _ in range(4)]
+WORKSPACE, OTHER_WORKSPACE = [str(uuid4()) for _ in range(2)]
+BASE = f"/api/v1/workspaces/{WORKSPACE}"
+PNG = base64.b64encode(b"synthetic image bytes").decode()
+
+
+def brief(**values):
+    return {
+        "id": str(uuid4()),
+        "title": "New project",
+        "request": "Build a shop",
+        "category": "Website",
+        "createdAt": "2026-12-11T12:00:00Z",
+        **values,
+    }
+
+
+def attachment(**values):
+    return {
+        "id": "file-1",
+        "kind": "image",
+        "name": "sample.png",
+        "mimeType": "image/png",
+        "dataUrl": f"data:image/png;base64,{PNG}",
+        **values,
+    }
+
+
+def question(**values):
+    return {
+        "id": "question-1",
+        "section": "Custom group",
+        "label": "Who is it for?",
+        "hint": "",
+        **values,
+    }
+
+
+@pytest.fixture
+def workspace_client():
+    state = {
+        "briefs": {},
+        "sources": {},
+        "versions": [],
+        "objects": {},
+        "calls": [],
+        "fail": None,
+        "code": None,
+        "uploads": 0,
+    }
+    users = {
+        "owner-token": OWNER,
+        "other-token": OTHER,
+        "editor-token": EDITOR,
+        "viewer-token": VIEWER,
+    }
+    memberships = {
+        WORKSPACE: {OWNER: "owner", EDITOR: "editor", VIEWER: "viewer"},
+        OTHER_WORKSPACE: {OTHER: "owner"},
+    }
+    names = {WORKSPACE: "My Studio", OTHER_WORKSPACE: "Other Studio"}
+
+    def role(actor, workspace):
+        return memberships.get(workspace, {}).get(actor)
+
+    def error(code, status=400):
+        return httpx.Response(status, json={"code": code, "message": "private-provider-error"})
+
+    def handler(request):
+        state["calls"].append(request)
+        assert request.headers["apikey"] == "public-test-key"
+        actor = users.get(request.headers.get("authorization", "").removeprefix("Bearer "))
+        if not actor:
+            return error("invalid-session", 401)
+        path = request.url.path.rsplit("/", 1)[-1]
+        if path == "user":
+            return httpx.Response(200, json={"id": actor, "email": "member@example.com"})
+        if state["fail"] == "network":
+            raise httpx.ConnectError("private-provider-error", request=request)
+        if state["code"]:
+            return error(state["code"])
+        body = (
+            json.loads(request.content)
+            if request.content and "application/json" in request.headers.get("content-type", "")
+            else {}
+        )
+        if "/storage/v1/" in request.url.path:
+            storage_path = request.url.path.split("workspace-files/")[-1]
+            if "/object/sign/" in request.url.path:
+                if state["fail"] == "sign" or storage_path not in state["objects"]:
+                    return error("not_found", 404)
+                return httpx.Response(
+                    200,
+                    json={
+                        "signedURL": f"/object/sign/workspace-files/{storage_path}?token=temporary"
+                    },
+                )
+            if request.method == "DELETE":
+                for key in body["prefixes"]:
+                    state["objects"].pop(key, None)
+                return httpx.Response(200, json=[])
+            if state["fail"] == "upload":
+                return error("storage_error", 500)
+            state["uploads"] += 1
+            state["objects"][storage_path] = request.content
+            return httpx.Response(200, json={"Key": storage_path})
+        if path == "ensure_personal_workspace":
+            identifier = OTHER_WORKSPACE if actor == OTHER else WORKSPACE
+            return httpx.Response(200, json={"id": identifier, "name": "My Studio"})
+        if path == "workspace_access":
+            member_role = role(actor, body["p_workspace"])
+            return httpx.Response(200, json=bool(member_role and member_role != "viewer"))
+        if path == "workspaces":
+            if "id" not in request.url.params:
+                return httpx.Response(
+                    200,
+                    json=[
+                        {"id": target, "name": name}
+                        for target, name in names.items()
+                        if role(actor, target)
+                    ],
+                )
+            target = request.url.params["id"].removeprefix("eq.")
+            return httpx.Response(
+                200, json=[{"id": target, "name": names[target]}] if role(actor, target) else []
+            )
+        if path == "create_workspace":
+            target = str(uuid4())
+            names[target] = body["p_name"]
+            memberships[target] = {actor: "owner"}
+            return httpx.Response(200, json={"id": target, "name": names[target]})
+        if path in {"briefs", "workspace_sources", "workspace_members"}:
+            target = request.url.params["workspace_id"].removeprefix("eq.")
+            if not role(actor, target):
+                return httpx.Response(200, json=[])
+            if path == "workspace_members":
+                rows = [
+                    {"user_id": user, "role": member_role}
+                    for user, member_role in memberships[target].items()
+                ]
+            else:
+                rows = [
+                    row
+                    for row in state["briefs" if path == "briefs" else "sources"].values()
+                    if row["workspace_id"] == target
+                ]
+            return httpx.Response(200, json=deepcopy(rows))
+        workspace = body["p_workspace"]
+        if role(actor, workspace) not in {"owner", "admin", "editor"}:
+            return error("42501", 403)
+        if path == "rename_workspace":
+            if role(actor, workspace) not in {"owner", "admin"}:
+                return error("42501", 403)
+            names[workspace] = body["p_name"]
+            return httpx.Response(200, json={"id": workspace, "name": names[workspace]})
+        if path == "add_workspace_source":
+            identifier = body["p_id"]
+            if identifier in state["sources"]:
+                return error("23505", 409)
+            row = {
+                "id": identifier,
+                "workspace_id": workspace,
+                "name": body["p_name"],
+                "text": body["p_text"],
+            }
+            state["sources"][identifier] = row
+            return httpx.Response(200, json=row)
+        identifier = body["p_brief"]
+        previous = state["briefs"].get(identifier)
+        if previous and previous["workspace_id"] != workspace:
+            return error("23505", 409)
+        if state["fail"] == "save" or (
+            previous and previous["version"] != body["p_expected_version"]
+        ):
+            return error("40001", 409)
+        if not previous and body["p_expected_version"] is not None:
+            return error("P0002", 404)
+        if path == "delete_workspace_brief":
+            del state["briefs"][identifier]
+            state["versions"] = [row for row in state["versions"] if row["id"] != identifier]
+            return httpx.Response(204)
+        document = {**body["p_document"], "id": identifier, "updatedAt": "2026-12-11T13:00:00Z"}
+        document.pop("version", None)
+        if previous:
+            document["createdAt"] = previous["document"]["createdAt"]
+        row = {
+            "id": identifier,
+            "workspace_id": workspace,
+            "version": previous["version"] + 1 if previous else 1,
+            "document": document,
+        }
+        state["briefs"][identifier] = row
+        state["versions"].append(deepcopy(row))
+        return httpx.Response(200, json=row)
+
+    async def auth_override():
+        async with httpx.AsyncClient(
+            base_url="https://test.supabase.co/auth/v1/",
+            headers={"apikey": "public-test-key"},
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            yield SupabaseAuth(client)
+
+    async def service_override(token: AccessToken):
+        headers = {"apikey": "public-test-key", "Authorization": f"Bearer {token}"}
+        async with httpx.AsyncClient(
+            base_url="https://test.supabase.co/rest/v1/",
+            headers=headers,
+            transport=httpx.MockTransport(handler),
+        ) as database:
+            async with httpx.AsyncClient(
+                base_url="https://test.supabase.co/storage/v1/",
+                headers=headers,
+                transport=httpx.MockTransport(handler),
+            ) as storage:
+                yield WorkspaceService(
+                    WorkspaceRepository(database),
+                    WorkspaceFiles(storage, "https://test.supabase.co"),
+                )
+
+    app = create_app(Settings(_env_file=None, environment="test"))
+    app.dependency_overrides[get_auth_service] = auth_override
+    app.dependency_overrides[get_workspace_service] = service_override
+    with TestClient(app, headers={"Authorization": "Bearer owner-token"}) as client:
+        yield client, state
+
+
+def test_workspace_bootstrap_and_real_members(workspace_client):
+    client, _ = workspace_client
+    first = client.post("/api/v1/workspaces/current")
+    assert first.status_code == 200
+    assert first.headers["cache-control"] == "no-store"
+    assert first.json()["id"] == WORKSPACE
+    assert {"userId": OWNER, "role": "owner"} in first.json()["members"]
+    assert first.json()["briefs"] == []
+    assert client.post("/api/v1/workspaces/current").json() == first.json()
+
+
+def test_manual_workspace_creation_listing_and_rename(workspace_client):
+    client, _ = workspace_client
+    created = client.post("/api/v1/workspaces", json={"name": "  Client Studio  "})
+    assert created.status_code == 201
+    identifier = created.json()["id"]
+    assert created.json()["name"] == "Client Studio"
+    snapshot = client.get(f"/api/v1/workspaces/{identifier}").json()
+    assert snapshot["briefs"] == []
+    assert snapshot["members"] == [{"userId": OWNER, "role": "owner"}]
+    assert created.json() in client.get("/api/v1/workspaces").json()
+    others = client.get("/api/v1/workspaces", headers={"Authorization": "Bearer other-token"})
+    assert identifier not in [item["id"] for item in others.json()]
+    renamed = client.patch(f"/api/v1/workspaces/{identifier}", json={"name": "New name"})
+    assert renamed.status_code == 200
+    assert client.get(f"/api/v1/workspaces/{identifier}").json()["name"] == "New name"
+
+
+@pytest.mark.parametrize(
+    "payload", [{"name": " "}, {"name": "x" * 81}, {"name": "Valid", "created_by": OTHER}]
+)
+def test_invalid_workspace_creation_is_rejected(workspace_client, payload):
+    client, _ = workspace_client
+    assert client.post("/api/v1/workspaces", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("token", ["other-token", "editor-token", "viewer-token"])
+def test_only_owner_or_admin_can_rename_workspace(workspace_client, token):
+    client, _ = workspace_client
+    assert (
+        client.patch(
+            BASE, json={"name": "Renamed"}, headers={"Authorization": f"Bearer {token}"}
+        ).status_code
+        == 403
+    )
+
+
+def test_manual_empty_questions_differ_from_omitted_questions(workspace_client):
+    client, state = workspace_client
+    for values in ({"questions": []}, {}):
+        response = client.post(f"{BASE}/briefs", json=brief(**values))
+        assert response.status_code == 201
+        assert ("questions" in response.json()) == ("questions" in values)
+    assert len(state["versions"]) == 2
+
+
+def test_answers_custom_fields_planning_and_versions_survive_reload(workspace_client):
+    client, state = workspace_client
+    payload = brief(
+        questions=[question(pillLabel="Custom", statusLabel="Review", tone="purple")],
+        answers={"question-1": "Independent makers"},
+        members=["Display name"],
+        planning={"status": "ready", "plan": {"name": "Shop", "pages": []}},
+    )
+    created = client.post(f"{BASE}/briefs", json=payload).json()
+    updated = {**created, "title": "Renamed", "answers": {"question-1": "Students"}}
+    response = client.put(
+        f"{BASE}/briefs/{payload['id']}", json={"document": updated, "expectedVersion": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["version"] == 2
+    saved = client.get(BASE).json()["briefs"][0]
+    assert saved["answers"] == {"question-1": "Students"}
+    assert saved["questions"][0]["id"] == "question-1"
+    assert saved["questions"][0]["pillLabel"] == "Custom"
+    assert saved["members"] == ["Display name"]
+    assert saved["planning"] == payload["planning"]
+    assert [row["version"] for row in state["versions"]] == [1, 2]
+
+
+def test_stale_save_and_delete_leave_newer_content_intact(workspace_client):
+    client, state = workspace_client
+    payload = brief()
+    client.post(f"{BASE}/briefs", json=payload)
+    route = f"{BASE}/briefs/{payload['id']}"
+    assert (
+        client.put(
+            route, json={"document": {**payload, "title": "Newer"}, "expectedVersion": 1}
+        ).status_code
+        == 200
+    )
+    assert client.put(route, json={"document": payload, "expectedVersion": 1}).status_code == 409
+    assert client.delete(f"{route}?version=1").status_code == 409
+    assert state["briefs"][payload["id"]]["document"]["title"] == "Newer"
+    assert client.delete(f"{route}?version=2").status_code == 204
+    assert client.get(BASE).json()["briefs"] == []
+
+
+@pytest.mark.parametrize("token", ["other-token", "viewer-token"])
+def test_non_members_and_viewers_cannot_write_or_upload(workspace_client, token):
+    client, state = workspace_client
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = brief(questions=[question(attachments=[attachment()])])
+    assert client.post(f"{BASE}/briefs", json=payload, headers=headers).status_code == 403
+    assert state["uploads"] == 0
+    assert state["briefs"] == {}
+    expected = 404 if token == "other-token" else 200
+    assert client.get(BASE, headers=headers).status_code == expected
+
+
+def test_editor_can_write_and_other_account_isolated(workspace_client):
+    client, _ = workspace_client
+    assert (
+        client.post(
+            f"{BASE}/briefs", json=brief(), headers={"Authorization": "Bearer editor-token"}
+        ).status_code
+        == 201
+    )
+    other = client.post(
+        "/api/v1/workspaces/current", headers={"Authorization": "Bearer other-token"}
+    )
+    assert other.json()["id"] == OTHER_WORKSPACE
+    assert other.json()["briefs"] == []
+
+
+def test_attachments_stored_privately_and_reused_without_reupload(workspace_client):
+    client, state = workspace_client
+    payload = brief(questions=[question(attachments=[attachment()])])
+    created = client.post(f"{BASE}/briefs", json=payload)
+    assert created.status_code == 201
+    file = created.json()["questions"][0]["attachments"][0]
+    assert file["storagePath"].startswith(f"{WORKSPACE}/{payload['id']}/")
+    assert file["dataUrl"].startswith("https://test.supabase.co/storage/v1/object/sign/")
+    stored = state["briefs"][payload["id"]]["document"]["questions"][0]["attachments"][0]
+    assert "dataUrl" not in stored
+    response = client.put(
+        f"{BASE}/briefs/{payload['id']}", json={"document": created.json(), "expectedVersion": 1}
+    )
+    assert response.status_code == 200
+    assert state["uploads"] == 1
+    assert (
+        client.get(BASE).json()["briefs"][0]["questions"][0]["attachments"][0]["storagePath"]
+        == file["storagePath"]
+    )
+
+
+@pytest.mark.parametrize("failure,status", [("upload", 503), ("save", 409)])
+def test_file_or_database_failure_leaves_no_brief_or_uploaded_object(
+    workspace_client, failure, status
+):
+    client, state = workspace_client
+    state["fail"] = failure
+    response = client.post(
+        f"{BASE}/briefs", json=brief(questions=[question(attachments=[attachment()])])
+    )
+    assert response.status_code == status
+    assert state["objects"] == {}
+    assert state["briefs"] == {}
+
+
+def test_preview_failure_after_commit_keeps_the_saved_file(workspace_client):
+    client, state = workspace_client
+    state["fail"] = "sign"
+    response = client.post(
+        f"{BASE}/briefs", json=brief(questions=[question(attachments=[attachment()])])
+    )
+    assert response.status_code == 503
+    assert len(state["briefs"]) == len(state["objects"]) == 1
+    state["fail"] = None
+    assert len(client.get(BASE).json()["briefs"]) == 1
+
+
+@pytest.mark.parametrize(
+    "file",
+    [
+        attachment(dataUrl="data:image/png;base64,!!!"),
+        attachment(dataUrl=f"data:image/png-executable;base64,{PNG}"),
+        attachment(mimeType="image/svg+xml"),
+        attachment(storagePath=f"{OTHER_WORKSPACE}/{uuid4()}/{uuid4()}"),
+        attachment(storagePath=f"{WORKSPACE}/{uuid4()}/{uuid4()}"),
+        attachment(dataUrl="data:image/png;base64," + base64.b64encode(b"x" * 1_048_577).decode()),
+    ],
+)
+def test_invalid_and_foreign_attachments_rejected(workspace_client, file):
+    client, state = workspace_client
+    response = client.post(f"{BASE}/briefs", json=brief(questions=[question(attachments=[file])]))
+    assert response.status_code == 422
+    assert state["objects"] == {}
+    assert state["briefs"] == {}
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"title": " "},
+        {"id": "invalid"},
+        {"questions": [question(), question()]},
+        {"members": [{"id": OWNER, "role": "owner"}]},
+        {"created_by": OTHER},
+        {"answers": {"question-1": "x" * 100_001}},
+        {"planning": {"text": "x" * 250_001}},
+    ],
+)
+def test_invalid_content_and_author_spoofing_rejected(workspace_client, values):
+    client, state = workspace_client
+    response = client.post(f"{BASE}/briefs", json=brief(**values))
+    assert response.status_code == 422
+    assert state["briefs"] == {}
+    assert all("input" not in detail for detail in response.json()["detail"])
+
+
+def test_request_and_template_defaults_and_question_deletion(workspace_client):
+    client, _ = workspace_client
+    payload = brief(
+        templateName="Shop template", questions=[question()], answers={"question-1": "Buyers"}
+    )
+    assert client.post(f"{BASE}/briefs", json=payload).status_code == 201
+    edited = {**payload, "questions": [], "answers": {}}
+    response = client.put(
+        f"{BASE}/briefs/{payload['id']}", json={"document": edited, "expectedVersion": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["questions"] == []
+    assert response.json()["answers"] == {}
+    assert response.json()["templateName"] == "Shop template"
+
+
+def test_mismatched_brief_id_invalid_version_and_missing_brief(workspace_client):
+    client, _ = workspace_client
+    payload = brief()
+    route = f"{BASE}/briefs/{uuid4()}"
+    assert client.put(route, json={"document": payload, "expectedVersion": 1}).status_code == 422
+    route = f"{BASE}/briefs/{payload['id']}"
+    assert client.put(route, json={"document": payload, "expectedVersion": 0}).status_code == 422
+    assert client.put(route, json={"document": payload, "expectedVersion": 1}).status_code == 404
+    assert client.delete(route).status_code == 422
+
+
+def test_source_text_round_trip_and_unicode_byte_limit(workspace_client):
+    client, _ = workspace_client
+    payload = {"id": str(uuid4()), "name": "Notes.md", "text": "Client's notes\nUnicode: नमस्ते"}
+    assert client.post(f"{BASE}/sources", json=payload).json() == payload
+    assert client.get(BASE).json()["sources"] == [payload]
+    assert (
+        client.post(f"{BASE}/sources", json={**payload, "text": "अ" * 170_000}).status_code == 422
+    )
+
+
+@pytest.mark.parametrize(
+    "code,status", [("PGRST202", 503), ("PGRST205", 503), ("42501", 403), ("40001", 409)]
+)
+def test_provider_errors_are_safe(workspace_client, code, status):
+    client, state = workspace_client
+    state["code"] = code
+    response = client.post("/api/v1/workspaces/current")
+    assert response.status_code == status
+    assert "private-provider-error" not in response.text
+
+
+def test_invalid_session_and_storage_outage(workspace_client):
+    client, state = workspace_client
+    assert client.get(BASE, headers={"Authorization": "Bearer invalid"}).status_code == 401
+    state["fail"] = "network"
+    assert client.post("/api/v1/workspaces/current").status_code == 503
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_request_size_limit_with_content_length_or_chunked_body(
+    workspace_client, monkeypatch, chunked
+):
+    from app.core import request_limits
+
+    monkeypatch.setattr(request_limits, "MAX_WORKSPACE_BODY", 1000)
+    client, state = workspace_client
+    content = b"x" * 1001
+    response = client.post(f"{BASE}/briefs", content=iter([content]) if chunked else content)
+    assert response.status_code == 413
+    assert response.headers["cache-control"] == "no-store"
+    assert state["calls"] == []
+
+
+def test_delete_cross_account_is_forbidden(workspace_client):
+    client, _ = workspace_client
+    payload = brief()
+    client.post(f"{BASE}/briefs", json=payload)
+    response = client.delete(
+        f"{BASE}/briefs/{payload['id']}?version=1", headers={"Authorization": "Bearer other-token"}
+    )
+    assert response.status_code == 403
+    assert len(client.get(BASE).json()["briefs"]) == 1

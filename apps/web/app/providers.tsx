@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { AuthStoreProvider } from "../features/auth/auth-store-provider";
+import { WorkspaceUiProvider } from "../features/workspaces/ui-store";
 
 export default function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
@@ -14,7 +15,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   }));
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthStoreProvider>{children}</AuthStoreProvider>
+      <AuthStoreProvider><WorkspaceUiProvider>{children}</WorkspaceUiProvider></AuthStoreProvider>
     </QueryClientProvider>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { AsyncForm } from "../shared/async-form";
+
 import { useState } from "react";
 import type { FormEvent } from "react";
 import DashboardDialog from "./dashboard-dialog";
@@ -10,7 +12,7 @@ import Icon from "./icons";
 import type { BriefQuestion } from "./workspace-store";
 import styles from "./brief-detail.module.css";
 
-export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, onClose }: { question: BriefQuestion; answer: string; isNew: boolean; onSave: (question: BriefQuestion, answer: string) => boolean; onRemove: () => boolean; onClose: () => void }) {
+export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, onClose }: { question: BriefQuestion; answer: string; isNew: boolean; onSave: (question: BriefQuestion, answer: string) => Promise<boolean>; onRemove: () => Promise<boolean>; onClose: () => void }) {
   const [label, setLabel] = useState(question.label);
   const [hint, setHint] = useState(question.hint);
   const [content, setContent] = useState(answer);
@@ -31,17 +33,17 @@ export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, 
     else onClose();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mediaBusy || confirmation) return;
     if (!section.trim()) { setError("Give this group a name."); return; }
     if (!label.trim()) { setError("Give this detail a name."); return; }
-    if (!onSave({ ...question, label: label.trim(), hint: hint.trim(), section: section.trim(), tone, status, pillLabel: pillName.trim() || section.trim(), statusLabel: statusName.trim() || selectedStatus.label, attachments }, content)) { setError("Your notes could not be saved. Please try again."); return; }
+    if (!await onSave({ ...question, label: label.trim(), hint: hint.trim(), section: section.trim(), tone, status, pillLabel: pillName.trim() || section.trim(), statusLabel: statusName.trim() || selectedStatus.label, attachments }, content)) { setError("Your notes could not be saved. Please try again."); return; }
     onClose();
   }
 
   return <DashboardDialog title={isNew ? "Add detail" : "Edit detail"} onClose={close} className={`${styles.writingDialog} ${styles.editorDialog}`}>
-    <form onSubmit={submit} className={styles.editorForm} onChange={() => { if (error) setError(""); }} onKeyDown={(event) => {
+    <AsyncForm onSubmit={submit} className={styles.editorForm} onChange={() => { if (error) setError(""); }} onKeyDown={(event) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.requestSubmit(); }
     }}>
       <div className={styles.editorBody}>
@@ -67,19 +69,19 @@ export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, 
       </div>
       <footer className={styles.editorFooter}>
         {error && <p className={styles.editorError} role="alert">{error}</p>}
-        {confirmation ? <div className={styles.editorConfirm} role="alert"><div><strong>{confirmation === "delete" ? "Delete this detail?" : "Discard your changes?"}</strong><p>{confirmation === "delete" ? "Its notes and attachments will also be removed." : "Your edits have not been saved."}</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setConfirmation(null)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={() => {
+        {confirmation ? <div className={styles.editorConfirm} role="alert"><div><strong>{confirmation === "delete" ? "Delete this detail?" : "Discard your changes?"}</strong><p>{confirmation === "delete" ? "Its notes and attachments will also be removed." : "Your edits have not been saved."}</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setConfirmation(null)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={async () => {
           if (confirmation === "discard") { onClose(); return; }
-          if (onRemove()) onClose(); else { setConfirmation(null); setError("This detail could not be deleted. Please try again."); }
+          if (await onRemove()) onClose(); else { setConfirmation(null); setError("This detail could not be deleted. Please try again."); }
         }}>{confirmation === "delete" ? "Delete detail" : "Discard changes"}</button></div></div> : <div className={styles.editorActions}>
           {!isNew && <button type="button" className={styles.editorDelete} aria-label="Delete detail" disabled={mediaBusy} onClick={() => setConfirmation("delete")}><Icon name="trash" size={16} /><span>Delete detail</span></button>}
           <div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={close}>Cancel</button><button type="submit" className={styles.primary} disabled={mediaBusy}><Icon name="check" size={16} />{mediaBusy ? "Finishing attachment..." : isNew ? "Add detail" : "Save changes"}</button></div>
         </div>}
       </footer>
-    </form>
+    </AsyncForm>
   </DashboardDialog>;
 }
 
-export function ProjectWritingDialog({ title, request, onSave, onClose }: { title: string; request: string; onSave: (title: string, request: string) => boolean; onClose: () => void }) {
+export function ProjectWritingDialog({ title, request, onSave, onClose }: { title: string; request: string; onSave: (title: string, request: string) => Promise<boolean>; onClose: () => void }) {
   const [name, setName] = useState(title);
   const [context, setContext] = useState(request);
   const [error, setError] = useState("");
@@ -89,11 +91,11 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
     else onClose();
   }
   return <DashboardDialog title="Project overview" onClose={close} className={`${styles.writingDialog} ${styles.editorDialog}`}>
-    <form className={styles.editorForm} onSubmit={(event) => {
+    <AsyncForm className={styles.editorForm} onSubmit={async (event) => {
       event.preventDefault();
       if (discarding) return;
       if (!name.trim()) { setError("Give your brief a title."); return; }
-      if (onSave(name.trim(), context.trim())) onClose(); else setError("Your project could not be saved. Please try again.");
+      if (await onSave(name.trim(), context.trim())) onClose(); else setError("Your project could not be saved. Please try again.");
     }}>
       <div className={styles.editorBody}>
         <p className={styles.editorIntro}>Give your project a clear name and the context your team needs.</p>
@@ -104,6 +106,6 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
         {error && <p className={styles.editorError} role="alert">{error}</p>}
         {discarding ? <div className={styles.editorConfirm} role="alert"><div><strong>Discard your changes?</strong><p>Your edits have not been saved.</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setDiscarding(false)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={onClose}>Discard changes</button></div></div> : <div className={styles.editorActions}><div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={close}>Cancel</button><button type="submit" className={styles.primary}><Icon name="check" size={16} />Save project</button></div></div>}
       </footer>
-    </form>
+    </AsyncForm>
   </DashboardDialog>;
 }

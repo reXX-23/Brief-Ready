@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.request_limits import WorkspaceBodyLimit
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,11 +31,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def prevent_auth_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/setup")):
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/setup", "/api/v1/workspaces")):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Pragma"] = "no-cache"
         return response
 
+    application.add_middleware(WorkspaceBodyLimit)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

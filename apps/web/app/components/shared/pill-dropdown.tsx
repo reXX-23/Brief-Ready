@@ -8,12 +8,13 @@ import styles from "./pill-dropdown.module.css";
 
 type Option = { value: string; label: string; tone?: "neutral" | "green" | "blue" | "amber" | "purple"; dot?: boolean };
 
-export function PillDropdown({ id, label, menuLabel, value, options, onValueChange, children }: { id: string; label: string; menuLabel: string; value: string; options: Option[]; onValueChange: (value: string) => boolean; children: ReactNode }) {
+export function PillDropdown({ id, label, menuLabel, value, options, onValueChange, children }: { id: string; label: string; menuLabel: string; value: string; options: Option[]; onValueChange: (value: string) => Promise<boolean>; children: ReactNode }) {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const open = position !== null;
 
   function openMenu() {
@@ -60,8 +61,13 @@ export function PillDropdown({ id, label, menuLabel, value, options, onValueChan
       const index = items.indexOf(document.activeElement as HTMLButtonElement);
       const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
       items[next]?.focus();
-    }}><p className={styles.label}>{menuLabel}</p>{options.map((option) => <button key={option.value} type="button" role="menuitemradio" aria-checked={value === option.value} tabIndex={-1} className={styles.option} onClick={() => {
-      if (!onValueChange(option.value)) { setError("This change could not be saved. Try again."); return; }
+    }}><p className={styles.label}>{menuLabel}</p>{options.map((option) => <button key={option.value} type="button" disabled={pending} role="menuitemradio" aria-checked={value === option.value} tabIndex={-1} className={styles.option} onClick={async () => {
+      setPending(true);
+      let saved: boolean;
+      try { saved = await onValueChange(option.value); }
+      catch { setError("This change could not be saved. Try again."); return; }
+      finally { setPending(false); }
+      if (!saved) { setError("This change could not be saved. Try again."); return; }
       setPosition(null); restoreFocus();
     }}><Pill tone={option.tone} dot={option.dot}>{option.label}</Pill>{value === option.value && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>}</button>)}{error && <p className={styles.error} role="alert">{error}</p>}</div>, document.body)}
   </span>;

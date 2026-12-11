@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Brief } from "../../../app/components/dashboard/workspace-types";
 import type { ApplicationPlan, PlanMessage, PlanProvider, PlanningSession } from "../types";
-import { demoPlanProvider } from "../providers/demo-plan-provider";
+
+const unavailableProvider: PlanProvider = {
+  generate: async () => { throw new Error("AI planning is not connected yet. Your original request is saved; you can edit the brief manually."); },
+  revise: async () => { throw new Error("AI chat is not connected yet. Edit the brief manually to make changes."); },
+};
 
 type State = { session: PlanningSession; chatPending: boolean; chatError: string; lastInstruction: string; saveError: string };
 type Action = { type: "start" } | { type: "ready"; plan: ApplicationPlan; message: PlanMessage } | { type: "failed"; error: string } | { type: "edit"; plan: ApplicationPlan } | { type: "chat-start"; instruction: string; message?: PlanMessage } | { type: "chat-ready"; plan: ApplicationPlan; message: PlanMessage } | { type: "chat-failed"; error: string } | { type: "save-error"; error: string };
@@ -20,7 +24,7 @@ function reducer(state: State, action: Action): State {
   }
 }
 const message = (role: PlanMessage["role"], text: string): PlanMessage => ({ id: crypto.randomUUID(), role, text });
-export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSession) => boolean, provider: PlanProvider = demoPlanProvider) {
+export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSession) => Promise<boolean>, provider: PlanProvider = unavailableProvider) {
   const initialSession = useRef(brief.planning);
   const [state, dispatch] = useReducer(reducer, brief, (initial): State => ({ session: initial.planning ?? { status: "generating", messages: [message("user", initial.request)] }, chatPending: false, chatError: "", lastInstruction: "", saveError: "" }));
   const stateRef = useRef(state);
@@ -33,9 +37,10 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     const next = reducer(stateRef.current, action);
     stateRef.current = next; dispatch(action);
     if (persist) {
-      const error = persistRef.current(next.session) ? "" : "Your changes are still here, but could not be saved. Free some browser storage, then retry saving.";
-      const saveAction: Action = { type: "save-error", error };
-      stateRef.current = reducer(stateRef.current, saveAction); dispatch(saveAction);
+      void persistRef.current(next.session).then((saved) => {
+        const saveAction: Action = { type: "save-error", error: saved ? "" : "Your changes are still here, but could not be saved. Please try again." };
+        stateRef.current = reducer(stateRef.current, saveAction); dispatch(saveAction);
+      });
     }
   }, []);
   const { id, request, category } = brief;
@@ -50,7 +55,7 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     return () => controller.abort();
   }, [id, request, category, attempt, provider, push]);
   useEffect(() => () => chat.current?.abort(), []);
-  function edit(plan: ApplicationPlan) { if (!stateRef.current.chatPending) push({ type: "edit", plan }, true); }
+  function edit(plan: ApplicationPlan, persist = true) { if (!stateRef.current.chatPending) push({ type: "edit", plan }, persist); }
   async function send(instruction: string, retry = false) {
     const current = stateRef.current;
     if (!current.session.plan || current.chatPending || !instruction.trim()) return;
@@ -62,6 +67,6 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     } catch (error: unknown) { if (!controller.signal.aborted) push({ type: "chat-failed", error: error instanceof Error ? error.message : "This change could not be applied. Try again." }); }
   }
   function stop() { generation.current?.abort(); push({ type: "failed", error: "Plan preparation was stopped. Your original idea is saved, and you can try again whenever you are ready." }, true); }
-  function retrySave() { const error = persistRef.current(stateRef.current.session) ? "" : "Your changes still could not be saved. Free some browser storage and try again."; push({ type: "save-error", error }); }
+  async function retrySave() { const error = await persistRef.current(stateRef.current.session) ? "" : "Your changes still could not be saved. Please try again."; push({ type: "save-error", error }); }
   return { ...state, edit, send, stop, retry: () => { push({ type: "start" }, true); setAttempt((value) => value + 1); }, retrySave, retryChat: () => void send(stateRef.current.lastInstruction, true) };
 }

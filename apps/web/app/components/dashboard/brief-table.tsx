@@ -13,7 +13,7 @@ import styles from "./brief-table.module.css";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export default function BriefTable({ briefs, onMembersChange, onRename, onDelete, onNew }: { briefs: Brief[]; onMembersChange: (id: string, members: string[]) => boolean } & BriefActionHandlers) {
+export default function BriefTable({ briefs, onMembersChange, onRename, onDelete, onNew }: { briefs: Brief[]; onMembersChange: (id: string, members: string[]) => Promise<boolean> } & BriefActionHandlers) {
   return <><Table caption="Project briefs, detail completion, status, and last update" className={styles.table} containerClassName={styles.scroll}>
     <thead><tr><th scope="col">Brief</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Members</th><th scope="col">Last edited</th><th scope="col">Actions</th></tr></thead>
     <tbody>{briefs.map((brief) => {
