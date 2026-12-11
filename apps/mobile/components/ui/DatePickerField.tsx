@@ -119,7 +119,8 @@ export function DatePickerField({
                 value={draftDate}
                 mode="date"
                 display="spinner"
-                themeVariant="light"
+                themeVariant="dark"
+                textColor={colors.foreground}
                 maximumDate={maximumDate}
                 minimumDate={minimumDate}
                 onChange={(_event, selected) => {
@@ -176,11 +177,13 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    backgroundColor: "rgba(0,0,0,0.68)",
     justifyContent: "flex-end",
   },
   sheet: {
     backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     paddingTop: 14,
@@ -190,7 +193,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 8,
+    paddingHorizontal: 4,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -207,6 +211,6 @@ const styles = StyleSheet.create({
   doneText: {
     fontFamily: fonts.heading,
     fontSize: 15,
-    color: colors.foreground,
+    color: colors.accent,
   },
 });

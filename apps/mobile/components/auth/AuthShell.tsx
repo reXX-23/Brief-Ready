@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Image, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController";
 import { SafeScreen } from "@/components/layout/SafeScreen";
+import { colors } from "@/theme/tokens";
 
 export function AuthLogo() {
   return (
@@ -17,7 +18,7 @@ export function AuthLogo() {
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <SafeScreen backgroundColor="#ffffff" maxWidth={400}>
+    <SafeScreen backgroundColor={colors.background} maxWidth={400}>
       <AppKeyboardAvoidingView>
         <ScrollView
           contentContainerStyle={styles.scrollContent}

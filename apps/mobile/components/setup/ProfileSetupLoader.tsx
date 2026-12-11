@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
-import { fonts } from "@/theme/tokens";
+import { colors, fonts } from "@/theme/tokens";
 
 function PulsingDot({ delay, reducedMotion }: { delay: number; reducedMotion: boolean }) {
   const [anim] = useState(() => new Animated.Value(0));
@@ -90,8 +90,8 @@ export function ProfileSetupLoader() {
         <View style={styles.orbit}>
           <Animated.View style={[styles.ring, !reducedMotion && { transform: [{ rotate }] }]} />
           <Svg width={30} height={30} viewBox="0 0 32 32" fill="none">
-            <Circle cx={16} cy={11} r={5} stroke="#655a72" strokeWidth={1.6} strokeLinecap="round" />
-            <Path d="M6 27v-2a10 10 0 0 1 20 0v2" stroke="#655a72" strokeWidth={1.6} strokeLinecap="round" />
+            <Circle cx={16} cy={11} r={5} stroke={colors.foreground} strokeWidth={1.6} strokeLinecap="round" />
+            <Path d="M6 27v-2a10 10 0 0 1 20 0v2" stroke={colors.foreground} strokeWidth={1.6} strokeLinecap="round" />
           </Svg>
         </View>
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "#f7f5f9",
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 28,
@@ -133,14 +133,14 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: 38,
     borderWidth: 2,
-    borderColor: "#e9e5ef",
-    borderTopColor: "#82738f",
-    borderRightColor: "#bfb3ca",
+    borderColor: colors.border,
+    borderTopColor: colors.accent,
+    borderRightColor: colors.foreground,
   },
   heading: {
     fontFamily: fonts.heading,
     fontSize: 25,
-    color: "#343240",
+    color: colors.foreground,
     lineHeight: 32,
     letterSpacing: -0.7,
     textAlign: "center",
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontFamily: fonts.medium,
     fontSize: 14,
-    color: "#96909e",
+    color: colors.textSecondary,
     lineHeight: 22,
     textAlign: "center",
   },
@@ -163,6 +163,6 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: "#a498b0",
+    backgroundColor: colors.accent,
   },
 });

@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
 import { ProviderIcon } from "@/components/icons/Icon";
-import { fonts, radii } from "@/theme/tokens";
+import { colors, fonts, radii } from "@/theme/tokens";
 
 function ProviderButton({
   provider,
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   heading: {
     fontFamily: fonts.heading,
     fontSize: 27,
-    color: "#20201f",
+    color: colors.foreground,
     textAlign: "center",
     letterSpacing: -0.6,
   },
@@ -77,9 +77,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: "#ffffff",
-    borderWidth: 1.5,
-    borderColor: "#d5d2dc",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     borderRadius: radii.pill,
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   providerLabel: {
     fontFamily: fonts.heading,
     fontSize: 15,
-    color: "#343240",
+    color: colors.foreground,
   },
   statusRow: {
     flexDirection: "row",
@@ -102,12 +102,12 @@ const styles = StyleSheet.create({
   statusText: {
     fontFamily: fonts.medium,
     fontSize: 14,
-    color: "#96949c",
+    color: colors.textSecondary,
   },
   loginLink: {
     fontFamily: fonts.heading,
     fontSize: 14,
-    color: "#343240",
+    color: colors.foreground,
     textDecorationLine: "underline",
   },
 });
