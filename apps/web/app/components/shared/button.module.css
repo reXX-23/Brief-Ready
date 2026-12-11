@@ -42,3 +42,5 @@
 @media (prefers-reduced-motion: reduce) {
   .button { transition: none; }
 }
+
+.pill { border-radius: 999px; }

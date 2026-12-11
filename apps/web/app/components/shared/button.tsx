@@ -4,6 +4,7 @@ import styles from "./button.module.css";
 
 type SharedProps = {
   variant?: "primary" | "secondary" | "circle" | "login" | "text";
+  shape?: "default" | "pill";
   children?: ReactNode;
   className?: string;
 };
@@ -13,8 +14,8 @@ export type ButtonProps = SharedProps & (
   | (AnchorHTMLAttributes<HTMLAnchorElement> & { href: string })
 );
 
-export function Button({ variant = "primary", className, ...props }: ButtonProps) {
-  const classes = [styles.button, styles[variant], className].filter(Boolean).join(" ");
+export function Button({ variant = "primary", shape = "default", className, ...props }: ButtonProps) {
+  const classes = [styles.button, styles[variant], shape === "pill" && styles.pill, className].filter(Boolean).join(" ");
 
   if (typeof props.href === "string") {
     if (props.href.startsWith("/")) return <Link {...props} className={classes} />;

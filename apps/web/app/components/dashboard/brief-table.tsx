@@ -15,7 +15,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "n
 
 export default function BriefTable({ briefs, onMembersChange, onRename, onDelete, onNew }: { briefs: Brief[]; onMembersChange: (id: string, members: string[]) => boolean } & BriefActionHandlers) {
   return <><Table caption="Project briefs, detail completion, status, and last update" className={styles.table} containerClassName={styles.scroll}>
-    <thead><tr><th scope="col">Brief</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Members</th><th scope="col">Last edited</th><th scope="col"><span className={styles.srOnly}>Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Brief</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Members</th><th scope="col">Last edited</th><th scope="col">Actions</th></tr></thead>
     <tbody>{briefs.map((brief) => {
       const date = new Date(brief.updatedAt ?? brief.createdAt);
       const validDate = !Number.isNaN(date.getTime());
