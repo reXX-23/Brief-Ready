@@ -1,4 +1,5 @@
 import Icon from "./icons";
+import TemplateLibrary from "./template-library";
 import { answeredCount, getBriefQuestions } from "./brief-fields";
 import { Pill } from "../shared/pill";
 import BriefTable from "./brief-table";
@@ -43,21 +44,17 @@ export default function DashboardLibrary(props: LibraryProps) {
   if (props.active === "Templates") {
     const visible = templates.filter((template) => `${template.name} ${template.category}`.toLowerCase().includes(query));
     if (!visible.length) return <EmptyState title="No templates found" description="Try a different name or brief type." />;
-    return <div className={classes}>{visible.map((template) => <button type="button" key={template.name} className={styles.briefCard} onClick={() => props.onTemplate(template)}>
-      <span className={styles.cardIcon}><Icon name="templates" size={23} /></span>
-      <span className={styles.cardBody}><Pill tone="blue">{template.category}</Pill><strong>{template.name}</strong><span className={styles.cardExcerpt}>{template.description}</span></span>
-      <span className={styles.templateAction}>Customize template <Icon name="plus" size={14} /></span>
-    </button>)}</div>;
+    return <TemplateLibrary templates={visible} onSelect={props.onTemplate} list={props.view === "list"} />;
   }
 
   if (props.active === "Sources") {
     if (!props.sources.length) return <EmptyState title="A little context goes a long way" description="Add a text file with client notes or project details." action="Add your first source" onAction={props.onUpload} />;
     const visible = props.sources.filter((source) => source.name.toLowerCase().includes(query));
     if (!visible.length) return <EmptyState title="No sources found" description="Try a different file name." />;
-    return <div className={classes}>{visible.map((source) => <button key={source.id} type="button" className={styles.briefCard} onClick={() => props.onSource(source)}>
-      <span className={styles.cardIcon}><Icon name="attachment" size={23} /></span>
-      <span className={styles.cardBody}><span className={styles.cardCategory}>Project context</span><strong>{source.name}</strong><span className={styles.cardExcerpt}>{source.text}</span></span>
-      <span className={styles.templateAction}>Use in a brief <Icon name="plus" size={14} /></span>
+    return <div className={classes}>{visible.map((source) => <button key={source.id} type="button" className={`${styles.briefCard} ${styles.projectCard}`} onClick={() => props.onSource(source)}>
+      <span className={styles.cardHeader}><span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="attachment" size={20} /></span></span></span>
+      <span className={styles.cardBody}><strong>{source.name}</strong></span>
+      <span className={`${styles.cardMeta} ${styles.cardAction}`}>Use in a brief<Icon name="arrow" size={16} /></span>
     </button>)}</div>;
   }
 
@@ -87,7 +84,7 @@ function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersC
     const date = new Date(brief.updatedAt ?? brief.createdAt);
     return <div key={brief.id} className={styles.projectCardFrame}><button type="button" className={`${styles.briefCard} ${styles.projectCard}`} aria-label={`Open ${brief.title}`} onClick={() => onSelect(brief)}>
     <span className={styles.cardHeader}>
-      <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span><span className={styles.cardCategory}>{brief.category} brief</span></span>
+      <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span></span>
       <Pill tone={complete ? "green" : count > 0 ? "blue" : "neutral"} dot>{complete ? "Ready" : count > 0 ? "In progress" : "Draft"}</Pill>
     </span>
     <span className={styles.cardBody}><strong>{brief.title}</strong>{view !== "list" && brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
