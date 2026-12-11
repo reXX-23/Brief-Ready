@@ -22,6 +22,7 @@ function EmptyState({ title, description, action, onAction }: { title: string; d
 }
 
 type LibraryProps = BriefActionHandlers & {
+  hasSharedBriefs?: boolean;
   active: string;
   briefs: Brief[];
   sources: Source[];
@@ -61,12 +62,13 @@ export default function DashboardLibrary(props: LibraryProps) {
   return <BriefLibrary {...props} classes={classes} query={query} />;
 }
 
-function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersChange, onRename, onDelete, onNew, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
+function BriefLibrary({ briefs, hasSharedBriefs, sort, query, classes, view, onSelect, onMembersChange, onRename, onDelete, onNew, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
   const visible = briefs.filter((brief) => `${brief.title} ${brief.request} ${brief.category}`.toLowerCase().includes(query)).sort((a, b) => {
     if (sort === "name") return a.title.localeCompare(b.title);
     if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
     return (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt);
   });
+  if (!visible.length && hasSharedBriefs) return null;
   if (!visible.length && query) return <EmptyState title="No briefs found" description="Try another search, or start a new brief above." />;
   if (!visible.length) return <div className={styles.briefsEmpty}>
     <span className={styles.briefsEmptyIcon} aria-hidden="true"><Icon name="brief" size={32} /></span>
@@ -78,8 +80,8 @@ function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersC
   if (view === "table") return <BriefTable onRename={onRename} onDelete={onDelete} onNew={onNew} briefs={visible} onMembersChange={onMembersChange} />;
 
   return <div className={classes}>{visible.map((brief) => {
-    const count = answeredCount(brief);
-    const total = getBriefQuestions(brief).length;
+    const count = brief.sharedDetails?.completed ?? answeredCount(brief);
+    const total = brief.sharedAccess ? brief.sharedDetails?.total ?? 0 : getBriefQuestions(brief).length;
     const complete = total > 0 && count === total;
     const date = new Date(brief.updatedAt ?? brief.createdAt);
     return <div key={brief.id} className={styles.projectCardFrame}><button type="button" className={`${styles.briefCard} ${styles.projectCard}`} aria-label={`Open ${brief.title}`} onClick={() => onSelect(brief)}>
@@ -87,7 +89,7 @@ function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersC
       <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span></span>
       <Pill tone={complete ? "green" : count > 0 ? "blue" : "neutral"} dot>{complete ? "Ready" : count > 0 ? "In progress" : "Draft"}</Pill>
     </span>
-    <span className={styles.cardBody}><strong>{brief.title}</strong>{view !== "list" && brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
+    <span className={styles.cardBody}><strong>{brief.title}</strong>{brief.sharedAccess && <span>Shared · {brief.sharedAccess === "viewer" ? "Viewer" : "Editor"}</span>}{view !== "list" && brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
     <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{Number.isNaN(date.getTime()) ? "Unknown date" : dateFormatter.format(date)}</time></span>
-  </button><BriefActions className={styles.cardActions} brief={brief} onRename={onRename} onDelete={onDelete} onNew={onNew} /></div>; })}</div>;
+  </button>{!brief.sharedAccess && <BriefActions className={styles.cardActions} brief={brief} onRename={onRename} onDelete={onDelete} onNew={onNew} />}</div>; })}</div>;
 }

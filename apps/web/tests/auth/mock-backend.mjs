@@ -34,6 +34,7 @@ createServer(async (request, response) => {
   for await (const chunk of request) text += chunk;
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
+  if (request.url === "/api/v1/shared-briefs?guest_only=true") return reply(accessTokens.has(token) ? 200 : 401, []);
   if (request.url.startsWith("/api/v1/workspaces")) {
     const email = accessTokens.get(token);
     if (!email) return reply(401, {});

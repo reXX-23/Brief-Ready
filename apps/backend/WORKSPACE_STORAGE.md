@@ -4,7 +4,8 @@ The dashboard now uses the authenticated FastAPI storage layer through its Next.
 API proxy. TanStack Query caches account/workspace-scoped server data, and Zustand
 stores only temporary interface state. Old browser briefs are ignored and are not
 uploaded or shown. No workspace content is written to localStorage or sessionStorage.
-Invitations, AI generation and MCP integrations are not connected.
+Invitations use unique links/codes; see [INVITATIONS.md](INVITATIONS.md).
+AI generation and MCP integrations are not connected.
 
 ## Apply the database migration
 

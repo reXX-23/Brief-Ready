@@ -9,11 +9,13 @@ import DashboardDialog from "./dashboard-dialog";
 import { useWorkspace } from "./workspace-store";
 import { useLogout } from "../../../features/auth/hooks";
 import styles from "./dashboard.module.css";
+import { JoinInvitationDialog } from "../../../features/invitations/join-page";
 
 export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const { workspace, workspaces, selectWorkspace, createWorkspace, isSaving } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const logout = useLogout();
@@ -30,9 +32,11 @@ export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
       { label: "Create workspace", icon: "plus", onSelect: () => { if (!isSaving) setOpen(true); } },
       { label: "Settings", icon: "settings", onSelect: () => router.push("/settings") },
       { label: "Members", icon: "person", onSelect: () => router.push("/settings/members") },
+      { label: "Join with link or code", icon: "plus", onSelect: () => { if (!isSaving) setJoining(true); } },
       { label: logout.isPending ? "Logging out…" : "Log out", icon: "logout", onSelect: () => { if (!logout.isPending && !isSaving) logout.mutate(); } },
     ]} />
     {logout.isError && <p role="alert">{logout.error.message}</p>}
+    {joining && <JoinInvitationDialog onClose={() => setJoining(false)} onAccepted={() => setJoining(false)} />}
     {open && <DashboardDialog title="Create workspace" onClose={() => setOpen(false)}>
       <AsyncForm className={styles.dialogForm} onSubmit={async () => {
         if (!name.trim()) return;

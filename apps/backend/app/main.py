@@ -31,7 +31,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def prevent_auth_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/setup", "/api/v1/workspaces")):
+        if request.url.path.startswith(
+            (
+                "/api/v1/auth/",
+                "/api/v1/setup",
+                "/api/v1/workspaces",
+                "/api/v1/invitations",
+                "/api/v1/shared-briefs",
+            )
+        ):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Pragma"] = "no-cache"
         return response

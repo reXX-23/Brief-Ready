@@ -62,6 +62,7 @@ def question(**values):
 def workspace_client():
     state = {
         "briefs": {},
+        "brief_guests": {},
         "sources": {},
         "versions": [],
         "objects": {},
@@ -141,6 +142,37 @@ def workspace_client():
         if path == "workspace_access":
             member_role = role(actor, body["p_workspace"])
             return httpx.Response(200, json=bool(member_role and member_role != "viewer"))
+        if path == "brief_access":
+            row = state["briefs"].get(body["p_brief"])
+            member_role = role(actor, row["workspace_id"]) if row else None
+            guest_role = state["brief_guests"].get((body["p_brief"], actor))
+            return httpx.Response(
+                200, json=bool((member_role and member_role != "viewer") or guest_role == "editor")
+            )
+        if path == "brief_members":
+            return httpx.Response(
+                200,
+                json=[
+                    {"brief_id": identifier, "role": guest_role}
+                    for (identifier, member), guest_role in state["brief_guests"].items()
+                    if member == actor
+                ],
+            )
+        if path == "briefs" and "workspace_id" not in request.url.params:
+            identifier = request.url.params.get("id", "").removeprefix("eq.")
+            identifiers = (
+                identifier[4:-1].split(",") if identifier.startswith("in.(") else [identifier]
+            )
+            rows = [
+                row
+                for row in state["briefs"].values()
+                if (not identifier or row["id"] in identifiers)
+                and (
+                    role(actor, row["workspace_id"])
+                    or state["brief_guests"].get((row["id"], actor))
+                )
+            ]
+            return httpx.Response(200, json=deepcopy(rows))
         if path == "workspaces":
             if "id" not in request.url.params:
                 return httpx.Response(
@@ -177,7 +209,12 @@ def workspace_client():
                 ]
             return httpx.Response(200, json=deepcopy(rows))
         workspace = body["p_workspace"]
-        if role(actor, workspace) not in {"owner", "admin", "editor"}:
+        guest_write = (
+            path == "save_workspace_brief"
+            and state["brief_guests"].get((body.get("p_brief"), actor)) == "editor"
+            and state["briefs"].get(body.get("p_brief"), {}).get("workspace_id") == workspace
+        )
+        if role(actor, workspace) not in {"owner", "admin", "editor"} and not guest_write:
             return error("42501", 403)
         if path == "rename_workspace":
             if role(actor, workspace) not in {"owner", "admin"}:
@@ -438,6 +475,41 @@ def test_upload_policy_failure_returns_actionable_code_without_saving(workspace_
     assert response.json()["detail"]["code"] == "workspace_file_policy_denied"
     assert "row-level" not in response.text
     assert state["briefs"] == state["objects"] == {}
+
+
+@pytest.mark.parametrize("guest_role", ["viewer", "editor"])
+def test_brief_guest_access_does_not_grant_workspace_or_sibling_access(
+    workspace_client, guest_role
+):
+    client, state = workspace_client
+    first = client.post(
+        f"{BASE}/briefs", json=brief(questions=[question()], answers={"question-1": "Notes"})
+    ).json()
+    sibling = client.post(f"{BASE}/briefs", json=brief()).json()
+    state["brief_guests"][(first["id"], OTHER)] = guest_role
+    headers = {"Authorization": "Bearer other-token"}
+    route = f"/api/v1/shared-briefs/{first['id']}"
+    response = client.get(route, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["canEdit"] == (guest_role == "editor")
+    guests = client.get("/api/v1/shared-briefs?guest_only=true", headers=headers)
+    assert guests.status_code == 200
+    assert [(row["id"], row["role"]) for row in guests.json()] == [(first["id"], guest_role)]
+    assert "answers" not in guests.json()[0] and "document" not in guests.json()[0]
+    state["brief_guests"][(first["id"], OWNER)] = "viewer"
+    assert client.get("/api/v1/shared-briefs?guest_only=true").json() == []
+    assert client.get(BASE, headers=headers).status_code == 404
+    assert client.get(f"/api/v1/shared-briefs/{sibling['id']}", headers=headers).status_code == 404
+    assert [row["id"] for row in client.get("/api/v1/shared-briefs", headers=headers).json()] == [
+        first["id"]
+    ]
+    edited = {**first, "answers": {"question-1": "Guest edits"}}
+    result = client.put(route, headers=headers, json={"document": edited, "expectedVersion": 1})
+    assert result.status_code == (200 if guest_role == "editor" else 403)
+    assert client.post(f"{BASE}/briefs", headers=headers, json=brief()).status_code == 403
+    assert (
+        client.delete(f"{BASE}/briefs/{first['id']}?version=2", headers=headers).status_code == 403
+    )
 
 
 @pytest.mark.parametrize(

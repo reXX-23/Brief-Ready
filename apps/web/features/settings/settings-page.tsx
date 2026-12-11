@@ -7,6 +7,7 @@ import { AsyncForm } from "../../app/components/shared/async-form";
 import { Button } from "../../app/components/shared/button";
 import { Table } from "../../app/components/shared/table";
 import styles from "./settings.module.css";
+import ShareButton from "../invitations/share-button";
 
 export default function SettingsPage({ section }: { section: "general" | "members" | "data" }) {
   const { workspace, renameWorkspace } = useWorkspace();
@@ -25,7 +26,8 @@ export default function SettingsPage({ section }: { section: "general" | "member
     </label><footer className={styles.formFooter}><Button type="submit" disabled={!canManage || !name.trim() || name.trim() === workspace.name}>Save changes</Button></footer>
     {!canManage && <p>Only workspace owners and admins can rename this workspace.</p>}
     <p role="status">{message}</p></AsyncForm> : section === "members" ? <>
-      <p>These accounts have access to this workspace. Invitations are not available yet.</p>
+      <p>These accounts have access to this workspace. Brief-only guests do not become workspace members.</p>
+      {canManage && <ShareButton workspaceId={workspace.id} owner={role === "owner"} />}
       <Table caption="Workspace account memberships"><thead><tr><th>Account</th><th>Role</th></tr></thead><tbody>
         {workspace.accessMembers.map((member) => <tr key={member.userId}><td>{member.userId === user?.id ? user.email : member.userId}</td><td>{member.role}</td></tr>)}
       </tbody></Table>

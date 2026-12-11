@@ -62,7 +62,9 @@ class WorkspaceService:
 
     async def save(self, workspace_id: UUID, payload: BriefDocument, version: int | None):
         # Check membership before sending any file to storage.
-        await self.repository.require_write_access(workspace_id)
+        await self.repository.require_write_access(
+            workspace_id, payload.id if version is not None else None
+        )
         document = payload.model_dump(mode="json", exclude_none=True)
         uploaded = []
         try:

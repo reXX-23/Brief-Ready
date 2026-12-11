@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     app_name: str = Field(default="BriefReady API", min_length=1)
     environment: Literal["development", "test", "production"] = "development"
     debug: bool = False
+    app_url: HttpUrl = HttpUrl("http://localhost:3000")
     auth_test_mode: bool = False
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     supabase_url: HttpUrl | None = Field(

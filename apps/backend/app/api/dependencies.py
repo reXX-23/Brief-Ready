@@ -11,6 +11,7 @@ from app.repositories.profiles import ProfileRepository
 from app.repositories.workspaces import WorkspaceRepository
 from app.schemas.auth import AuthUser
 from app.services.development_auth import DevelopmentAuth
+from app.services.invitations import InvitationService
 from app.services.setup import SetupService
 from app.services.supabase_auth import SupabaseAuth
 from app.services.workspace_files import WorkspaceFiles
@@ -134,3 +135,13 @@ async def get_workspace_service(
 
 
 WorkspaceServiceDependency = Annotated[WorkspaceService, Depends(get_workspace_service)]
+
+
+def get_invitation_service(
+    workspace: WorkspaceServiceDependency,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+):
+    return InvitationService(workspace.repository, str(settings.app_url))
+
+
+InvitationServiceDependency = Annotated[InvitationService, Depends(get_invitation_service)]

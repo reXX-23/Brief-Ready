@@ -24,6 +24,7 @@ import { Help, ReferenceLink } from "./dashboard-modals";
 import { useWorkspace } from "./workspace-store";
 import type { Brief } from "./workspace-store";
 import styles from "./dashboard.module.css";
+import { SharedBriefsError, useGuestBriefs, sharedCatalogBrief } from "../../../features/invitations/shared-briefs-section";
 
 const categories = ["Website", "App", "Design", "Campaign"];
 
@@ -39,6 +40,11 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   const active = pathname === "/dashboard/sources" ? "Sources" : pathname === "/dashboard/templates" ? "Templates" : "Briefs";
   const LibraryHeading = isHome ? "h2" : "h1";
   const { workspace, createBrief, updateBrief, deleteBrief, createSource, isSaving } = useWorkspace();
+  const showBriefLibrary = !isWorkflows && !isBriefDetail && !isSettingsArea && active === "Briefs";
+  const guestQuery = useGuestBriefs(showBriefLibrary);
+  const guestBriefs = (guestQuery.data ?? []).filter((brief) => !workspace.briefs.some((own) => own.id === brief.id));
+  const libraryBriefs = [...workspace.briefs, ...guestBriefs.map(sharedCatalogBrief)];
+  const briefCount = libraryBriefs.length;
   const collapsed = useWorkspaceUi((state) => state.collapsed);
   const setCollapsed = useWorkspaceUi((state) => state.setCollapsed);
   const storageError = useWorkspaceUi((state) => state.error);
@@ -123,7 +129,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   return (
     <div className={`${styles.shell} ${sidebarCollapsed ? styles.collapsed : ""} ${isPlanning && !sidebarCollapsed ? styles.planningExpanded : ""}`}>
       <a href="#dashboard-main" className={styles.skipLink}>Skip to dashboard</a>
-      <DashboardSidebar pathname={pathname} collapsed={sidebarCollapsed} workspace={workspace} onToggle={() => { if (isPlanning) setExpandedPlanningPath(sidebarCollapsed ? pathname : null); else setCollapsed(!collapsed); }} onNewBrief={focusComposer} onNavigate={() => setSearch("")} onHelp={() => setModal("help")} />
+      <DashboardSidebar briefCount={briefCount} pathname={pathname} collapsed={sidebarCollapsed} workspace={workspace} onToggle={() => { if (isPlanning) setExpandedPlanningPath(sidebarCollapsed ? pathname : null); else setCollapsed(!collapsed); }} onNewBrief={focusComposer} onNavigate={() => setSearch("")} onHelp={() => setModal("help")} />
 
       <div className={styles.workspace}>
         <main id="dashboard-main" className={styles.main}>
@@ -148,11 +154,14 @@ export default function Dashboard({ children }: { children: ReactNode }) {
           {!isHome && error && <p className={styles.error} role="alert">{error}</p>}
 
           {!isWorkflows && !isBriefDetail && !isSettingsArea && <section id="brief-library" className={`${styles.library} ${!isHome ? styles.libraryPage : ""} ${!isHome && active === "Briefs" ? styles.briefsPage : ""}`} aria-label={`Your ${active.toLowerCase()}`}>
-            <div className={styles.libraryTitle}><LibraryHeading>{active === "Briefs" ? (isHome ? "Recent briefs" : "Briefs") : active === "Sources" ? "Sources" : "Templates"}</LibraryHeading><Pill>{active === "Briefs" ? `${workspace.briefs.length} ${workspace.briefs.length === 1 ? "brief" : "briefs"}` : active === "Sources" ? `${workspace.sources.length} sources` : "Made for your next project"}</Pill></div>
+            <div className={styles.libraryTitle}><LibraryHeading>{active === "Briefs" ? (isHome ? "Recent briefs" : "Briefs") : active === "Sources" ? "Sources" : "Templates"}</LibraryHeading><Pill>{active === "Briefs" ? `${briefCount} ${briefCount === 1 ? "brief" : "briefs"}` : active === "Sources" ? `${workspace.sources.length} sources` : "Made for your next project"}</Pill></div>
             {!isHome && <p className={styles.libraryDescription}>{active === "Briefs" ? "Create, organize, and revisit your project briefs." : active === "Sources" ? "Keep your client requests, notes, and project context in one place." : "Start with a little direction. Make a template your own."}</p>}
             <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}>{active === "Sources" ? <Button className={styles.sourceAction} onClick={() => fileRef.current?.click()}><Icon name="plus" size={17} />Add source</Button> : <NewBriefButton className={styles.libraryCreateButton} onClick={newBrief} />}<SegmentedControl label="Library view">{active === "Briefs" && <SegmentedControlItem iconOnly label="Table view" icon="table" active={currentView === "table"} onClick={() => setView("table")} />}<SegmentedControlItem iconOnly label="Grid view" icon="grid" active={currentView === "grid"} onClick={() => setView("grid")} /><SegmentedControlItem iconOnly label="List view" icon="list" active={currentView === "list"} onClick={() => setView("list")} /></SegmentedControl></div></div>
 
-            <DashboardLibrary onRename={(id, title) => updateBrief(id, (brief) => ({ ...brief, title, ...(brief.planning?.plan ? { planning: { ...brief.planning, plan: { ...brief.planning.plan, name: title } } } : {}), updatedAt: new Date().toISOString() }))} onDelete={deleteBrief} onNew={newBrief} onMembersChange={(id, members) => updateBrief(id, (brief) => ({ ...brief, members, updatedAt: new Date().toISOString() }))} active={active} briefs={workspace.briefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(briefHref(brief))} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
+            <DashboardLibrary hasSharedBriefs={showBriefLibrary && guestQuery.isPending} onRename={(id, title) => updateBrief(id, (brief) => ({ ...brief, title, ...(brief.planning?.plan ? { planning: { ...brief.planning, plan: { ...brief.planning.plan, name: title } } } : {}), updatedAt: new Date().toISOString() }))} onDelete={deleteBrief} onNew={newBrief} onMembersChange={(id, members) => updateBrief(id, (brief) => ({ ...brief, members, updatedAt: new Date().toISOString() }))} active={active} briefs={libraryBriefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(briefHref(brief))} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
+
+            {showBriefLibrary && guestQuery.isPending && <p role="status">Loading shared briefs…</p>}
+            {showBriefLibrary && guestQuery.isError && <SharedBriefsError onRetry={() => { void guestQuery.refetch(); }} />}
           </section>}
           {children}
         </main>

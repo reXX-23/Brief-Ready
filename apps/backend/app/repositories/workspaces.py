@@ -45,7 +45,7 @@ class WorkspaceRepository:
         except ValueError:
             raise HTTPException(502, "Invalid response from workspace storage") from None
 
-    async def require_write_access(self, workspace_id: UUID):
+    async def require_write_access(self, workspace_id: UUID, brief_id: UUID | None = None):
         allowed = await self.request(
             "POST",
             "rpc/workspace_access",
@@ -54,6 +54,10 @@ class WorkspaceRepository:
                 "p_write": True,
             },
         )
+        if allowed is not True and brief_id:
+            allowed = await self.request(
+                "POST", "rpc/brief_access", body={"p_brief": str(brief_id), "p_write": True}
+            )
         if allowed is not True:
             raise HTTPException(403, "Workspace access is denied")
 

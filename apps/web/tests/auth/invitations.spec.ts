@@ -1,0 +1,175 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test.setTimeout(120_000);
+
+test("workspace owners can create and revoke a single-use invitation code", async ({ page }) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `invite-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  let created = false;
+  let revoked = false;
+  const id = randomUUID();
+  const invitation = { id, brief_id: null, scope: "workspace", role: "viewer", email: null, method: "code", expires_at: "2099-01-01T00:00:00Z", accepted_at: null, revoked_at: null };
+  await page.route("**/api/auth/sharing/invitations**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") return route.fulfill({ json: created ? [{ ...invitation, revoked_at: revoked ? "2026-12-12T00:00:00Z" : null }] : [] });
+    if (request.method() === "DELETE") { revoked = true; return route.fulfill({ status: 204 }); }
+    const input = request.postDataJSON();
+    expect(input.scope).toBe("workspace");
+    expect(input.method).toBe("code");
+    expect(input.briefId).toBeUndefined();
+    created = true;
+    return route.fulfill({ status: 201, json: { invitation, code: "K7MX-P9TR-W4QN-Z8BC", link: null } });
+  });
+  await page.goto("/settings/members");
+  await page.getByRole("button", { name: "Invite members", exact: true }).click({ timeout: 60_000 });
+  await expect(page.getByLabel("Invitation method")).toHaveValue("link");
+  await expect(page.getByRole("option", { name: "Send email", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog").locator('input[type="email"]')).toHaveCount(0);
+  await page.getByLabel("Invitation method").selectOption("code");
+  await page.getByRole("button", { name: "Create invitation", exact: true }).click();
+  await expect(page.getByLabel("Invitation code", { exact: true })).toHaveValue("K7MX-P9TR-W4QN-Z8BC");
+  await expect(page.getByRole("dialog")).toContainText("Any signed-in person");
+  await page.getByRole("button", { name: "Revoke", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Revoked");
+  expect(revoked).toBe(true);
+});
+
+for (const kind of ["link", "code"] as const) {
+test(`accepted brief ${kind} joins the same list and opens regular read-only details`, async ({ page }, testInfo) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `guest-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const id = randomUUID(), workspace = randomUUID();
+  const personal = await page.request.post("/api/auth/workspaces/current");
+  expect(personal.ok()).toBe(true);
+  const personalId = (await personal.json()).id;
+  expect((await page.request.post(`/api/auth/workspaces/${personalId}/briefs`, { data: {
+    id: randomUUID(), title: "My private brief", request: "", category: "Website", questions: [], answers: {}, createdAt: "2026-12-12T00:00:00Z",
+  } })).ok()).toBe(true);
+  const secret = kind === "link" ? "a-long-random-invitation-token-for-test-only" : "K7MX-P9TR-W4QN-Z8BC";
+  let accepted = false;
+  let attempts = 0, workspaceLoads = 0;
+  await page.route("**/api/auth/workspaces**", (route) => {
+    if (!route.request().url().includes(workspace)) return route.continue();
+    workspaceLoads++; return route.fulfill({ status: 403, json: { message: "No workspace access" } });
+  });
+  await page.route("**/api/auth/sharing/shared-briefs?guest_only=true", (route) => route.fulfill({ json: accepted ? [{
+    id, title: "Client brief only", category: "Website", role: "viewer", createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z", detailCount: 1, answeredCount: 1,
+  }] : [] }));
+  await page.route("**/api/auth/sharing/invitations/accept", (route) => {
+    attempts++;
+    expect(route.request().postDataJSON()).toEqual({ secret, method: kind });
+    if (attempts > 1) accepted = true;
+    return route.fulfill(attempts === 1
+      ? { status: 400, json: { message: "Invitation is expired or already used." } }
+      : { json: { scope: "brief", workspaceId: workspace, briefId: id } });
+  });
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}`, (route) => route.fulfill({ json: {
+    canEdit: false, document: { id, title: "Client brief only", request: "Client context", category: "Website", createdAt: "2026-12-12T00:00:00Z", version: 1,
+      questions: [{ id: "q1", label: "Audience", section: "Goals", hint: "", attachments: [{ id: "image1", kind: "image", name: "shared-reference.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZfoAAAAASUVORK5CYII=" }] }], answers: { q1: "Only this content" } },
+  } }));
+  if (kind === "link") await page.goto(`/invitations#token=${secret}`);
+  else {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Workspace menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Join with link or code", exact: true }).click();
+    await page.getByLabel("Invitation link or code").fill(secret);
+  }
+  await expect(page.getByRole("button", { name: "Accept invitation", exact: true })).toBeVisible({ timeout: 60_000 });
+  expect(attempts).toBe(0);
+  await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("expired or already used");
+  if (kind === "link") expect(page.url()).toContain(`#token=${secret}`);
+  else await expect(page.getByLabel("Invitation link or code")).toHaveValue(secret);
+  await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Briefs", exact: true })).toBeVisible({ timeout: 60_000 });
+  const shared = page.getByRole("region", { name: "Your briefs", exact: true });
+  await expect(shared.getByRole("link", { name: "Open Client brief only", exact: true })).toBeVisible();
+  const table = shared.getByRole("table");
+  await expect(table).toHaveCount(1);
+  await expect(table.getByRole("link", { name: "Open My private brief", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shared with you", exact: true })).toHaveCount(0);
+  await expect(shared).toContainText("Viewer");
+  await expect(page.getByRole("heading", { name: "Create your first brief", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(shared.getByRole("link", { name: "Open Client brief only", exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("navigation", { name: "Your workspace", exact: true })).toContainText("2");
+  const guestRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "Open Client brief only", exact: true }) });
+  await expect(guestRow.getByRole("button", { name: /Delete|Modify|Edit members/ })).toHaveCount(0);
+  await expect(table.getByRole("button", { name: "Modify My private brief", exact: true })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search briefs", exact: true }).fill("No matching project");
+  await expect(shared).toContainText("No briefs found");
+  await page.getByRole("searchbox", { name: "Search briefs", exact: true }).fill("Client brief");
+  await page.getByRole("button", { name: "Grid view", exact: true }).click();
+  await expect(shared.getByRole("button", { name: "Open Client brief only", exact: true })).toBeVisible();
+  await shared.getByRole("button", { name: "Open Client brief only", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Client brief only", exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page).toHaveURL(new RegExp(`/dashboard/briefs/${id}(?:\\?.*)?$`));
+  await expect(page.getByRole("complementary", { name: "Workspace navigation", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brief details", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Edit brief|Add to brief|Save changes|Change status|Change category/ })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("shared-brief-details.png"), fullPage: true });
+  await page.getByRole("button", { name: "View notes for Audience", exact: true }).click();
+  const detailDialog = page.getByRole("dialog", { name: "Audience", exact: true });
+  await expect(detailDialog).toContainText("Only this content");
+  await expect(detailDialog.getByRole("img", { name: "shared-reference.png", exact: true })).toBeVisible();
+  await expect(detailDialog.locator("input, textarea, select")).toHaveCount(0);
+  await expect(detailDialog.getByRole("button", { name: /Save|Delete|Add/ })).toHaveCount(0);
+  await detailDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Brief preview", exact: true })).toContainText("Only this content");
+  await expect(page.getByRole("link", { name: "Edit brief", exact: true })).toHaveCount(0);
+  expect(workspaceLoads).toBe(0);
+});
+}
+
+for (const blank of [false, true]) {
+  test(`shared viewer preserves ${blank ? "intentionally blank" : "default-question"} details`, async ({ page }) => {
+    expect((await page.request.post("/api/auth/verify-email", { data: { email: `read-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+    const id = randomUUID();
+    await page.route(`**/api/auth/sharing/shared-briefs/${id}`, (route) => route.fulfill({ json: { canEdit: false, document: {
+      id, title: "Shared default brief", request: "Saved project background", category: "Website", createdAt: "2026-12-12T00:00:00Z", version: 1,
+      answers: blank ? {} : { overview: "Saved default overview", audience: "Saved default audience" }, ...(blank ? { questions: [] } : {}),
+    } } }));
+    await page.goto(`/shared-briefs/${id}`);
+    await expect(page).toHaveURL(new RegExp(`/dashboard/briefs/${id}$`));
+    await expect(page.getByRole("heading", { name: "Shared default brief", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Saved project background", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Add to brief|Edit project|Save changes/ })).toHaveCount(0);
+    if (blank) {
+      await expect(page.getByText("No details have been added to this brief yet.", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "View Audience", exact: true })).toHaveCount(0);
+    } else {
+      await page.getByRole("button", { name: "View notes for Audience", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Audience", exact: true })).toContainText("Saved default audience");
+    }
+  });
+}
+
+for (const kind of ["link", "code"] as const) {
+  test(`join modal accepts a pasted ${kind} and preserves input after failure`, async ({ page }) => {
+    expect((await page.request.post("/api/auth/verify-email", { data: { email: `join-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+    let calls = 0;
+    const secret = kind === "link" ? "another-unique-random-test-token-value" : "K7MX-P9TR-W4QN-Z8BC";
+    const input = kind === "link" ? `https://briefready.example/invitations#token=${secret}` : secret;
+    await page.route("**/api/auth/sharing/invitations/accept", (route) => {
+      calls++;
+      expect(route.request().postDataJSON()).toEqual({ secret, method: kind });
+      return route.fulfill({ status: 400, json: { message: "Invitation has expired." } });
+    });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Recent briefs" })).toBeVisible({ timeout: 60_000 });
+    const originalUrl = page.url();
+    await page.getByRole("button", { name: "Workspace menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Join with link or code", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Join with link or code", exact: true });
+    await expect(dialog).toBeVisible();
+    expect(page.url()).toBe(originalUrl);
+    await dialog.getByLabel("Invitation link or code").fill(input);
+    await dialog.getByRole("button", { name: "Accept invitation", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Invitation has expired.");
+    await expect(dialog.getByLabel("Invitation link or code")).toHaveValue(input);
+    expect(calls).toBe(1);
+    expect(page.url()).toBe(originalUrl);
+    await dialog.getByRole("button", { name: "Close dialog", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+}

@@ -13,7 +13,9 @@ class WorkspaceBodyLimit:
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
         if (
             scope["type"] != "http"
-            or not scope["path"].startswith("/api/v1/workspaces")
+            or not scope["path"].startswith(
+                ("/api/v1/workspaces", "/api/v1/shared-briefs", "/api/v1/invitations")
+            )
             or scope["method"] not in {"POST", "PUT", "PATCH"}
         ):
             await self.app(scope, receive, send)

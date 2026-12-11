@@ -18,18 +18,45 @@ import { answeredCount, briefMarkdown, getBriefQuestions } from "./brief-fields"
 import { useWorkspace } from "./workspace-store";
 import type { Brief, BriefQuestion } from "./workspace-store";
 import styles from "./brief-detail.module.css";
+import ShareButton from "../../../features/invitations/share-button";
+import { useAuthUser } from "../../../features/auth/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invitationApi } from "../../../features/invitations/api";
+import BriefReadOnlyDetails from "./brief-read-only-details";
 
 type Mode = "edit" | "preview";
 
 export default function BriefDetailPage({ briefId, mode }: { briefId: string; mode: Mode }) {
   const { workspace, saveBrief, hydrated } = useWorkspace();
+  const { data: user } = useAuthUser();
   const brief = workspace.briefs.find((item) => item.id === briefId);
   if (!hydrated) return <div className={styles.loading} role="status">Loading your brief...</div>;
-  if (!brief) return <section className={styles.missing}><Icon name="brief" size={36} /><h1>Brief not found</h1><p>This brief is not in the selected workspace. Open a brief from your workspace or create a new one.</p><Link className={styles.primary} href="/dashboard/briefs">Back to briefs</Link></section>;
-  return <BriefDocument key={`${brief.id}-${mode}`} brief={brief} mode={mode} onSave={saveBrief} />;
+  if (!brief) return <ScopedBriefDocument briefId={briefId} mode={mode} />;
+  const role = workspace.accessMembers.find((member) => member.userId === user?.id)?.role;
+  return <BriefDocument key={`${brief.id}-${mode}`} brief={brief} mode={mode} onSave={saveBrief} readOnly={role === "viewer"} />;
 }
 
-export function BriefDocument({ brief, mode, onSave, embedded = false }: { brief: Brief; mode: Mode; onSave: (brief: Brief) => Promise<Brief | null>; embedded?: boolean }) {
+function ScopedBriefDocument({ briefId, mode }: { briefId: string; mode: Mode }) {
+  const { data: user } = useAuthUser();
+  const client = useQueryClient();
+  const key = ["shared-briefs", user?.id, briefId];
+  const query = useQuery({ queryKey: key, enabled: !!user, queryFn: () => invitationApi.brief(briefId), retry: false, refetchOnWindowFocus: false });
+  const save = useMutation({ mutationKey: ["workspace-write", user?.id, "shared", briefId], mutationFn: invitationApi.save, retry: false, gcTime: 0,
+    onSuccess: (document) => { client.setQueryData(key, { document, canEdit: true }); void client.invalidateQueries({ queryKey: ["shared-briefs", user?.id, "guest-list"] }); } });
+  if (query.error) return <section className={styles.missing}><Icon name="brief" size={36} /><h1>Brief unavailable</h1><p role="alert">{query.error.message}</p><Link className={styles.secondary} href="/dashboard/briefs">Back to briefs</Link></section>;
+  if (!query.data) return <div className={styles.loading} role="status">Loading brief details…</div>;
+  return <>{save.error && <p className={styles.error} role="alert">{save.error.message}</p>}
+    <BriefDocument key={`${briefId}-${mode}`} brief={query.data.document} mode={mode} shared readOnly={!query.data.canEdit} onSave={async (document) => {
+      if (!query.data.canEdit) return null;
+      try { return await save.mutateAsync(document); } catch { return null; }
+    }} />
+  </>;
+}
+
+export function BriefDocument({ brief, mode, onSave, embedded = false, readOnly = false, shared = false }: { brief: Brief; mode: Mode; onSave: (brief: Brief) => Promise<Brief | null>; embedded?: boolean; readOnly?: boolean; shared?: boolean }) {
+  const { workspace } = useWorkspace();
+  const { data: user } = useAuthUser();
+  const accessRole = workspace.accessMembers.find((member) => member.userId === user?.id)?.role;
   const router = useRouter();
   const [version, setVersion] = useState(brief.version);
   const [title, setTitle] = useState(brief.title);
@@ -40,8 +67,9 @@ export function BriefDocument({ brief, mode, onSave, embedded = false }: { brief
   const [openDetail, setOpenDetail] = useState<{ question: BriefQuestion; isNew: boolean } | null>(null);
   const [projectOpen, setProjectOpen] = useState(false);
   const [error, setError] = useState("");
-  const [embeddedPreview, setEmbeddedPreview] = useState(false);
-  const editing = embedded ? !embeddedPreview : mode === "edit";
+  const [embeddedPreview, setEmbeddedPreview] = useState(mode === "preview");
+  const editing = !readOnly && (embedded ? !embeddedPreview : mode === "edit");
+  const viewingDetails = readOnly && !embeddedPreview;
   const draft = { ...brief, version, title: title.trim(), request: request.trim(), answers, questions };
   const completed = answeredCount(draft);
   const detailHref = `/dashboard/briefs/${encodeURIComponent(brief.id)}`;
@@ -59,6 +87,7 @@ export function BriefDocument({ brief, mode, onSave, embedded = false }: { brief
   }
 
   async function persist(next: Brief) {
+    if (readOnly) return false;
     const saved = await onSave({ ...next, version, updatedAt: new Date().toISOString() });
     if (!saved) return false;
     setVersion(saved.version);
@@ -83,16 +112,20 @@ export function BriefDocument({ brief, mode, onSave, embedded = false }: { brief
   }
 
   return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}>
-    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link>{editing && <BriefMembers brief={draft} label="Members" onSave={(members) => persist({ ...draft, members })} />}</div>}
+    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link>{editing && !shared && <BriefMembers brief={draft} label="Members" onSave={(members) => persist({ ...draft, members })} />}</div>}
     <header className={styles.header}>
-      <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1><Pill tone="green" dot>Editable brief</Pill></div><p>{editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
-      <div className={styles.actions}>{!editing && <>{embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
+      <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1><Pill tone={readOnly ? "neutral" : "green"} dot>{readOnly ? "View only" : shared ? "Shared brief · Editor" : "Editable brief"}</Pill></div><p>{readOnly ? "Open a detail to view its notes and attachments. You have read-only access." : editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
+      <div className={styles.actions}>{!editing && <>{!readOnly && (embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>)}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
     </header>
-    <SegmentedControl label="Brief view" className={styles.tabs}>{embedded ? <SegmentedControlItem active={editing} label="Details" icon="table" onClick={() => setEmbeddedPreview(false)} /> : <SegmentedControlItem href={detailHref} active={editing} label="Details" icon="table" />}{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : embedded ? <SegmentedControlItem active label="Preview" icon="brief" onClick={() => setEmbeddedPreview(true)} /> : <SegmentedControlItem href={`${detailHref}/preview`} active label="Preview" icon="brief" />}</SegmentedControl>
+    <SegmentedControl label="Brief view" className={styles.tabs}>{embedded || readOnly ? <SegmentedControlItem active={editing || viewingDetails} label="Details" icon="table" onClick={() => setEmbeddedPreview(false)} /> : <SegmentedControlItem href={detailHref} active={editing || viewingDetails} label="Details" icon="table" />}{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : embedded || readOnly ? <SegmentedControlItem active={embeddedPreview} label="Preview" icon="brief" onClick={() => setEmbeddedPreview(true)} /> : <SegmentedControlItem href={`${detailHref}/preview`} active={mode === "preview"} label="Preview" icon="brief" />}</SegmentedControl>
     <div className={styles.documentMeta}><Pill tone="blue">{brief.category}</Pill>{brief.templateName && <Pill tone="purple">Built-in template</Pill>}<Pill tone={editing && modified ? "amber" : "neutral"}>{editing && modified ? "Unsaved changes" : "Saved"}</Pill><span>{completed} details added</span></div>
+    {!shared && !readOnly && (accessRole === "owner" || accessRole === "admin") && <ShareButton workspaceId={workspace.id} briefId={brief.id} owner={accessRole === "owner"} />}
     {error && <p className={styles.error} role="alert">{error}</p>}
     <p className={styles.saveMessage} role="status">{!modified && message}</p>
-    {editing ? <AsyncForm id="brief-editor" onSubmit={submit}>
+    {viewingDetails ? <>
+      {request.trim() && <section className={styles.context}><h2>Project overview</h2><p className={styles.readOnlyNotes}>{request}</p></section>}
+      <BriefReadOnlyDetails questions={questions} answers={answers} />
+    </> : editing ? <AsyncForm id="brief-editor" onSubmit={submit}>
       <BriefScopeOverview questions={questions} answers={answers} onOpen={(question) => setOpenDetail({ question, isNew: false })} />
       <BriefDetailTable onRenameGroup={(section, name) => persist({ ...draft, questions: questions.map((question) => question.section === section ? { ...question, section: name, pillLabel: !question.pillLabel || question.pillLabel === section ? name : question.pillLabel } : question) })} onRemoveGroup={(section) => {
         const removed = new Set(questions.filter((question) => question.section === section).map((question) => question.id));
