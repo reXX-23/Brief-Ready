@@ -2,7 +2,9 @@ import type { ApplicationPlan, PlanItem } from "@repo/core";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { AppKeyboardAwareScrollView } from "@/components/layout/KeyboardController";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export function PlanOutline({
   plan,
@@ -13,6 +15,9 @@ export function PlanOutline({
   onChange: (next: ApplicationPlan) => void;
   disabled?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   function toggleItem(collection: "pages" | "features", id: string) {
     if (disabled) return;
     onChange({
@@ -110,7 +115,8 @@ export function PlanOutline({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   scroll: { padding: 16, gap: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
@@ -167,4 +173,4 @@ const styles = StyleSheet.create({
     minHeight: 56,
     textAlignVertical: "top",
   },
-});
+  });

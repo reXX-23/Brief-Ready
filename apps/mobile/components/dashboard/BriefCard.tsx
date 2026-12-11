@@ -4,7 +4,9 @@ import { useRouter } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { Pill } from "@/components/ui";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export function BriefCard({
   brief,
@@ -18,6 +20,8 @@ export function BriefCard({
   onDelete?: (brief: Brief) => void;
 }) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const count = answeredCount(brief);
   const hasPlan = !!brief.planning;
 
@@ -100,7 +104,8 @@ export function BriefCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
@@ -149,4 +154,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
   },
-});
+  });

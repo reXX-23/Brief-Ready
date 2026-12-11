@@ -1,4 +1,5 @@
 import Svg, { Path } from "react-native-svg";
+import { useTheme } from "@/theme/ThemeProvider";
 import { colors } from "@/theme/tokens";
 
 const paths = {
@@ -62,18 +63,21 @@ export function Icon({
 export function ProviderIcon({
   provider,
   size = 19,
-  color = colors.foreground,
+  color,
 }: {
   provider: "google" | "email" | "apple";
   size?: number;
   color?: string;
 }) {
+  const { colors: themeColors } = useTheme();
+  const resolvedColor = color ?? themeColors.foreground;
+
   if (provider === "email") {
     return (
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
         <Path
           d="M4 5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H4Zm0 2 8 5 8-5v2l-8 5-8-5V7Z"
-          fill={color}
+          fill={resolvedColor}
         />
       </Svg>
     );
@@ -83,7 +87,7 @@ export function ProviderIcon({
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
         <Path
           d="M17.05 12.54c.03 3.21 2.82 4.28 2.85 4.29-.02.08-.45 1.53-1.47 3.03-.89 1.3-1.81 2.6-3.26 2.62-1.42.03-1.88-.85-3.51-.85-1.62 0-2.13.83-3.48.88-1.4.05-2.47-1.41-3.37-2.7-1.83-2.65-3.22-7.49-1.34-10.76a5.24 5.24 0 0 1 4.44-2.68c1.39-.03 2.7.94 3.54.94.84 0 2.42-1.16 4.07-.99.69.03 2.64.28 3.89 2.11-.1.06-2.32 1.35-2.29 4.11ZM14.37 4.56c.75-.91 1.26-2.16 1.12-3.41-1.08.04-2.38.72-3.15 1.63-.7.81-1.31 2.11-1.15 3.35 1.2.09 2.42-.61 3.18-1.57Z"
-          fill={color}
+          fill={resolvedColor}
         />
       </Svg>
     );

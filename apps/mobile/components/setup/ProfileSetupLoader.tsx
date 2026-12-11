@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
-import { colors, fonts } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 function PulsingDot({ delay, reducedMotion }: { delay: number; reducedMotion: boolean }) {
   const [anim] = useState(() => new Animated.Value(0));
+  const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -41,6 +44,8 @@ export function ProfileSetupLoader() {
   const [spin] = useState(() => new Animated.Value(0));
   const [shimmer] = useState(() => new Animated.Value(0));
   const [reducedMotion, setReducedMotion] = useState(false);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
@@ -110,7 +115,8 @@ export function ProfileSetupLoader() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   loader: {
     marginTop: 18,
     alignItems: "center",
@@ -165,4 +171,4 @@ const styles = StyleSheet.create({
     borderRadius: 2.5,
     backgroundColor: colors.accent,
   },
-});
+  });

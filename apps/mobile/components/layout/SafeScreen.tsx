@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
-import { colors } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 
 export type SafeScreenProps = {
   children: ReactNode;
@@ -22,17 +22,19 @@ export type SafeScreenProps = {
 export function SafeScreen({
   children,
   edges = ["top", "bottom", "left", "right"],
-  backgroundColor = colors.background,
+  backgroundColor,
   scrollable = false,
   maxWidth = 720,
   style,
   contentContainerStyle,
 }: SafeScreenProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const bg = backgroundColor ?? colors.background;
 
   if (scrollable) {
     return (
-      <SafeAreaView edges={edges} style={[styles.root, { backgroundColor }, style]}>
+      <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: bg }, style]}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -49,7 +51,7 @@ export function SafeScreen({
   }
 
   return (
-    <SafeAreaView edges={edges} style={[styles.root, { backgroundColor }, style]}>
+    <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: bg }, style]}>
       <View style={[styles.flex, styles.centered, { maxWidth }, contentContainerStyle]}>{children}</View>
     </SafeAreaView>
   );

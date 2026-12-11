@@ -19,12 +19,16 @@ import { AppKeyboardAvoidingView, AppKeyboardAwareScrollView } from "@/component
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { AppInput, Button, Pill, SegmentedControl } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function BriefDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { workspace, updateBrief, hydrated } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
   if (!hydrated) {
@@ -60,6 +64,8 @@ export default function BriefDetailScreen() {
 
 function BriefEditor({ brief, onPersist }: { brief: Brief; onPersist: (next: Brief) => boolean }) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const questions = getBriefQuestions(brief);
   const answers = brief.answers ?? {};
   const completed = answeredCount(brief);
@@ -505,7 +511,8 @@ function BriefEditor({ brief, onPersist }: { brief: Brief; onPersist: (next: Bri
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   missingTitle: { fontFamily: fonts.heading, fontSize: 20, fontWeight: "600", color: colors.foreground },
   muted: { fontSize: 13, color: colors.textMuted },
@@ -655,4 +662,4 @@ const styles = StyleSheet.create({
   },
   memberName: { fontSize: 14, fontWeight: "600", color: colors.foreground },
   demoLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, marginTop: 6, textTransform: "uppercase" },
-});
+  });

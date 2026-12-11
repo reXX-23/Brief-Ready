@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { Button } from "@/components/ui";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export function PlanLoading({ onStop }: { onStop: () => void }) {
   const [pulse] = useState(() => new Animated.Value(0.45));
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -45,7 +49,8 @@ export function PlanLoading({ onStop }: { onStop: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
@@ -75,4 +80,4 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     backgroundColor: colors.surfaceSubtle,
   },
-});
+  });

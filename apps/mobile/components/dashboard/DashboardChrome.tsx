@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { Animated, Dimensions, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icons/Icon";
-import { AppInput, Button } from "@/components/ui";
+import { AppInput, Button, SegmentedControl } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors, ThemeMode } from "@/theme/tokens";
 
 const DRAWER_WIDTH = Math.min(310, Dimensions.get("window").width * 0.82);
 
@@ -21,6 +23,8 @@ export function DashboardTopBar({ title }: { title?: string }) {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { workspace, profile, save, resetOnboarding } = useWorkspace();
+  const { colors, mode, setMode } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [briefsExpanded, setBriefsExpanded] = useState(true);
@@ -258,6 +262,20 @@ export function DashboardTopBar({ title }: { title?: string }) {
               placeholder="My workspace"
               maxLength={80}
             />
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary }}>
+                Appearance
+              </Text>
+              <SegmentedControl<ThemeMode>
+                options={[
+                  { value: "system", label: "System" },
+                  { value: "dark", label: "Black" },
+                  { value: "light", label: "White" },
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
+            </View>
             <View style={styles.modalActions}>
               <Button label="Save changes" onPress={saveSettings} />
               <Button
@@ -284,7 +302,8 @@ export function DashboardBottomNav() {
   return null;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -329,7 +348,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   drawerPanel: {
-    backgroundColor: "#181816",
+    backgroundColor: colors.surface,
     borderRightWidth: 1,
     borderRightColor: colors.border,
     paddingHorizontal: 16,
@@ -509,4 +528,4 @@ const styles = StyleSheet.create({
   modalActions: {
     gap: 10,
   },
-});
+  });

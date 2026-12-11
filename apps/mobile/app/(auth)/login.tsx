@@ -3,10 +3,13 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
 import { AppInput, Button } from "@/components/ui";
-import { colors, fonts } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function EmailLoginScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
 
@@ -50,7 +53,8 @@ export default function EmailLoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   heading: {
     fontFamily: fonts.heading,
     fontSize: 26,
@@ -70,4 +74,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textDecorationLine: "underline",
   },
-});
+  });

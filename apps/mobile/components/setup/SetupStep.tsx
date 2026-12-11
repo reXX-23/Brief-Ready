@@ -4,7 +4,9 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Icon } from "@/components/icons/Icon";
 import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController";
 import { SafeScreen } from "@/components/layout/SafeScreen";
-import { colors, fonts } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export function SetupStep({
   title,
@@ -20,6 +22,8 @@ export function SetupStep({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <SafeScreen backgroundColor={colors.background} maxWidth={480}>
@@ -61,7 +65,8 @@ export function SetupStep({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -115,4 +120,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     letterSpacing: -0.5,
   },
-});
+  });

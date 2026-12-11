@@ -3,10 +3,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { Button, Pill } from "@/components/ui";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function WorkflowsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <SafeScreen backgroundColor={colors.background}>
@@ -31,7 +35,8 @@ export default function WorkflowsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -85,4 +90,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 21,
   },
-});
+  });

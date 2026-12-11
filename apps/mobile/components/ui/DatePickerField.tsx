@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icons/Icon";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 function parseIsoDate(iso: string): Date {
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
@@ -46,6 +48,8 @@ export function DatePickerField({
   placeholder?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [iosOpen, setIosOpen] = useState(false);
   const [draftDate, setDraftDate] = useState<Date>(() => parseIsoDate(value));
 
@@ -119,7 +123,7 @@ export function DatePickerField({
                 value={draftDate}
                 mode="date"
                 display="spinner"
-                themeVariant="dark"
+                themeVariant={isDark ? "dark" : "light"}
                 textColor={colors.foreground}
                 maximumDate={maximumDate}
                 minimumDate={minimumDate}
@@ -135,7 +139,8 @@ export function DatePickerField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   group: {
     gap: 6,
   },
@@ -213,4 +218,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.accent,
   },
-});
+  });

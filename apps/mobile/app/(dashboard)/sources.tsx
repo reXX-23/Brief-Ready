@@ -7,10 +7,14 @@ import { Icon } from "@/components/icons/Icon";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { Button } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function SourcesScreen() {
   const { workspace, save } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   async function addSource() {
     try {
@@ -68,7 +72,8 @@ export default function SourcesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   topAction: {
     padding: 16,
     paddingBottom: 4,
@@ -122,4 +127,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: "center",
   },
-});
+  });

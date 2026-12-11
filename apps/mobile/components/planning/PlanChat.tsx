@@ -4,7 +4,9 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { Icon } from "@/components/icons/Icon";
 import { StickyKeyboardBar } from "@/components/layout/KeyboardController";
 import { Button } from "@/components/ui";
-import { colors, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 const SUGGESTIONS = [
   "Add a wishlist page",
@@ -30,6 +32,8 @@ export function PlanChat({
 }) {
   const [input, setInput] = useState("");
   const listRef = useRef<FlatList<PlanMessage>>(null);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   function submit() {
     const trimmed = input.trim();
@@ -108,7 +112,8 @@ export function PlanChat({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: { flex: 1 },
   messages: { padding: 16, gap: 10 },
   bubble: { maxWidth: "86%", borderRadius: radii.lg, padding: 12 },
@@ -162,4 +167,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sendDisabled: { opacity: 0.35 },
-});
+  });

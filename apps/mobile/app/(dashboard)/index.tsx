@@ -11,7 +11,9 @@ import { Icon } from "@/components/icons/Icon";
 import { AppKeyboardAwareScrollView } from "@/components/layout/KeyboardController";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 const CATEGORIES = ["Website", "App", "Design", "Campaign"] as const;
 
@@ -38,6 +40,8 @@ function monogramColor(category: string): string {
 export default function DashboardHomeScreen() {
   const router = useRouter();
   const { workspace, profile, save } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [request, setRequest] = useState("");
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [error, setError] = useState("");
@@ -286,7 +290,8 @@ export default function DashboardHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   scroll: {
     padding: 16,
     paddingBottom: 32,
@@ -541,4 +546,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 17,
   },
-});
+  });

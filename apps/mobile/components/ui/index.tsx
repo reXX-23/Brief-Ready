@@ -1,8 +1,137 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { StyleProp, TextInputProps, ViewStyle } from "react-native";
-import { colors, fonts, radii } from "@/theme/tokens";
-import type { Tone } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors, Tone } from "@/theme/tokens";
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    button: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingHorizontal: 18,
+      paddingVertical: 13,
+      borderRadius: radii.pill,
+    },
+    btnPrimary: {
+      backgroundColor: colors.primary,
+    },
+    btnSecondary: {
+      backgroundColor: colors.surfaceMuted,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+    },
+    btnGhost: {
+      backgroundColor: "transparent",
+    },
+    btnDanger: {
+      backgroundColor: colors.dangerSoft,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+    },
+    btnDisabled: {
+      opacity: 0.4,
+    },
+    pressed: {
+      opacity: 0.85,
+    },
+    btnText: {
+      fontFamily: fonts.heading,
+      fontSize: 15,
+    },
+    btnPrimaryText: {
+      color: colors.primaryText,
+    },
+    btnSecondaryText: {
+      color: colors.foreground,
+    },
+    btnDangerText: {
+      color: colors.danger,
+    },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radii.pill,
+      borderWidth: 1,
+    },
+    dot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+    },
+    pillText: {
+      fontFamily: fonts.medium,
+      fontSize: 12,
+    },
+    segmented: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 4,
+      borderRadius: radii.pill,
+      gap: 4,
+    },
+    segmentItem: {
+      flex: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: radii.pill,
+      alignItems: "center",
+    },
+    segmentActive: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    segmentText: {
+      fontFamily: fonts.medium,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
+    segmentActiveText: {
+      color: colors.foreground,
+      fontFamily: fonts.heading,
+    },
+    inputGroup: {
+      gap: 6,
+    },
+    inputLabel: {
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    input: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      borderRadius: radii.md,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      fontSize: 16,
+      color: colors.foreground,
+      fontFamily: fonts.body,
+    },
+    inputError: {
+      borderColor: colors.danger,
+    },
+    errorText: {
+      fontSize: 13,
+      color: colors.danger,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+    },
+  });
 
 export function Button({
   label,
@@ -19,6 +148,7 @@ export function Button({
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -63,6 +193,8 @@ export function Pill({
   dot?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const palette = colors.tones[tone];
   return (
     <View style={[styles.pill, { backgroundColor: palette.bg, borderColor: palette.border }, style]}>
@@ -85,6 +217,7 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.segmented, style]} accessibilityRole="tablist">
       {options.map((option) => {
@@ -114,6 +247,8 @@ export function AppInput({
   label?: string;
   error?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.inputGroup}>
       {label ? <Text style={styles.inputLabel}>{label}</Text> : null}
@@ -128,132 +263,6 @@ export function AppInput({
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useThemedStyles(createStyles);
   return <View style={[styles.card, style]}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: radii.pill,
-  },
-  btnPrimary: {
-    backgroundColor: colors.primary,
-  },
-  btnSecondary: {
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  btnGhost: {
-    backgroundColor: "transparent",
-  },
-  btnDanger: {
-    backgroundColor: colors.dangerSoft,
-    borderWidth: 1,
-    borderColor: "#5c2323",
-  },
-  btnDisabled: {
-    opacity: 0.4,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  btnText: {
-    fontFamily: fonts.heading,
-    fontSize: 15,
-  },
-  btnPrimaryText: {
-    color: colors.primaryText,
-  },
-  btnSecondaryText: {
-    color: colors.foreground,
-  },
-  btnDangerText: {
-    color: colors.danger,
-  },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  pillText: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-  },
-  segmented: {
-    flexDirection: "row",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 4,
-    borderRadius: radii.pill,
-    gap: 4,
-  },
-  segmentItem: {
-    flex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: radii.pill,
-    alignItems: "center",
-  },
-  segmentActive: {
-    backgroundColor: colors.surfaceSubtle,
-  },
-  segmentText: {
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  segmentActiveText: {
-    color: colors.foreground,
-    fontFamily: fonts.heading,
-  },
-  inputGroup: {
-    gap: 6,
-  },
-  inputLabel: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.md,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 16,
-    color: colors.foreground,
-    fontFamily: fonts.body,
-  },
-  inputError: {
-    borderColor: colors.danger,
-  },
-  errorText: {
-    fontSize: 13,
-    color: colors.danger,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-});

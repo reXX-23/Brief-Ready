@@ -11,7 +11,9 @@ import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController"
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { AppInput, Button, SegmentedControl } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 const CATEGORIES = ["Website", "App", "Design", "Campaign"] as const;
 
@@ -19,6 +21,8 @@ export default function BriefsLibraryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { workspace, save } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [view, setView] = useState<"grid" | "compact">("grid");
   const [query, setQuery] = useState("");
   const [newOpen, setNewOpen] = useState(false);
@@ -157,7 +161,8 @@ export default function BriefsLibraryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   controls: {
     padding: 16,
     gap: 10,
@@ -272,4 +277,4 @@ const styles = StyleSheet.create({
     minHeight: 80,
     textAlignVertical: "top",
   },
-});
+  });

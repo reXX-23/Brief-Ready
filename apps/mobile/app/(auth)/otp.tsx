@@ -4,12 +4,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
 import { Button } from "@/components/ui";
-import { colors, fonts } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function OtpScreen() {
   const { email } = useLocalSearchParams<{ email?: string }>();
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length: 6 }, () => ""));
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const isComplete = digits.every((digit) => /^\d$/.test(digit));
 
   function verifyCode() {
@@ -37,7 +40,8 @@ export default function OtpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   heading: {
     fontFamily: fonts.heading,
     fontSize: 26,
@@ -66,4 +70,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textDecorationLine: "underline",
   },
-});
+  });

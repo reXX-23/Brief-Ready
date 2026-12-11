@@ -7,9 +7,30 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppKeyboardProvider } from "@/components/layout/KeyboardController";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { hydrateWorkspaceStore } from "@/store/workspace-store";
-import { colors } from "@/theme/tokens";
+import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 void SplashScreen.preventAutoHideAsync();
+
+function ThemedRoot() {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaProvider>
+        <AppKeyboardProvider>
+          <StatusBar style={isDark ? "light" : "dark"} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              animation: "slide_from_right",
+            }}
+          />
+        </AppKeyboardProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -33,19 +54,8 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <SafeAreaProvider>
-        <AppKeyboardProvider>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-              animation: "slide_from_right",
-            }}
-          />
-        </AppKeyboardProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider>
+      <ThemedRoot />
+    </ThemeProvider>
   );
 }

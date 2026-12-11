@@ -5,11 +5,15 @@ import { BriefCard } from "@/components/dashboard/BriefCard";
 import { Icon } from "@/components/icons/Icon";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function SearchScreen() {
   const router = useRouter();
   const { workspace } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
@@ -61,7 +65,8 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -109,4 +114,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
   },
-});
+  });

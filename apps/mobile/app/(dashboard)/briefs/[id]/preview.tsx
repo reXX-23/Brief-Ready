@@ -7,12 +7,16 @@ import { Icon } from "@/components/icons/Icon";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { Button, Pill, SegmentedControl } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function BriefPreviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { workspace, hydrated } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
   if (!hydrated) {
@@ -139,7 +143,8 @@ export default function BriefPreviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   missingTitle: { fontFamily: fonts.heading, fontSize: 20, fontWeight: "600", color: colors.foreground },
   muted: { fontSize: 13, color: colors.textMuted },
@@ -192,4 +197,4 @@ const styles = StyleSheet.create({
   detailLabel: { fontSize: 15, fontWeight: "600", color: colors.foreground, flex: 1 },
   detailBody: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
   previewImage: { width: "100%", height: 180, borderRadius: radii.md, marginTop: 4 },
-});
+  });

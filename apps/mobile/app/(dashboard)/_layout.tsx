@@ -1,7 +1,8 @@
 import { Stack } from "expo-router";
-import { colors } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 
 export default function DashboardLayout() {
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{

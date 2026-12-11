@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SetupStep } from "@/components/setup/SetupStep";
 import { Button } from "@/components/ui";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function RoleScreen() {
   const { data, update } = useSetup();
   const [role, setRole] = useState(data.role);
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
 
   function submit() {
     if (!ROLES.some((option) => option.label === role)) return;
@@ -43,7 +46,8 @@ export default function RoleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     gap: 20,
     flexShrink: 1,
@@ -80,4 +84,4 @@ const styles = StyleSheet.create({
   labelActive: {
     color: colors.primaryText,
   },
-});
+  });

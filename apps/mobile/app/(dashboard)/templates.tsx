@@ -6,11 +6,15 @@ import { DashboardBottomNav, DashboardTopBar } from "@/components/dashboard/Dash
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { Pill } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function TemplatesScreen() {
   const router = useRouter();
   const { workspace, save } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   function applyTemplate(template: Template) {
     const brief = createTemplateBrief(template, generateId(), new Date().toISOString());
@@ -45,7 +49,8 @@ export default function TemplatesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   list: {
     padding: 16,
     gap: 12,
@@ -82,4 +87,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 20,
   },
-});
+  });

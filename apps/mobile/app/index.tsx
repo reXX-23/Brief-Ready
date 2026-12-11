@@ -1,14 +1,15 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 
 export default function Index() {
   const { hydrated, onboarded } = useWorkspace();
+  const { colors } = useTheme();
 
   if (!hydrated) {
     return (
-      <View style={styles.loading}>
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.foreground} />
       </View>
     );
@@ -22,6 +23,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
 });

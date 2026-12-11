@@ -10,12 +10,16 @@ import { PlanLoading } from "@/components/planning/PlanLoading";
 import { PlanOutline } from "@/components/planning/PlanOutline";
 import { Button, Pill, SegmentedControl } from "@/components/ui";
 import { useWorkspace } from "@/store/workspace-store";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export default function PlanningScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { workspace, updateBrief, hydrated } = useWorkspace();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((entry) => entry.id === id);
 
   if (!hydrated) {
@@ -60,6 +64,8 @@ function PlanningWorkspace({
   onPersist: (session: PlanningSession) => boolean;
 }) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const planner = usePlanningSession(brief, onPersist);
   const [pane, setPane] = useState<"details" | "chat">("details");
   const { session } = planner;
@@ -148,7 +154,8 @@ function PlanningWorkspace({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   missingTitle: { fontFamily: fonts.heading, fontSize: 20, fontWeight: "600", color: colors.foreground },
   muted: { fontSize: 13, color: colors.textMuted, textAlign: "center" },
@@ -210,4 +217,4 @@ const styles = StyleSheet.create({
   },
   preservedLabel: { fontSize: 10, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.6 },
   preservedText: { fontSize: 13, color: colors.foreground, lineHeight: 19 },
-});
+  });

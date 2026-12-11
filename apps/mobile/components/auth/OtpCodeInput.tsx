@@ -1,7 +1,9 @@
 import { useRef } from "react";
 import type { ComponentRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 export function OtpCodeInput({
   value,
@@ -11,6 +13,7 @@ export function OtpCodeInput({
   onChange: (next: string[]) => void;
 }) {
   const inputs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+  const styles = useThemedStyles(createStyles);
 
   function handleChange(index: number, text: string) {
     const cleaned = text.replace(/\D/g, "");
@@ -67,7 +70,8 @@ export function OtpCodeInput({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   row: {
     flexDirection: "row",
     justifyContent: "center",
@@ -92,4 +96,4 @@ const styles = StyleSheet.create({
   boxFilled: {
     borderColor: colors.foreground,
   },
-});
+  });

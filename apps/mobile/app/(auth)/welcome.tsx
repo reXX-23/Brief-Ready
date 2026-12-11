@@ -2,7 +2,9 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
 import { ProviderIcon } from "@/components/icons/Icon";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import type { ThemeColors } from "@/theme/tokens";
 
 function ProviderButton({
   provider,
@@ -13,6 +15,7 @@ function ProviderButton({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -27,6 +30,7 @@ function ProviderButton({
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <AuthShell>
@@ -59,7 +63,8 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   heading: {
     fontFamily: fonts.heading,
     fontSize: 27,
@@ -110,4 +115,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     textDecorationLine: "underline",
   },
-});
+  });
