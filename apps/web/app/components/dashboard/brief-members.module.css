@@ -1,0 +1,90 @@
+.trigger { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 9px; min-height: 38px; padding: 4px 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #171717; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.headerTrigger { min-height: 44px; padding: 5px 12px 5px 6px; background: #fff; box-shadow: 0 1px 4px rgb(30 25 20 / 4%); }
+.trigger:hover { background: #f0eeeb; }
+.trigger > svg { flex-shrink: 0; }
+.trigger:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
+.compact { min-height: 34px; padding: 0; gap: 5px; font-size: 11px; }
+.emptyTrigger { width: 34px; height: 34px; border-radius: 50%; background: #f4f3f1; }
+.avatarStack { display: inline-flex; align-items: center; padding-left: 6px; }
+.avatar { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 50%; color: #302f2c; font-size: 12px; font-weight: 600; line-height: 1; }
+.smallAvatar { width: 30px; height: 30px; margin-left: -6px; font-size: 10px; }
+.compact .smallAvatar { width: 26px; height: 26px; font-size: 9px; }
+.tone0 { background: #e7e4ef; }
+.tone1 { background: #dce9e1; }
+.tone2 { background: #eee0d5; }
+.tone3 { background: #e0e8f0; }
+.avatar i { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; }
+.online { background: #5e9575; }
+.offline { background: #c9c6c0; }
+.count { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #f3f1ee; color: #555; font-size: 11px; font-variant-numeric: tabular-nums; }
+.demoTag { display: inline-flex; align-items: center; width: fit-content; padding: 3px 7px; border-radius: 999px; background: #eeebe6; color: #756b5e; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.dialog[open] { display: flex; flex-direction: column; box-sizing: border-box; width: min(680px, calc(100% - 32px)); max-height: min(800px, calc(100dvh - 32px)); padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: #fff; }
+.dialog > div:first-child { flex-shrink: 0; margin: 0; padding: 25px 26px 8px; }
+.dialog > div:first-child h2 { color: #171717; font-size: 25px; font-weight: 600; letter-spacing: -.5px; }
+.subtitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 26px 20px; border-bottom: 1px solid #f0ede9; }
+.subtitle > span { overflow: hidden; color: #000; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.subtitle button { flex-shrink: 0; min-height: 36px; padding: 7px 12px; border-radius: 999px; border: 0; background: #f4f3f1; color: #000; font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.body { display: grid; gap: 20px; min-height: 0; padding: 22px 26px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.demoNotice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-radius: 5px; background: #f8f6f2; }
+.demoNotice p { color: #000; font-size: 13px; line-height: 1.6; }
+.tabs { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.summary { color: #000; font-size: 13px; }
+.search { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 9px 12px; border-radius: 999px; background: #f6f5f3; color: #000; }
+.search input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: #171717; font: inherit; font-size: 13px; }
+.search:focus-within { outline: 2px solid #d8d4cf; outline-offset: 2px; }
+.listHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #000; font-size: 13px; }
+.listHeading > span:last-child { display: flex; align-items: center; gap: 5px; }
+.listHeading i { width: 5px; height: 5px; border-radius: 50%; background: #5e9575; }
+.people { display: grid; gap: 0; padding: 0; margin: -8px 0 0; list-style: none; }
+.people li { display: flex; align-items: center; gap: 12px; min-height: 78px; padding: 15px 0; border-bottom: 1px solid #f3f1ee; }
+.people li:last-child { border-bottom: 0; }
+.personInfo { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.personInfo strong { color: #000; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.personInfo small { overflow: hidden; color: #000; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.role { flex-shrink: 0; padding: 6px 10px; border-radius: 999px; background: #f4f2ef; color: #000; font-size: 13px; }
+.manage { border-top: 1px solid #eeeae5; }
+.manage summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: #525252; font-size: 12px; list-style: none; cursor: pointer; }
+.manage summary::-webkit-details-marker { display: none; }
+.manage summary > svg:last-child { margin-left: auto; }
+.manage[open] summary > svg:last-child { transform: rotate(180deg); }
+.manage form { display: grid; gap: 10px; padding-top: 8px; }
+.manage label { color: #171717; font-size: 12px; font-weight: 500; }
+.manage textarea { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #e9e5df; border-radius: 5px; color: #171717; font: inherit; font-size: 13px; line-height: 1.6; resize: vertical; }
+.manage small { color: #000; font-size: 13px; line-height: 1.6; }
+.manage form > button { justify-self: end; }
+.error { color: #a33d32; font-size: 12px; }
+.activity { display: grid; gap: 22px; }
+.timeline { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
+.timeline li { position: relative; display: flex; align-items: flex-start; gap: 14px; padding-bottom: 26px; }
+.timeline li:not(:last-child)::before { position: absolute; top: 43px; bottom: 4px; left: 19px; width: 1px; background: #ece8e2; content: ""; }
+.timeline li:last-child { padding-bottom: 0; }
+.event { display: grid; gap: 7px; min-width: 0; padding-top: 3px; }
+.event p { color: #000; font-size: 14px; overflow-wrap: anywhere; line-height: 1.7; }
+.event strong { color: #000; font-weight: 600; }
+.event > small { color: #000; font-size: 13px; line-height: 1.6; }
+.event > span { display: flex; align-items: center; gap: 6px; color: #000; font-size: 12px; }
+.empty { display: grid; justify-items: center; gap: 10px; padding: 28px 16px; text-align: center; }
+.empty > svg { color: #a49a8e; }
+.empty strong { color: #171717; font-size: 14px; font-weight: 500; }
+.empty p { max-width: 280px; color: #000; font-size: 12px; line-height: 1.7; }
+.empty button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 0; border-radius: 999px; background: #f2efeb; color: #171717; font: inherit; font-size: 12px; cursor: pointer; }
+.empty button svg { transform: rotate(90deg); }
+.footer { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 26px; border-top: 1px solid #f0ede9; background: #fff; }
+.footer > span { display: flex; align-items: center; gap: 7px; color: #000; font-size: 13px; }
+.footer > button { min-height: 40px; padding: 9px 18px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.dialog :is(button, textarea, summary):focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
+@media (max-width: 600px) { .dialog[open] { width: calc(100% - 20px); max-height: calc(100dvh - 20px); } .dialog > div:first-child { padding: 20px 18px 8px; } .body { padding: 18px; gap: 18px; } .subtitle { padding: 0 18px 16px; } .footer { padding: 14px 18px; } .tabs { gap: 12px; } .people li { gap: 9px; } .personInfo small { font-size: 12px; } .role { font-size: 12px; padding: 4px 7px; } .manage textarea, .search input { font-size: 16px; } .headerTrigger { gap: 6px; font-size: 12px; padding-right: 9px; } .headerTrigger .smallAvatar { width: 26px; height: 26px; font-size: 9px; } }
+
+.dialog .demoTag { color: #000; font-size: 12px; }
+.dialog .tabs button { color: #000; font-size: 15px; }
+.dialog .search input { color: #000; font-size: 14px; }
+.dialog .search input::placeholder { color: #525252; opacity: 1; }
+.dialog .manage summary, .dialog .manage label, .dialog .manage textarea { color: #000; font-size: 14px; }
+.dialog .empty strong { color: #000; font-size: 16px; }
+.dialog .empty p { color: #000; font-size: 14px; }
+.subtitle button:hover { background: #ebe8e3; }
+@media (max-width: 600px) { .dialog .search input, .dialog .manage textarea { font-size: 16px; } .dialog .tabs button { font-size: 14px; } .dialog .footer > span { font-size: 12px; } }
+
+.dialog .search input:focus-visible { outline: none; box-shadow: none; }
+
+.manage .saveButton { min-height: 40px; padding: 10px 16px; border-radius: 999px; background: #171717; color: #fff; font-size: 13px; font-weight: 500; }

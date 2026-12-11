@@ -323,3 +323,35 @@
 .detailToolbarActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-left: auto; }
 .detailToolbarActions .groupMenu { margin-left: 0; }
 @media (max-width: 600px) { .detailToolbarActions { width: 100%; } }
+
+/* Compact rows without losing readable text or comfortable controls. */
+.detailGroups > section { min-width: 0; }
+.simpleTable.simpleTable thead th { padding: 9px 12px; }
+.simpleTable.simpleTable tbody tr { height: 52px; }
+.simpleTable.simpleTable tbody :is(th, td) { padding: 0; vertical-align: middle; }
+.simpleTable.simpleTable tbody .pillCell { padding: 6px 10px; }
+.simpleTable .openDetail, .simpleTable .notePreview { min-height: 40px; padding: 8px 12px; }
+.simpleTable .openDetail small { font-size: 8px; }
+.simpleTable.simpleTable tfoot td { padding: 6px 12px; }
+.detailGroups .addQuestion { min-height: 32px; padding: 6px 12px; border-color: transparent; background: #171717; color: #fff; font-weight: 500; }
+.detailGroups .addQuestion:hover { background: #333; }
+.detailGroups .addQuestion:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
+
+.headerTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.header .headerTitle h1 { margin-top: 0; color: #000; font-size: clamp(32px, 3.2vw, 42px); line-height: 1.2; }
+.headerTitle > span { flex-shrink: 0; }
+.header > .actions { padding-top: 4px; }
+@media (max-width: 760px) { .header .headerTitle h1 { font-size: 30px; } .headerTitle { gap: 10px; } }
+
+.backToBriefs { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 6px 0; color: #525252; font-size: 13px; font-weight: 500; }
+.backToBriefs svg { transform: rotate(-90deg); }
+.backToBriefs:hover { color: #000; }
+.backToBriefs:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 4px; border-radius: 4px; }
+.bottomActions { justify-content: flex-end; }
+
+.topBar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.topBar .backToBriefs { margin-bottom: 0; }
+
+.topBar > button { margin-left: auto; }
+
+.page :is(.scopeCard, .detailCard, .overviewCard):focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }

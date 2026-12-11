@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Icon from "./icons";
+import type { IconName } from "./icons";
+import styles from "./action-dropdown.module.css";
+
+type Action = { label: string; icon: IconName; onSelect: () => void };
+export function ActionDropdown({ label = "Modify", menuLabel, options, className }: { label?: string; menuLabel: string; options: Action[]; className?: string }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const open = position !== null;
+  function show() {
+    const bounds = trigger.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const height = options.length * 40 + 12;
+    setPosition({ top: window.innerHeight - bounds.bottom >= height + 8 ? bounds.bottom + 6 : Math.max(8, bounds.top - height - 6), left: Math.max(8, Math.min(bounds.right - 190, window.innerWidth - 198)) });
+  }
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    function outside(event: PointerEvent) { if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setPosition(null); }
+    function close() { setPosition(null); }
+    function scroll(event: Event) { if (!menu.current?.contains(event.target as Node)) close(); }
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", scroll, true);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", close); window.removeEventListener("scroll", scroll, true); };
+  }, [open]);
+  return <div className={[styles.root, className].filter(Boolean).join(" ")}>
+    <button ref={trigger} type="button" className={styles.trigger} aria-label={menuLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => { if (open) setPosition(null); else show(); }} onKeyDown={(event) => { if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); show(); } }}>{label}<Icon name="chevron" size={13} /></button>
+    {position && createPortal(<div ref={menu} id={menuId} role="menu" aria-label={menuLabel} className={styles.menu} style={position} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger.current) setPosition(null); }} onKeyDown={(event) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setPosition(null); trigger.current?.focus(); return; }
+      if (event.key === "Tab") { setPosition(null); trigger.current?.focus(); return; }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const items = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    }}>{options.map((option) => <button key={option.label} type="button" role="menuitem" tabIndex={-1} onClick={() => { setPosition(null); option.onSelect(); }}><Icon name={option.icon} size={15} />{option.label}</button>)}</div>, document.body)}
+  </div>;
+}

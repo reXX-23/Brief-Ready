@@ -1,0 +1,24 @@
+"use client";
+
+import { useState } from "react";
+import { ActionDropdown } from "../shared/action-dropdown";
+import { Button } from "../shared/button";
+import DashboardDialog from "./dashboard-dialog";
+import type { Brief } from "./workspace-types";
+import styles from "./brief-actions.module.css";
+
+export type BriefActionHandlers = { onRename: (id: string, title: string) => boolean; onDelete: (id: string) => boolean; onNew: () => void };
+export default function BriefActions({ brief, onRename, onDelete, onNew, className }: BriefActionHandlers & { brief: Brief; className?: string }) {
+  const [action, setAction] = useState<"rename" | "delete" | null>(null);
+  return <><ActionDropdown className={className} menuLabel={`Modify ${brief.title}`} options={[{ label: "Rename", icon: "compose", onSelect: () => setAction("rename") }, { label: "Delete", icon: "trash", onSelect: () => setAction("delete") }, { label: "New brief", icon: "plus", onSelect: onNew }]} />{action && <BriefActionDialog key={action} brief={brief} action={action} onSave={(title) => action === "rename" ? onRename(brief.id, title) : onDelete(brief.id)} onClose={() => setAction(null)} />}</>;
+}
+function BriefActionDialog({ brief, action, onSave, onClose }: { brief: Brief; action: "rename" | "delete"; onSave: (title: string) => boolean; onClose: () => void }) {
+  const [title, setTitle] = useState(brief.title);
+  const [error, setError] = useState("");
+  return <DashboardDialog title={action === "rename" ? "Rename brief" : "Delete brief?"} onClose={onClose}><form className={styles.form} onSubmit={(event) => {
+    event.preventDefault();
+    if (action === "rename" && !title.trim()) { setError("Give your brief a name."); return; }
+    if (!onSave(title.trim())) { setError("Your change could not be saved. Please try again."); return; }
+    onClose();
+  }}>{action === "rename" ? <><label htmlFor="rename-brief-title">Brief name</label><input id="rename-brief-title" value={title} onChange={(event) => { setTitle(event.target.value); setError(""); }} required maxLength={120} /></> : <p>Delete <strong>{brief.title}</strong>? Its details, notes, attachments, and saved member names will also be removed.</p>}{error && <p className={styles.error} role="alert">{error}</p>}<div className={styles.actions}><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" className={action === "delete" ? styles.deleteButton : undefined}>{action === "rename" ? "Save name" : "Delete brief"}</Button></div></form></DashboardDialog>;
+}

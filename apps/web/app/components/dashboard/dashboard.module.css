@@ -91,8 +91,8 @@
 .emptyState > button:hover { color: #7c7d83; background: var(--silver-surface); }
 .emptySource { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 18px; border-radius: 13px; background: var(--silver-surface); color: #7c7d83; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
-.briefCard { display: flex; flex-direction: column; align-items: flex-start; gap: 17px; min-width: 0; padding: 20px; border: 1px solid var(--silver-border); border-radius: 13px; background: #fff; color: var(--ink); text-align: left; }
-.briefCard:hover { border-color: var(--silver-border); background: var(--silver-surface); }
+.briefCard { display: flex; flex-direction: column; align-items: flex-start; gap: 17px; min-width: 0; padding: 20px; border: 1px solid transparent; border-radius: 13px; background: #fff; color: var(--ink); text-align: left; }
+.briefCard:hover { border-color: transparent; background: var(--silver-surface); }
 .cardIcon { display: grid; place-items: center; width: 43px; height: 46px; border: 1px solid var(--silver-border); border-radius: 9px; background: var(--silver-surface); color: #7c7d83; }
 .cardBody { display: flex; flex-direction: column; gap: 7px; width: 100%; min-width: 0; }
 .cardCategory { color: #73737c; font-size: 10px; }
@@ -108,8 +108,8 @@
 .listView .cardBody { flex: 1; }
 .listView .cardMeta { width: auto; flex-shrink: 0; gap: 18px; margin-top: 0; }
 .listView .templateAction { flex-shrink: 0; margin-top: 0; }
-.projectCard { gap: 20px; min-height: 210px; padding: 22px; border-color: #e3ded8; border-radius: 16px; box-shadow: 0 2px 5px rgb(35 28 20 / 3%); transition: border-color 150ms ease, box-shadow 150ms ease; }
-.projectCard:hover { border-color: #b9afa4; background: #fff; box-shadow: 0 6px 20px rgb(35 28 20 / 7%); }
+.projectCard { gap: 20px; min-height: 210px; padding: 22px; border-color: transparent; border-radius: 16px; box-shadow: 0 2px 5px rgb(35 28 20 / 3%); transition: border-color 150ms ease, box-shadow 150ms ease; }
+.projectCard:hover { border-color: transparent; background: #fff; box-shadow: 0 6px 20px rgb(35 28 20 / 7%); }
 .cardHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .cardIdentity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .projectCard .cardIcon { flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f1ed; color: #655c52; }
@@ -299,3 +299,46 @@
 .searchField:focus-within { outline: 2px solid #d8d4cf; outline-offset: 2px; }
 .sort:hover { border-color: transparent; background-color: #f4f3f1; }
 .sort:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 2px; }
+
+.projectCard .cardMeta time { color: #000; font-size: 13px; font-weight: 500; }
+
+.viewControls .sourceAction { min-height: 40px; padding: 10px 16px; border-radius: 999px; background: #171717; color: #fff; font-size: 13px; font-weight: 500; }
+
+.shell .briefCard:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }
+
+/* Clear, readable workspace search with a quiet input focus state. */
+.searchDialog { width: min(640px, calc(100% - 32px)); max-height: min(620px, calc(100dvh - 40px)); border: 0; border-radius: 16px; }
+.globalSearchField { gap: 10px; min-height: 52px; margin: 16px 16px 8px; padding: 10px 14px; border-color: transparent; background: #f5f4f2; color: #000; }
+.globalSearchField:focus-within { border-color: transparent; box-shadow: 0 0 0 2px #eeebe7; }
+.globalSearchField input { color: #000; font-size: 16px; line-height: 1.5; }
+.globalSearchField input::placeholder { color: #525252; }
+.searchDialog .globalSearchField input:focus-visible { outline: none; box-shadow: none; }
+.globalSearchField input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.searchClear { flex-shrink: 0; padding: 5px 8px; border: 0; border-radius: 999px; background: #eae7e2; color: #000; font: inherit; font-size: 11px; cursor: pointer; }
+.searchResults { padding: 8px 14px 18px; }
+.searchResults h2 { padding: 10px; color: #000; font-size: 13px; font-weight: 600; }
+.searchResult { min-height: 52px; padding: 10px; color: #000; border-radius: 7px; }
+.searchResult strong { color: #000; font-size: 15px; }
+.searchResult small { color: #000; font-size: 12px; }
+.searchResult > svg:last-child { color: #000; }
+.searchDialog .searchResult:focus-visible { outline: 2px solid #d8d4cf; outline-offset: -2px; }
+.searchHint { border-top-color: #eeece9; color: #000; font-size: 12px; }
+@media (max-width: 600px) { .searchDialog { width: calc(100% - 20px); max-height: calc(100dvh - 24px); } .globalSearchField { margin: 12px 12px 6px; padding: 8px 10px; } }
+
+.navItem.navLocked { color: #827c73; cursor: not-allowed; }
+.navItem.navLocked:hover { background: transparent; }
+.navLocked small { padding: 3px 6px; border-radius: 999px; background: #eeeae5; color: #736b60; font-size: 9px; white-space: nowrap; }
+.workflowComingSoon { display: grid; justify-items: center; gap: 18px; max-width: 680px; min-height: 380px; margin: 32px auto; padding: 48px 24px; border-radius: 5px; background: #fff; text-align: center; }
+.workflowLock { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #f3f1ed; color: #171717; }
+.workflowComingSoon h2 { color: #000; font-size: 23px; font-weight: 600; letter-spacing: -.5px; }
+.workflowComingSoon p { max-width: 400px; color: #525252; font-size: 14px; line-height: 1.8; }
+.workflowComingSoon a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #171717; color: #fff; font-size: 13px; }
+.workflowComingSoon a > svg { transform: rotate(90deg); }
+
+.projectCardFrame { position: relative; display: flex; min-width: 0; }
+.projectCardFrame > .projectCard { width: 100%; }
+.projectCardFrame > .cardActions { position: absolute; right: 18px; bottom: 16px; }
+.projectCardFrame .cardMeta { min-height: 36px; padding-right: 88px; }
+.listView .projectCardFrame > .projectCard { padding-right: 116px; }
+.listView .projectCardFrame > .cardActions { top: 50%; bottom: auto; transform: translateY(-50%); }
+.listView .projectCardFrame .cardMeta { padding-right: 0; }

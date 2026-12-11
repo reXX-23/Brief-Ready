@@ -2,6 +2,8 @@ import Icon from "./icons";
 import { answeredCount, getBriefQuestions } from "./brief-fields";
 import { Pill } from "../shared/pill";
 import BriefTable from "./brief-table";
+import BriefActions from "./brief-actions";
+import type { BriefActionHandlers } from "./brief-actions";
 import NewBriefButton from "./new-brief-button";
 import type { Brief, Source } from "./workspace-store";
 import styles from "./dashboard.module.css";
@@ -18,7 +20,7 @@ function EmptyState({ title, description, action, onAction }: { title: string; d
   </div>;
 }
 
-type LibraryProps = {
+type LibraryProps = BriefActionHandlers & {
   active: string;
   briefs: Brief[];
   sources: Source[];
@@ -62,7 +64,7 @@ export default function DashboardLibrary(props: LibraryProps) {
   return <BriefLibrary {...props} classes={classes} query={query} />;
 }
 
-function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersChange, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
+function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersChange, onRename, onDelete, onNew, onFocusComposer, onBrowseTemplates }: LibraryProps & { classes: string; query: string }) {
   const visible = briefs.filter((brief) => `${brief.title} ${brief.request} ${brief.category}`.toLowerCase().includes(query)).sort((a, b) => {
     if (sort === "name") return a.title.localeCompare(b.title);
     if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
@@ -76,19 +78,19 @@ function BriefLibrary({ briefs, sort, query, classes, view, onSelect, onMembersC
     <div className={styles.emptyActions}><NewBriefButton label="Create brief" onClick={onFocusComposer} /><button type="button" className={styles.browseTemplates} onClick={onBrowseTemplates}>Browse templates<Icon name="arrow" size={16} /></button></div>
   </div>;
 
-  if (view === "table") return <BriefTable briefs={visible} onNewBrief={onFocusComposer} onMembersChange={onMembersChange} />;
+  if (view === "table") return <BriefTable onRename={onRename} onDelete={onDelete} onNew={onNew} briefs={visible} onMembersChange={onMembersChange} />;
 
   return <div className={classes}>{visible.map((brief) => {
     const count = answeredCount(brief);
     const total = getBriefQuestions(brief).length;
     const complete = total > 0 && count === total;
     const date = new Date(brief.updatedAt ?? brief.createdAt);
-    return <button type="button" className={`${styles.briefCard} ${styles.projectCard}`} key={brief.id} onClick={() => onSelect(brief)}>
+    return <div key={brief.id} className={styles.projectCardFrame}><button type="button" className={`${styles.briefCard} ${styles.projectCard}`} aria-label={`Open ${brief.title}`} onClick={() => onSelect(brief)}>
     <span className={styles.cardHeader}>
       <span className={styles.cardIdentity}><span className={styles.cardIcon}><Icon name="brief" size={20} /></span><span className={styles.cardCategory}>{brief.category} brief</span></span>
       <Pill tone={complete ? "green" : count > 0 ? "blue" : "neutral"} dot>{complete ? "Ready" : count > 0 ? "In progress" : "Draft"}</Pill>
     </span>
-    <span className={styles.cardBody}><strong>{brief.title}</strong>{brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
-    <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{Number.isNaN(date.getTime()) ? "Unknown date" : dateFormatter.format(date)}</time><span className={styles.openBrief}>Open brief<Icon name="arrow" size={16} /></span></span>
-  </button>; })}</div>;
+    <span className={styles.cardBody}><strong>{brief.title}</strong>{view !== "list" && brief.request.trim() !== brief.title.trim() && <span className={styles.cardExcerpt}>{brief.request}</span>}</span>
+    <span className={styles.cardMeta}><time dateTime={brief.updatedAt ?? brief.createdAt}>{Number.isNaN(date.getTime()) ? "Unknown date" : dateFormatter.format(date)}</time></span>
+  </button><BriefActions className={styles.cardActions} brief={brief} onRename={onRename} onDelete={onDelete} onNew={onNew} /></div>; })}</div>;
 }

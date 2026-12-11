@@ -23,11 +23,12 @@ const pages: { label: string; href: string; icon: IconName }[] = [
   { label: "Briefs", href: "/dashboard/briefs", icon: "brief" },
   { label: "Sources", href: "/dashboard/sources", icon: "attachment" },
   { label: "Templates", href: "/dashboard/templates", icon: "templates" },
-  { label: "Workflows", href: "/dashboard/workflows", icon: "workflow" },
+  { label: "Workflows", href: "/dashboard/workflows", icon: "lock" },
 ];
 
 export default function DashboardSearch({ workspace, onClose, onSelectBrief, onSelectSource, onTemplate, onSettings }: SearchProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
@@ -40,7 +41,8 @@ export default function DashboardSearch({ workspace, onClose, onSelectBrief, onS
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    dialog?.showModal();
+    if (dialog && !dialog.open) dialog.showModal();
+    inputRef.current?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -63,12 +65,13 @@ export default function DashboardSearch({ workspace, onClose, onSelectBrief, onS
       <div className={styles.globalSearchField}>
         <Icon name="search" size={21} />
         <label htmlFor="workspace-search" className={styles.srOnly}>Search your workspace</label>
-        <input id="workspace-search" type="search" placeholder="Search briefs, sources, templates, settings..." value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+        <input ref={inputRef} id="workspace-search" type="search" placeholder="Search briefs, sources, templates, settings..." value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+        {query && <button type="button" className={styles.searchClear} onClick={() => { setQuery(""); inputRef.current?.focus(); }} aria-label="Clear search">Clear</button>}
         <button type="button" className={styles.iconButton} aria-label="Close search" onClick={onClose}><Icon name="close" size={19} /></button>
       </div>
       <div className={styles.searchResults} ref={resultsRef}>
         <span className={styles.srOnly} role="status">{resultCount} results</span>
-        {matchingPages.length > 0 && <section aria-label="Pages"><h2>Pages</h2>{matchingPages.map((page) => <Link key={page.href} href={page.href} className={styles.searchResult}><Icon name={page.icon} size={20} /><span><strong>{page.label}</strong><small>Page</small></span><Icon name="arrow" size={16} /></Link>)}</section>}
+        {matchingPages.length > 0 && <section aria-label="Pages"><h2>Pages</h2>{matchingPages.map((page) => <Link key={page.href} href={page.href} className={styles.searchResult}><Icon name={page.icon} size={20} /><span><strong>{page.label}</strong>{page.href === "/dashboard/workflows" && <small>Coming soon</small>}</span><Icon name="arrow" size={16} /></Link>)}</section>}
         {briefs.length > 0 && <section aria-label="Briefs"><h2>Briefs</h2>{briefs.map((brief) => <button type="button" key={brief.id} className={styles.searchResult} onClick={() => onSelectBrief(brief)}><Icon name="brief" size={20} /><span><strong>{brief.title}</strong><small>{brief.category} brief</small></span><Icon name="arrow" size={16} /></button>)}</section>}
         {sources.length > 0 && <section aria-label="Sources"><h2>Sources</h2>{sources.map((source) => <button type="button" key={source.id} className={styles.searchResult} onClick={() => onSelectSource(source)}><Icon name="attachment" size={20} /><span><strong>{source.name}</strong><small>Use in a brief</small></span><Icon name="arrow" size={16} /></button>)}</section>}
         {matchingTemplates.length > 0 && <section aria-label="Templates"><h2>Templates</h2>{matchingTemplates.map((template) => <button type="button" key={template.name} className={styles.searchResult} onClick={() => onTemplate(template)}><Icon name="templates" size={20} /><span><strong>{template.name}</strong><small>{template.category} template</small></span><Icon name="arrow" size={16} /></button>)}</section>}
