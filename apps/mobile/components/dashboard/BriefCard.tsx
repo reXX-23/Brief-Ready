@@ -120,10 +120,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   pills: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
+    flex: 1,
     gap: 6,
   },
   title: {

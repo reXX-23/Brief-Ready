@@ -75,8 +75,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   box: {
-    width: 46,
-    height: 54,
+    flex: 1,
+    maxWidth: 48,
+    minWidth: 0,
+    height: 52,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderStrong,

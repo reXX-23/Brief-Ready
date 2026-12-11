@@ -46,7 +46,7 @@ export default function RoleScreen() {
 const styles = StyleSheet.create({
   container: {
     gap: 20,
-    maxHeight: 420,
+    flexShrink: 1,
   },
   pills: {
     flexDirection: "row",
