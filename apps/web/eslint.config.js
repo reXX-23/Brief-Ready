@@ -1,4 +1,13 @@
 import { nextJsConfig } from "@repo/eslint-config/next-js";
 
 /** @type {import("eslint").Linter.Config[]} */
-export default nextJsConfig;
+export default [
+  ...nextJsConfig,
+  { ignores: [".verification/**"] },
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: { parserOptions: { babelOptions: { presets: [], parserOpts: { plugins: ["typescript", "jsx"] } } } },
+    // TypeScript syntax is checked by tsc; Babel's unused-vars rule cannot track type references.
+    rules: { "no-undef": "off", "no-unused-vars": "off" },
+  },
+];

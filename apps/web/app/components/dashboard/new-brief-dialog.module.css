@@ -1,0 +1,36 @@
+.dialog[open] { box-sizing: border-box; width: min(600px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 28px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 24px 80px rgb(0 0 0 / 14%); }
+.dialog::backdrop { background: rgb(32 28 24 / 28%); backdrop-filter: blur(3px); }
+.dialog > div:first-child { margin-bottom: 10px; gap: 16px; }
+.dialog > div:first-child h2 { color: #171717; font-size: 23px; font-weight: 600; letter-spacing: -.6px; line-height: 1.3; }
+.dialog > div:first-child > button { width: 32px; height: 32px; border-radius: 50%; background: #f6f5f3; }
+.content, .form { display: grid; gap: 24px; }
+.description { max-width: 420px; color: #737373; font-size: 13px; line-height: 1.7; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.option { display: flex; flex-direction: column; align-items: stretch; gap: 20px; min-width: 0; padding: 18px; border: 1px solid transparent; border-radius: 5px; background: #f7f6f4; color: #171717; font: inherit; text-align: left; cursor: pointer; transition: background-color 160ms ease, box-shadow 160ms ease; }
+.option:hover { background: #f0eeeb; box-shadow: 0 4px 14px rgb(0 0 0 / 5%); }
+.visual { position: relative; display: grid; place-items: center; height: 112px; overflow: hidden; border-radius: 5px; background: #edeae5; }
+.aiVisual { background: #eeece8; }
+.paper { display: grid; gap: 7px; width: 82px; padding: 14px 12px; border-radius: 5px; background: #fff; box-shadow: 0 4px 12px rgb(51 44 35 / 7%); transform: rotate(-6deg) translateY(6px); }
+.aiVisual .paper { transform: rotate(6deg) translateY(6px); }
+.paperIcon { margin-bottom: 3px; color: #49453e; }
+.paperLine { height: 3px; border-radius: 999px; background: #e7e4df; }
+.paperLine:last-child { width: 65%; }
+.visualBadge { position: absolute; right: calc(50% - 56px); bottom: 10px; display: grid; place-items: center; width: 28px; height: 28px; border: 3px solid #edeae5; border-radius: 50%; background: #171717; color: #fff; }
+.optionCopy { display: grid; gap: 8px; }
+.optionCopy strong { color: #171717; font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.2px; }
+.optionCopy > span { color: #707070; font-size: 12px; line-height: 1.75; }
+.optionAction { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid #e7e4df; color: #171717; font-size: 12px; font-weight: 500; }
+.optionAction svg { transform: rotate(90deg); }
+.hint { display: flex; align-items: center; justify-content: center; gap: 7px; color: #83817d; font-size: 11px; line-height: 1.6; text-align: center; }
+.hint svg { flex-shrink: 0; }
+.form { padding-top: 4px; }
+.form label { display: grid; gap: 9px; color: #171717; font-size: 13px; font-weight: 500; }
+.form :is(input, select) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 11px 13px; border: 1px solid #e5e2de; border-radius: 5px; background: #fff; color: #171717; font: inherit; font-size: 14px; }
+.form input::placeholder { color: #96928c; }
+.footer { display: flex; justify-content: space-between; align-items: center; padding-top: 18px; border-top: 1px solid #eeece9; }
+.back { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: #f4f3f1; color: #171717; font: inherit; font-size: 13px; cursor: pointer; }
+.back:hover { background: #ebe8e3; }
+.error { color: #a33d32; font-size: 13px; line-height: 1.5; }
+.dialog :is(button, input, select):focus-visible { outline: 2px solid #b5afa5; outline-offset: 3px; }
+@media (max-width: 480px) { .dialog[open] { padding: 22px; } .dialog > div:first-child h2 { font-size: 21px; } .options { grid-template-columns: 1fr; gap: 12px; } .option { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px; } .visual { grid-row: span 2; height: 96px; } .paper { width: 48px; padding: 10px 8px; } .visualBadge { right: 2px; bottom: 7px; width: 24px; height: 24px; } .optionCopy { gap: 4px; } .optionAction { padding-top: 8px; } .form :is(input, select) { font-size: 16px; } .hint { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .option { transition: none; } }

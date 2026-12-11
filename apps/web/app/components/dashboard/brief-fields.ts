@@ -21,7 +21,7 @@ export function answeredCount(brief: Brief) {
 
 export function briefMarkdown(brief: Brief) {
   const sections = getBriefQuestions(brief).filter((question) => brief.answers?.[question.id]?.trim() || question.attachments?.length).map((question) => {
-    const media = (question.attachments ?? []).map((file) => `${file.kind === "image" ? "!" : ""}[${file.name.replace(/[\[\]]/g, "")}](${file.dataUrl})`).join("\n\n");
+    const media = (question.attachments ?? []).map((file) => `${file.kind === "image" ? "!" : ""}[${file.name.replace(/[[\]]/g, "")}](${file.dataUrl})`).join("\n\n");
     return [`## ${question.label}`, brief.answers?.[question.id]?.trim(), media].filter(Boolean).join("\n\n");
   });
   return [`# ${brief.title}`, `${brief.category} brief`, ...(brief.request.trim() ? [`## Original request\n\n${brief.request}`] : []), ...sections].join("\n\n");

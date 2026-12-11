@@ -129,7 +129,7 @@
 .groupHeading, .groupHeading h2, .header p, .documentMeta > span:last-child { color: #171717; font-weight: 500; }
 .groupHeading h2 { font-weight: 600; }
 .simpleTable thead th { color: #171717; font-size: 13px; font-weight: 600; }
-.simpleTable tbody :is(th, td) { padding: 0; border-top: 1px solid #d8d4cf; }
+.simpleTable tbody :is(th, td) { padding: 0; border-top: 1px solid #eeece9; }
 .openDetail, .notePreview, .categoryTrigger { width: 100%; min-height: 52px; height: 100%; padding: 14px 16px; color: #171717; font-weight: 600; }
 .openDetail { font-size: 14px; }
 .openDetail > svg { color: #171717; }
@@ -312,3 +312,14 @@
 .groupMenuTrigger:hover { background: #333; border-color: #333; }
 
 .tabs { margin-bottom: 22px; }
+
+.simpleTable :is(thead, tbody) :is(th, td, button, span, small, time) { color: #000; }
+
+.titleEdit { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.titleEdit:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.titleEdit:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 4px; border-radius: 4px; }
+
+.detailViewToolbar, .detailGroups { max-width: none; }
+.detailToolbarActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.detailToolbarActions .groupMenu { margin-left: 0; }
+@media (max-width: 600px) { .detailToolbarActions { width: 100%; } }

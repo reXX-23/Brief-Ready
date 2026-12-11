@@ -1,9 +1,9 @@
-.container { width: 100%; overflow-x: auto; border: 1px solid #cbc7c1; border-radius: 12px; background: #fff; }
+.container { width: 100%; overflow-x: auto; border: 1px solid #eeece9; border-radius: 12px; background: #fff; }
 .table { width: 100%; border-collapse: collapse; text-align: left; }
 .table thead { background: #faf9f7; }
-.table thead th { padding: 13px 16px; color: #171717; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.table tbody td, .table tbody th { padding: 16px; border-top: 1px solid #d8d4cf; vertical-align: top; color: #171717; font-weight: 500; }
-.table tr > :is(th, td) + :is(th, td) { border-left: 1px solid #d8d4cf; }
+.table thead th { padding: 13px 16px; color: #000; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.table tbody td, .table tbody th { padding: 16px; border-top: 1px solid #eeece9; vertical-align: top; color: #000; font-weight: 500; }
+.table tr > :is(th, td) + :is(th, td) { border-left: 1px solid #eeece9; }
 .table tbody tr:hover { background: #fdfcfb; }
 .table tfoot td { padding: 10px 14px; border-top: 1px solid #f0ede9; background: #faf9f7; }
 .caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

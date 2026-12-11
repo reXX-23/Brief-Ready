@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import Icon from "./icons";
 import { Pill } from "../shared/pill";
 import BriefDetailTable from "./brief-detail-table";
+import BriefMembers from "./brief-members";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 import BriefScopeOverview from "./brief-scope-overview";
 import { BriefAttachmentPreview } from "./brief-attachments";
@@ -76,10 +77,10 @@ function BriefDocument({ brief, mode, onSave }: { brief: Brief; mode: Mode; onSa
   }
 
   return <div className={styles.page}>
-    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/dashboard/briefs">Briefs</Link><span aria-hidden="true">/</span><span>{editing ? "Brief details" : "Preview"}</span></nav>
+
     <header className={styles.header}>
-      <div><div className={styles.eyebrow}><Icon name="brief" size={18} />{brief.category} brief<Pill tone="green" dot>Editable brief</Pill></div><h1>{title || "Untitled brief"}</h1><p>{editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
-      <div className={styles.actions}>{editing ? <><button type="button" className={styles.secondary} onClick={() => setProjectOpen(true)}><Icon name="compose" size={16} />Edit project</button><button type="submit" form="brief-editor" className={styles.primary} name="intent" value="preview">Preview brief<Icon name="arrow" size={17} /></button></> : <><Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link><button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
+      <div><div className={styles.eyebrow}><Icon name="brief" size={18} />{brief.category} brief<Pill tone="green" dot>Editable brief</Pill></div><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1><p>{editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
+      <div className={styles.actions}>{editing ? <BriefMembers brief={draft} label="Members" className={styles.secondary} onSave={(members) => persist({ ...draft, members })} /> : <><Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link><button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
     </header>
     <SegmentedControl label="Brief view" className={styles.tabs}><SegmentedControlItem href={detailHref} active={editing} label="Details" icon="table" />{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : <SegmentedControlItem href={`${detailHref}/preview`} active label="Preview" icon="brief" />}</SegmentedControl>
     <div className={styles.documentMeta}><Pill tone="blue">{brief.category}</Pill>{brief.templateName && <Pill tone="purple">Built-in template</Pill>}<Pill tone={editing && modified ? "amber" : "neutral"}>{editing && modified ? "Unsaved changes" : "Saved"}</Pill><span>{completed} details added</span></div>
