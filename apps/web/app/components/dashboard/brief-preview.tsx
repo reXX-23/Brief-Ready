@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
 import { Pill } from "../shared/pill";
 import { BriefAttachmentPreview } from "./brief-attachments";
 import { getBriefQuestions } from "./brief-fields";

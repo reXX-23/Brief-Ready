@@ -2,8 +2,8 @@
 
 import { AsyncForm } from "../shared/async-form";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
+import { useWorkspaceRouter as useRouter } from "../../../features/workspaces/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Icon from "./icons";

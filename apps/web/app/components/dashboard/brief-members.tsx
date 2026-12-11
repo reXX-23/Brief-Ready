@@ -26,7 +26,7 @@ function MemberEditor({ brief, onSave, onClose }: { brief: Brief; onSave: (membe
   return <DashboardDialog title="Brief contributors" onClose={onClose} className={styles.dialog}>
     <div className={styles.body}><p>{brief.title}</p>
       <p>Save contributor names with this brief. Names do not send invitations or grant workspace access.</p>
-      <AsyncForm onSubmit={async () => {
+      <AsyncForm className={styles.editorForm} onSubmit={async () => {
         const members = [...new Set(names.split(/[\n,]+/).map((name) => name.trim()).filter(Boolean))];
         if (members.length > 20 || members.some((name) => name.length > 80)) { setError("Use up to 20 names, with at most 80 characters each."); return; }
         if (!await onSave(members)) { setError("Contributors could not be saved. Please try again."); return; }

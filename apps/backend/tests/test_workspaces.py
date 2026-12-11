@@ -123,6 +123,15 @@ def workspace_client():
                 return httpx.Response(200, json=[])
             if state["fail"] == "upload":
                 return error("storage_error", 500)
+            if state["fail"] == "upload_policy":
+                return httpx.Response(
+                    400,
+                    json={
+                        "statusCode": "403",
+                        "error": "Unauthorized",
+                        "message": "new row violates row-level security policy",
+                    },
+                )
             state["uploads"] += 1
             state["objects"][storage_path] = request.content
             return httpx.Response(200, json={"Key": storage_path})
@@ -417,6 +426,18 @@ def test_preview_failure_after_commit_keeps_the_saved_file(workspace_client):
     assert len(state["briefs"]) == len(state["objects"]) == 1
     state["fail"] = None
     assert len(client.get(BASE).json()["briefs"]) == 1
+
+
+def test_upload_policy_failure_returns_actionable_code_without_saving(workspace_client):
+    client, state = workspace_client
+    state["fail"] = "upload_policy"
+    response = client.post(
+        f"{BASE}/briefs", json=brief(questions=[question(attachments=[attachment()])])
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "workspace_file_policy_denied"
+    assert "row-level" not in response.text
+    assert state["briefs"] == state["objects"] == {}
 
 
 @pytest.mark.parametrize(

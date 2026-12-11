@@ -17,14 +17,14 @@ router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
 @router.get("", response_model=list[WorkspaceSummary])
 async def list_workspaces(user: CurrentUser, service: WorkspaceServiceDependency):
-    return await service.repository.list_workspaces()
+    return await service.list_workspaces()
 
 
 @router.post("", status_code=201, response_model=WorkspaceSummary)
 async def create_workspace(
     payload: WorkspaceName, user: CurrentUser, service: WorkspaceServiceDependency
 ):
-    return await service.repository.create_workspace(payload.name)
+    return await service.create_workspace(payload.name)
 
 
 @router.patch("/{workspace_id}", response_model=WorkspaceSummary)
@@ -34,7 +34,7 @@ async def rename_workspace(
     user: CurrentUser,
     service: WorkspaceServiceDependency,
 ):
-    return await service.repository.rename_workspace(workspace_id, payload.name)
+    return await service.rename_workspace(workspace_id, payload.name)
 
 
 @router.post("/current", response_model=WorkspaceSnapshot, response_model_exclude_none=True)

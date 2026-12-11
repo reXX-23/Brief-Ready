@@ -1,6 +1,7 @@
 "use client";
 
 import { AsyncForm } from "../shared/async-form";
+import { useWorkspaceUi } from "../../../features/workspaces/ui-store";
 
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -13,6 +14,7 @@ import type { BriefQuestion } from "./workspace-store";
 import styles from "./brief-detail.module.css";
 
 export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, onClose }: { question: BriefQuestion; answer: string; isNew: boolean; onSave: (question: BriefQuestion, answer: string) => Promise<boolean>; onRemove: () => Promise<boolean>; onClose: () => void }) {
+  const storageError = useWorkspaceUi((state) => state.error);
   const [label, setLabel] = useState(question.label);
   const [hint, setHint] = useState(question.hint);
   const [content, setContent] = useState(answer);
@@ -42,7 +44,7 @@ export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, 
     onClose();
   }
 
-  return <DashboardDialog title={isNew ? "Add detail" : "Edit detail"} onClose={close} className={`${styles.writingDialog} ${styles.editorDialog}`}>
+  return <DashboardDialog title={isNew ? "Add detail" : "Edit detail"} onClose={close} showStorageError={false} className={`${styles.writingDialog} ${styles.editorDialog}`}>
     <AsyncForm onSubmit={submit} className={styles.editorForm} onChange={() => { if (error) setError(""); }} onKeyDown={(event) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.requestSubmit(); }
     }}>
@@ -68,7 +70,7 @@ export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, 
         </div></details>
       </div>
       <footer className={styles.editorFooter}>
-        {error && <p className={styles.editorError} role="alert">{error}</p>}
+        {(storageError || error) && <p className={styles.editorError} role="alert">{storageError || error}</p>}
         {confirmation ? <div className={styles.editorConfirm} role="alert"><div><strong>{confirmation === "delete" ? "Delete this detail?" : "Discard your changes?"}</strong><p>{confirmation === "delete" ? "Its notes and attachments will also be removed." : "Your edits have not been saved."}</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setConfirmation(null)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={async () => {
           if (confirmation === "discard") { onClose(); return; }
           if (await onRemove()) onClose(); else { setConfirmation(null); setError("This detail could not be deleted. Please try again."); }
@@ -82,6 +84,7 @@ export function BriefWritingDialog({ question, answer, isNew, onSave, onRemove, 
 }
 
 export function ProjectWritingDialog({ title, request, onSave, onClose }: { title: string; request: string; onSave: (title: string, request: string) => Promise<boolean>; onClose: () => void }) {
+  const storageError = useWorkspaceUi((state) => state.error);
   const [name, setName] = useState(title);
   const [context, setContext] = useState(request);
   const [error, setError] = useState("");
@@ -90,7 +93,7 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
     if (name !== title || context !== request) setDiscarding(true);
     else onClose();
   }
-  return <DashboardDialog title="Project overview" onClose={close} className={`${styles.writingDialog} ${styles.editorDialog}`}>
+  return <DashboardDialog title="Project overview" onClose={close} showStorageError={false} className={`${styles.writingDialog} ${styles.editorDialog}`}>
     <AsyncForm className={styles.editorForm} onSubmit={async (event) => {
       event.preventDefault();
       if (discarding) return;
@@ -103,7 +106,7 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
         <div className={styles.editorField}><div className={styles.editorLabelRow}><label htmlFor="project-context">Background</label><span id="context-count">{context.length.toLocaleString()} / 10,000</span></div><textarea id="project-context" value={context} onChange={(event) => setContext(event.target.value)} placeholder="Why this project, and what should the team know?" rows={7} maxLength={10000} aria-describedby="context-count" /></div>
       </div>
       <footer className={styles.editorFooter}>
-        {error && <p className={styles.editorError} role="alert">{error}</p>}
+        {(storageError || error) && <p className={styles.editorError} role="alert">{storageError || error}</p>}
         {discarding ? <div className={styles.editorConfirm} role="alert"><div><strong>Discard your changes?</strong><p>Your edits have not been saved.</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setDiscarding(false)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={onClose}>Discard changes</button></div></div> : <div className={styles.editorActions}><div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={close}>Cancel</button><button type="submit" className={styles.primary}><Icon name="check" size={16} />Save project</button></div></div>}
       </footer>
     </AsyncForm>

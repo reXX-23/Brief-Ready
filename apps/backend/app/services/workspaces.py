@@ -35,6 +35,15 @@ class WorkspaceService:
         workspace = await self.repository.ensure_personal()
         return await self.get(UUID(workspace["id"]))
 
+    async def list_workspaces(self):
+        return await self.repository.list_workspaces()
+
+    async def create_workspace(self, name: str):
+        return await self.repository.create_workspace(name)
+
+    async def rename_workspace(self, workspace_id: UUID, name: str):
+        return await self.repository.rename_workspace(workspace_id, name)
+
     async def get(self, workspace_id: UUID):
         snapshot = await self.repository.snapshot(workspace_id)
         briefs = [await self.present(row) for row in snapshot["briefs"]]

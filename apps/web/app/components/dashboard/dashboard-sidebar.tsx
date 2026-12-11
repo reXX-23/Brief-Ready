@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
 import WorkspaceMenu from "./workspace-menu";
 import Image from "next/image";
 import Icon from "./icons";

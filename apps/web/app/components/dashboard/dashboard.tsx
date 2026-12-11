@@ -4,7 +4,8 @@ import { AsyncForm } from "../shared/async-form";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useWorkspaceRouter as useRouter } from "../../../features/workspaces/navigation";
 import DashboardSearch from "./dashboard-search";
 import DashboardSidebar from "./dashboard-sidebar";
 import Icon from "./icons";

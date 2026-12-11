@@ -49,6 +49,7 @@ export function useCloudWorkspace() {
   const mutation = useMutation({
     mutationKey: ["workspace-write", userId, id], scope: { id: `workspace:${userId}:${id}` },
     retry: false, gcTime: 0,
+    onMutate: () => { setError(""); },
     mutationFn: async (input: Write) => {
       if (!userId || client.getQueryData<{ id: string }>(authUserKey)?.id !== userId) throw new Error("Sign in to save your changes.");
       await client.cancelQueries({ queryKey: key });

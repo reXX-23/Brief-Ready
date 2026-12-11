@@ -52,13 +52,19 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
       });
     } catch { throw new AuthProxyError(503, "Unable to reach workspace storage. Please try again."); }
     if (!upstream.ok) {
+      const failure = await upstream.json().catch(() => null);
+      const storageMessages: Record<string, string> = {
+        workspace_schema_missing: "Workspace storage needs a database update. Contact your workspace administrator.",
+        workspace_file_policy_denied: "Attachments could not be uploaded because workspace storage permissions need an update. Your edits are still here; contact your workspace administrator.",
+      };
       const messages: Record<number, string> = {
         401: "Your session expired. Please sign in again.", 403: "You do not have permission to make this change.",
         404: "This workspace or brief could not be found.",
         409: "This brief changed. Reload the saved version before trying again.",
         413: "Choose fewer or smaller attachments.", 422: "Check the names, details, and attachment limits, then try again.",
       };
-      throw new AuthProxyError(upstream.status >= 500 ? 503 : upstream.status, messages[upstream.status] || "Workspace storage is unavailable. Please try again.");
+      const storageMessage = typeof failure?.detail?.code === "string" ? storageMessages[failure.detail.code] : undefined;
+      throw new AuthProxyError(upstream.status >= 500 ? 503 : upstream.status, storageMessage || messages[upstream.status] || "Workspace storage is unavailable. Please try again.");
     }
     const response = authResponse(upstream.status === 204 ? null : await upstream.json(), upstream.status);
     if (refreshed) setSession(response, refreshed);

@@ -4,7 +4,6 @@ Creates two fresh example.com test users and removes their test resources in fin
 Never runs as part of the normal offline suite.
 """
 
-import base64
 import os
 from uuid import uuid4
 
@@ -68,7 +67,10 @@ def test_live_workspace_storage_and_rls():
                 created = client.post(f"{base}/briefs", json=payload, headers=owner)
                 assert created.status_code == 201, "Brief creation failed"
                 assert created.json()["questions"] == []
-                image = base64.b64encode(bytes.fromhex("89504e470d0a1a0a")).decode()
+                image = (
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
+                    "/x8AAwMCAO+aZfoAAAAASUVORK5CYII="
+                )
                 edited = {
                     **created.json(),
                     "questions": [
@@ -95,7 +97,7 @@ def test_live_workspace_storage_and_rls():
                 updated = client.put(
                     route, json={"document": edited, "expectedVersion": 1}, headers=owner
                 )
-                assert updated.status_code == 200, "Brief update or private upload failed"
+                assert updated.status_code == 200, updated.json()
                 file = updated.json()["questions"][0]["attachments"][0]
                 paths.append(file["storagePath"])
                 assert httpx.get(file["dataUrl"], timeout=20).status_code == 200, (
@@ -142,6 +144,12 @@ def test_live_workspace_storage_and_rls():
                         "DELETE", "/storage/v1/object/workspace-files", json={"prefixes": paths}
                     ).is_success
                 for identifier in users:
+                    cleanup_ok = (
+                        admin.delete(
+                            "/rest/v1/workspaces", params={"personal_owner": f"eq.{identifier}"}
+                        ).is_success
+                        and cleanup_ok
+                    )
                     cleanup_ok = (
                         admin.delete(f"/auth/v1/admin/users/{identifier}").is_success and cleanup_ok
                     )

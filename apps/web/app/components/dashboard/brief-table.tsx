@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
 import BriefMembers from "./brief-members";
 import BriefActions from "./brief-actions";
 import type { BriefActionHandlers } from "./brief-actions";

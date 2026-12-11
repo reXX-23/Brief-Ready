@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
 import Icon from "./icons";
 import type { IconName } from "./icons";
 import { templates } from "./templates";

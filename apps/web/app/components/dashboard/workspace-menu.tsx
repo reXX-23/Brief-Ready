@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useWorkspaceRouter as useRouter } from "../../../features/workspaces/navigation";
 import { ActionDropdown } from "../shared/action-dropdown";
 import { AsyncForm } from "../shared/async-form";
 import { Button } from "../shared/button";
@@ -34,7 +34,7 @@ export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
     ]} />
     {logout.isError && <p role="alert">{logout.error.message}</p>}
     {open && <DashboardDialog title="Create workspace" onClose={() => setOpen(false)}>
-      <AsyncForm className={styles.writingForm} onSubmit={async () => {
+      <AsyncForm className={styles.dialogForm} onSubmit={async () => {
         if (!name.trim()) return;
         const id = await createWorkspace(name.trim());
         if (!id) { setError("Your workspace could not be created. Please try again."); return; }

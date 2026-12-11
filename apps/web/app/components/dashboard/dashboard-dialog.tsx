@@ -12,7 +12,7 @@ const subscribeDialog = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export default function DashboardDialog({ title, onClose, children, className }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export default function DashboardDialog({ title, onClose, children, className, showStorageError = true }: { title: string; onClose: () => void; children: ReactNode; className?: string; showStorageError?: boolean }) {
   const mounted = useSyncExternalStore(subscribeDialog, clientReady, serverReady);
   const ref = useRef<HTMLDialogElement>(null);
   const headingId = useId();
@@ -29,7 +29,7 @@ export default function DashboardDialog({ title, onClose, children, className }:
   return createPortal(
     <dialog ref={ref} inert={saving || undefined} aria-busy={saving} className={[styles.dialog, className].filter(Boolean).join(" ")} onSubmit={(event) => event.stopPropagation()} onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }} aria-labelledby={headingId}>
       <div className={styles.dialogHeading}><h2 id={headingId}>{title}</h2><button type="button" disabled={saving} className={styles.iconButton} onClick={onClose} aria-label="Close dialog"><Icon name="close" /></button></div>
-      {storageError && <p className={styles.error} role="alert">{storageError}</p>}
+      {showStorageError && storageError && <p className={styles.error} role="alert">{storageError}</p>}
       {children}
     </dialog>, document.body
   );

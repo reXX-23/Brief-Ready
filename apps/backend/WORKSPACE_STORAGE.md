@@ -13,6 +13,9 @@ Invitations, AI generation and MCP integrations are not connected.
    It expects the existing auth/profile migrations to have already been applied.
    Then run `supabase/migrations/202612110004_workspace_management.sql` once to enable
    manual workspace creation and renaming. Skip any migration already applied.
+   For existing projects, also run `supabase/migrations/202612120001_workspace_file_policies.sql`.
+   This repairs upload/delete policies that accidentally read `workspaces.name`
+   instead of the storage object's path. It preserves the private bucket and all files.
 3. In Table Editor check `workspaces`, `workspace_members`, `briefs`, `brief_versions`,
    and `workspace_sources`. Storage should contain a **private** `workspace-files` bucket.
 4. Restart the backend if needed and open <http://127.0.0.1:8000/docs> to test the routes.

@@ -47,6 +47,18 @@ class WorkspaceFiles:
         except httpx.RequestError:
             raise HTTPException(503, "Attachment storage is unavailable") from None
         if not result.is_success:
+            try:
+                error = result.json()
+            except ValueError:
+                error = {}
+            if isinstance(error, dict) and str(error.get("statusCode")) == "403":
+                raise HTTPException(
+                    503,
+                    detail={
+                        "code": "workspace_file_policy_denied",
+                        "message": "Workspace attachment access is unavailable",
+                    },
+                )
             raise HTTPException(503, "Attachment could not be uploaded")
         return path
 

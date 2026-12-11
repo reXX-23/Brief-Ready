@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { WorkspaceLink as Link } from "../workspaces/navigation";
+import { useWorkspaceRouter as useRouter } from "../workspaces/navigation";
 import BriefMembers from "../../app/components/dashboard/brief-members";
 import { templates, type Template } from "../../app/components/dashboard/templates";
 import { createPlanDraft } from "./lib/create-plan-draft";

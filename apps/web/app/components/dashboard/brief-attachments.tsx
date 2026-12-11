@@ -49,7 +49,7 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
   function commit(incoming: BriefAttachment[]) {
     const next = [...latestFiles.current, ...incoming];
     if (next.length > 4) { onError("Add up to 4 attachments to a detail."); return; }
-    if (next.reduce((sum, file) => sum + file.dataUrl.length, 0) > MAX_TOTAL) { onError("These attachments are too large together. Remove a file or use smaller images."); return; }
+    if (next.reduce((sum, file) => sum + (file.storagePath ? 0 : file.dataUrl.length), 0) > MAX_TOTAL) { onError("These attachments are too large together. Remove a file or use smaller images."); return; }
     latestFiles.current = next;
     onError(""); onChange(next);
   }
@@ -117,7 +117,7 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
     </div>
     <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden aria-label="Attach images" onChange={(event) => void upload(event, "image")} />
     <input ref={audioInput} type="file" accept="audio/webm,audio/ogg,audio/wav,audio/mpeg,audio/mp4,audio/x-wav" multiple hidden aria-label="Attach audio" onChange={(event) => void upload(event, "audio")} />
-    <p className={styles.attachmentHint}>{recording ? "Recording... Stop when you’re finished. Maximum 60 seconds." : "Up to 4 files, 1 MB each. Attachments are saved with this detail in your browser."}</p>
+    <p className={styles.attachmentHint}>{recording ? "Recording... Stop when you’re finished. Maximum 60 seconds." : "Up to 4 files, 1 MB each. Attachments upload to your private workspace when you save this detail."}</p>
     <BriefAttachmentPreview files={files} onRemove={busy ? undefined : (id) => onChange(files.filter((file) => file.id !== id))} />
   </section>;
 }

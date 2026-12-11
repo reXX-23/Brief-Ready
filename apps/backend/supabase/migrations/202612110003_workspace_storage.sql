@@ -162,11 +162,11 @@ create policy workspace_file_read on storage.objects for select to authenticated
 );
 create policy workspace_file_insert on storage.objects for insert to authenticated with check (
   bucket_id='workspace-files' and exists(select 1 from public.workspaces w
-    where w.id::text=(storage.foldername(name))[1] and public.workspace_access(w.id,true))
+    where w.id::text=(storage.foldername(storage.objects.name))[1] and public.workspace_access(w.id,true))
 );
 create policy workspace_file_delete on storage.objects for delete to authenticated using (
   bucket_id='workspace-files' and exists(select 1 from public.workspaces w
-    where w.id::text=(storage.foldername(name))[1] and public.workspace_access(w.id,true))
+    where w.id::text=(storage.foldername(storage.objects.name))[1] and public.workspace_access(w.id,true))
 );
 
 commit;
