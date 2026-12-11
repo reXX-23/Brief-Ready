@@ -1,8 +1,10 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import type { ReactNode } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView as RNKeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -32,6 +34,23 @@ export function AppKeyboardProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Dismisses the software keyboard when the user taps outside inputs without blocking child taps.
+ */
+export function DismissKeyboardView({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable onPress={Keyboard.dismiss} accessible={false} style={[styles.flex, style]}>
+      {children}
+    </Pressable>
+  );
+}
+
 type AvoidingProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -39,8 +58,7 @@ type AvoidingProps = {
 };
 
 /**
- * Custom KeyboardAvoidingView: uses react-native-keyboard-controller in dev/prod builds
- * and falls back cleanly to React Native's KeyboardAvoidingView inside Expo Go.
+ * Custom KeyboardAvoidingView tuned for iOS and Android (old & edge-to-edge) across Expo Go & Dev Builds.
  */
 export function AppKeyboardAvoidingView({ children, style, keyboardVerticalOffset = 0 }: AvoidingProps) {
   if (nativeModule?.KeyboardAvoidingView) {
@@ -58,7 +76,8 @@ export function AppKeyboardAvoidingView({ children, style, keyboardVerticalOffse
 
   return (
     <RNKeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      // Android uses softwareKeyboardLayoutMode="resize" in app.json, so only iOS needs padding avoidance
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={keyboardVerticalOffset}
       style={[styles.flex, style]}
     >
@@ -75,7 +94,7 @@ type AwareScrollProps = {
 };
 
 /**
- * ScrollView that keeps focused inputs visible above the keyboard across Expo Go & Dev Builds.
+ * ScrollView that keeps focused inputs visible above the keyboard and dismisses on drag.
  */
 export function AppKeyboardAwareScrollView({
   children,
@@ -91,6 +110,7 @@ export function AppKeyboardAwareScrollView({
       <NativeAwareScroll
         bottomOffset={bottomOffset + insets.bottom}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         style={[styles.flex, style]}
         contentContainerStyle={contentContainerStyle}
@@ -103,7 +123,7 @@ export function AppKeyboardAwareScrollView({
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       style={[styles.flex, style]}
       contentContainerStyle={contentContainerStyle}

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController";
 import { SafeScreen } from "@/components/layout/SafeScreen";
@@ -26,7 +26,11 @@ export function SetupStep({
       <AppKeyboardAvoidingView>
         <View style={styles.header}>
           <Pressable
-            onPress={() => (backHref ? router.replace(backHref as never) : router.back())}
+            onPress={() => {
+              Keyboard.dismiss();
+              if (backHref) router.replace(backHref as never);
+              else router.back();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Go back"
             hitSlop={10}
@@ -41,10 +45,17 @@ export function SetupStep({
             {step}/{totalSteps}
           </Text>
         </View>
-        <View style={styles.content}>
-          <Text style={styles.title}>{title}</Text>
-          {children}
-        </View>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <Pressable style={styles.content} onPress={Keyboard.dismiss} accessible={false}>
+            <Text style={styles.title}>{title}</Text>
+            {children}
+          </Pressable>
+        </ScrollView>
       </AppKeyboardAvoidingView>
     </SafeScreen>
   );
@@ -89,17 +100,18 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.textMuted,
   },
-  content: {
-    flex: 1,
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: "center",
+  },
+  content: {
     paddingHorizontal: 24,
-    paddingBottom: 32,
+    paddingVertical: 24,
     gap: 20,
   },
   title: {
     fontFamily: fonts.heading,
     fontSize: 28,
-    fontWeight: "600",
     color: colors.foreground,
     letterSpacing: -0.5,
   },

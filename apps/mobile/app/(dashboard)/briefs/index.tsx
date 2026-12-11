@@ -2,7 +2,8 @@ import { briefQuestions, generateId } from "@repo/core";
 import type { Brief } from "@repo/core";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BriefCard } from "@/components/dashboard/BriefCard";
 import { DashboardBottomNav, DashboardTopBar } from "@/components/dashboard/DashboardChrome";
 import { Icon } from "@/components/icons/Icon";
@@ -16,6 +17,7 @@ const CATEGORIES = ["Website", "App", "Design", "Campaign"] as const;
 
 export default function BriefsLibraryScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { workspace, save } = useWorkspace();
   const [view, setView] = useState<"grid" | "compact">("grid");
   const [query, setQuery] = useState("");
@@ -117,7 +119,8 @@ export default function BriefsLibraryScreen() {
 
       <Modal visible={newOpen} transparent animationType="slide" onRequestClose={() => setNewOpen(false)}>
         <AppKeyboardAvoidingView style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
+          <Pressable style={styles.modalDismissArea} onPress={() => Keyboard.dismiss()} accessible={false}>
+            <View style={[styles.modalSheet, { paddingBottom: Math.max(20, insets.bottom + 8) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Create manual brief</Text>
               <Pressable onPress={() => setNewOpen(false)} hitSlop={8}>
@@ -145,7 +148,8 @@ export default function BriefsLibraryScreen() {
               style={styles.multiline}
             />
             <Button label="Create brief" onPress={createBlankBrief} />
-          </View>
+            </View>
+          </Pressable>
         </AppKeyboardAvoidingView>
       </Modal>
       <DashboardBottomNav />
@@ -214,6 +218,10 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  modalDismissArea: {
+    flex: 1,
     justifyContent: "flex-end",
   },
   modalSheet: {
