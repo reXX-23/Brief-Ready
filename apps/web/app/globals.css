@@ -1,4 +1,8 @@
 :root {
+  --pill-font-size: 13px;
+  --pill-height: 30px;
+  --pill-padding-block: 6px;
+  --pill-padding-inline: 11px;
   --background: #edeef0;
   --foreground: #171717;
   color-scheme: light;
@@ -21,7 +25,9 @@ body {
 
 body {
   min-height: 100dvh;
-  font-family: var(--font-abc-diatype), Arial, sans-serif;
+  font-family: var(--font-dazzed), Arial, sans-serif;
+  font-weight: 500;
+  font-synthesis: none;
   color: var(--foreground);
   background: var(--background);
 }
@@ -56,3 +62,5 @@ a {
     display: unset;
   }
 }
+
+h1, h2, h3, h4, h5, h6, strong, b { font-weight: 600; }

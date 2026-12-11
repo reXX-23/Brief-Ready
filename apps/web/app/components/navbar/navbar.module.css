@@ -24,10 +24,10 @@
 
 .inner { display: flex; align-items: center; gap: 40px; width: min(100%, 1600px); margin: 0 auto; padding: 22px 76px 22px 20px; }
 
-.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 9px; transform: translateY(-14px); font-family: var(--font-tiktok-sans), Arial, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
-.logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 28px; height: 28px; }
-/* Crop the transparent canvas using a frame, preserving the uploaded asset. */
-.logo { position: absolute; width: 210px; height: auto; left: -3.1px; top: -3.7px; max-width: none; }
+.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; transform: translateY(-14px); font-family: var(--font-dazzed), Arial, sans-serif; font-size: 25px; font-weight: 600; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
+.logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 26px; height: 27px; }
+/* Crop only the symbol; the wordmark uses TikTok Sans Semibold. */
+.logo { position: absolute; width: 195px; height: auto; left: -2.9px; top: -3.5px; max-width: none; }
 
 .desktopNav { display: flex; align-items: center; gap: 30px; transform: translateY(-9px); }
 .header a:not(.brand) { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; }
@@ -154,6 +154,8 @@
 
 @media (max-width: 380px) {
   .inner { padding-inline: 8px 24px; }
-  .brand { font-size: 19px; gap: 6px; }
+  .brand { font-size: 19px; gap: 5px; }
   .actions { gap: 6px; }
 }
+
+
