@@ -1,0 +1,46 @@
+.dialog[open] {
+  width: min(440px, calc(100% - 32px));
+  padding: 28px;
+  border: 1px solid #eeece9;
+  border-radius: 20px;
+  background: #fff;
+  color: #25252a;
+  color-scheme: light;
+  box-shadow: 0 32px 100px #00000026;
+}
+
+.dialog::backdrop { background: #201c1847; backdrop-filter: blur(7px); }
+.dialog > div:first-child h2 { color: #25252a; font-size: 18px; letter-spacing: -.5px; }
+.dialog > div:first-child > button { color: #65636a; background: #f6f5f3; border-radius: 50%; }
+.dialog > div:first-child > button:hover { color: #25252a; background: #eeece9; }
+.dialog button:focus-visible { outline: 2px solid #c95320; outline-offset: 4px; }
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 8px;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  border: 1px solid #ffdbc3;
+  background: #fff0e8;
+  box-shadow: 0 0 32px #ff8d240d;
+  color: #c95320;
+}
+
+.ready { color: #25252a; font-size: 24px; line-height: 1.3; letter-spacing: -.8px; }
+.description { margin: 12px 0 26px; color: #737373; font-size: 14px; line-height: 1.6; }
+.start { width: 100%; background: #ff975b; border-color: #ff975b; color: #24170f; }
+.start:hover { background: #ffad7d; border-color: #ffad7d; box-shadow: 0 4px 20px #ff975b26; }
+
+@media (max-width: 480px) {
+  .dialog[open] { padding: 22px; }
+}

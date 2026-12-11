@@ -1,4 +1,4 @@
-.footer { background: #191a18; color: #fff; font-family: var(--font-abc-diatype), Arial, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; }
+.footer { background: #191a18; color: #fff; font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; }
 .inner { width: min(100%, 1360px); padding: 88px 48px 30px; margin: 0 auto; }
 .tagline { max-width: 600px; margin-bottom: 68px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: clamp(40px, 4vw, 56px); font-weight: 600; line-height: 1.12; letter-spacing: -1.8px; text-wrap: balance; }
 .columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; }

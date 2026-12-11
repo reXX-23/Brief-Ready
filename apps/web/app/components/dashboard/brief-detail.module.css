@@ -42,7 +42,7 @@
 .questionTable tbody th label { cursor: text; }
 .questionTable td:nth-child(3) { width: 50%; }
 .questionTable td:last-child { width: 110px; }
-.questionSection { display: block; margin-bottom: 5px; color: #a89887; font-size: 10px; font-weight: 400; }
+.questionSection { display: block; margin-bottom: 5px; color: #a89887; font-size: 10px; font-weight: 500; }
 .questionTable textarea { display: block; width: 100%; min-height: 80px; padding: 10px 12px; resize: vertical; border: 1px solid #e9e2da; border-radius: 8px; background: #fdfcfb; color: #332c25; font-family: inherit; font-size: 13px; line-height: 1.6; }
 .questionTable textarea::placeholder { color: #ad9f90; opacity: 1; }
 .answerStatus { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px; background: #f4eee4; color: #a08a65; font-size: 10px; white-space: nowrap; }
@@ -201,7 +201,7 @@
 .pillLivePreview { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .attachmentSection { display: grid; gap: 12px; }
 .attachmentHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #413c36; font-size: 13px; font-weight: 600; }
-.attachmentHeading small { color: #9b8e7d; font-size: 11px; font-weight: 400; }
+.attachmentHeading small { color: #9b8e7d; font-size: 11px; font-weight: 500; }
 .attachmentTools { display: flex; flex-wrap: wrap; gap: 8px; }
 .attachmentTools button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 8px 12px; border: 1px solid #ddd4c9; border-radius: 999px; background: #fff; color: #5d5144; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
 .attachmentTools button:hover { border-color: #bcad9a; background: #f6f1ea; }
@@ -215,7 +215,7 @@
 .attachmentCard figcaption > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .attachmentCard figcaption :is(a, button) { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #f7f1e9; color: #a08b72; cursor: pointer; }
 .detailCardImage { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; }
-.inlineFiles { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: #8a7a66; font-size: 10px; font-weight: 400; }
+.inlineFiles { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: #8a7a66; font-size: 10px; font-weight: 500; }
 @media (max-width: 760px) { .pillNameFields, .attachmentGrid { grid-template-columns: 1fr; } .writingActions:has(.deleteDetail) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .writingActions .deleteDetail { grid-column: 1 / -1; justify-self: start; margin-right: 0; } .pillNameFields input { font-size: 16px; } }
 
 .tableViewLabel { min-height: 30px; padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 500; }
@@ -255,7 +255,7 @@
 .editorIntro { color: #737373; font-size: 13px; line-height: 1.6; }
 .editorField { display: grid; align-content: start; gap: 8px; min-width: 0; }
 .editorField label, .editorColors legend { color: #262626; font-size: 13px; font-weight: 500; }
-.editorField label > span { margin-left: 6px; color: #8a8a8a; font-size: 11px; font-weight: 400; }
+.editorField label > span { margin-left: 6px; color: #8a8a8a; font-size: 11px; font-weight: 500; }
 .editorField :is(input, textarea, select) { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #dedede; border-radius: 5px; background: #fff; color: #171717; font: inherit; font-size: 14px; line-height: 1.6; transition: border-color .15s; }
 .editorField input, .editorField select { min-height: 44px; }
 .editorField textarea { min-height: 180px; max-height: 38dvh; resize: vertical; }
@@ -355,3 +355,22 @@
 .topBar > button { margin-left: auto; }
 
 .page :is(.scopeCard, .detailCard, .overviewCard):focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }
+
+/* The conversation workspace uses the same document editor in a narrower pane. */
+.embedded { width: 100%; padding: 8px 0 40px; color: #000; }
+.embedded .header { flex-wrap: wrap; gap: 16px; }
+.embedded .header .headerTitle h1 { font-size: clamp(28px, 2.5vw, 40px); }
+.embedded .header p { color: #000; }
+.embedded .scopeExplanation { color: #000; }
+.embedded .scopeCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.embedded .scopeCard { min-width: 0; }
+.embedded .preview { padding: 24px; }
+@media (max-width: 600px) { .embedded .scopeCards { grid-template-columns: 1fr; } }
+
+.embedded { container-type: inline-size; }
+@container (max-width: 520px) {
+  .embedded .scopeCards { grid-template-columns: 1fr; }
+  .embedded .detailToolbarActions { width: 100%; }
+  .embedded .headerTitle { gap: 10px; }
+  .embedded .header .headerTitle h1 { font-size: 28px; }
+}

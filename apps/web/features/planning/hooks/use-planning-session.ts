@@ -43,7 +43,7 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     if (attempt === 0 && (initialSession.current?.plan || initialSession.current?.status === "error")) return;
     const controller = new AbortController(); generation.current = controller;
     void provider.generate({ prompt: request, category }, controller.signal).then((plan) => {
-      if (!controller.signal.aborted) push({ type: "ready", plan, message: message("assistant", "Your demo application plan is ready. Review the selected pages and features on the left, then use this chat for focused changes. The questions below help clarify what belongs in your first release.") }, true);
+      if (!controller.signal.aborted) push({ type: "ready", plan, message: message("assistant", "Your demo application plan is ready. Review the selected pages and features on the right, then use this chat for focused changes. The questions below help clarify what belongs in your first release.") }, true);
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) push({ type: "failed", error: error instanceof Error ? error.message : "Your plan could not be prepared. Your original request is preserved." }, true);
     });

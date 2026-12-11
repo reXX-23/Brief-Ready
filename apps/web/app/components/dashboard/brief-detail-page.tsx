@@ -27,7 +27,7 @@ export default function BriefDetailPage({ briefId, mode }: { briefId: string; mo
   return <BriefDocument key={`${brief.id}-${mode}`} brief={brief} mode={mode} onSave={(updated) => save({ briefs: workspace.briefs.map((item) => item.id === brief.id ? updated : item) })} />;
 }
 
-function BriefDocument({ brief, mode, onSave }: { brief: Brief; mode: Mode; onSave: (brief: Brief) => boolean }) {
+export function BriefDocument({ brief, mode, onSave, embedded = false }: { brief: Brief; mode: Mode; onSave: (brief: Brief) => boolean; embedded?: boolean }) {
   const router = useRouter();
   const [title, setTitle] = useState(brief.title);
   const [request, setRequest] = useState(brief.request);
@@ -37,7 +37,8 @@ function BriefDocument({ brief, mode, onSave }: { brief: Brief; mode: Mode; onSa
   const [openDetail, setOpenDetail] = useState<{ question: BriefQuestion; isNew: boolean } | null>(null);
   const [projectOpen, setProjectOpen] = useState(false);
   const [error, setError] = useState("");
-  const editing = mode === "edit";
+  const [embeddedPreview, setEmbeddedPreview] = useState(false);
+  const editing = embedded ? !embeddedPreview : mode === "edit";
   const draft = { ...brief, title: title.trim(), request: request.trim(), answers, questions };
   const completed = answeredCount(draft);
   const detailHref = `/dashboard/briefs/${encodeURIComponent(brief.id)}`;
@@ -46,12 +47,12 @@ function BriefDocument({ brief, mode, onSave }: { brief: Brief; mode: Mode; onSa
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    if (!modified && submitter instanceof HTMLButtonElement && submitter.value === "preview") { router.push(`${detailHref}/preview`); return; }
+    if (!modified && submitter instanceof HTMLButtonElement && submitter.value === "preview") { if (embedded) setEmbeddedPreview(true); else router.push(`${detailHref}/preview`); return; }
     if (!draft.title) { setError("Give your brief a title before saving."); return; }
     if (!onSave({ ...draft, questions: questions.filter((question) => question.label.trim()), updatedAt: new Date().toISOString() })) { setError("Your changes could not be saved. Free up browser storage and try again."); return; }
     setTitle(draft.title); setRequest(draft.request);
     setError(""); setMessage("All changes saved.");
-    if (submitter instanceof HTMLButtonElement && submitter.value === "preview") router.push(`${detailHref}/preview`);
+    if (submitter instanceof HTMLButtonElement && submitter.value === "preview") { if (embedded) setEmbeddedPreview(true); else router.push(`${detailHref}/preview`); }
   }
 
   function persist(next: Brief) {
@@ -76,13 +77,13 @@ function BriefDocument({ brief, mode, onSave }: { brief: Brief; mode: Mode; onSa
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <div className={styles.page}>
-    <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link>{editing && <BriefMembers brief={draft} label="Members" onSave={(members) => persist({ ...draft, members })} />}</div>
+  return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}>
+    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link>{editing && <BriefMembers brief={draft} label="Members" onSave={(members) => persist({ ...draft, members })} />}</div>}
     <header className={styles.header}>
       <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1><Pill tone="green" dot>Editable brief</Pill></div><p>{editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
-      <div className={styles.actions}>{!editing && <><Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link><button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
+      <div className={styles.actions}>{!editing && <>{embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
     </header>
-    <SegmentedControl label="Brief view" className={styles.tabs}><SegmentedControlItem href={detailHref} active={editing} label="Details" icon="table" />{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : <SegmentedControlItem href={`${detailHref}/preview`} active label="Preview" icon="brief" />}</SegmentedControl>
+    <SegmentedControl label="Brief view" className={styles.tabs}>{embedded ? <SegmentedControlItem active={editing} label="Details" icon="table" onClick={() => setEmbeddedPreview(false)} /> : <SegmentedControlItem href={detailHref} active={editing} label="Details" icon="table" />}{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : embedded ? <SegmentedControlItem active label="Preview" icon="brief" onClick={() => setEmbeddedPreview(true)} /> : <SegmentedControlItem href={`${detailHref}/preview`} active label="Preview" icon="brief" />}</SegmentedControl>
     <div className={styles.documentMeta}><Pill tone="blue">{brief.category}</Pill>{brief.templateName && <Pill tone="purple">Built-in template</Pill>}<Pill tone={editing && modified ? "amber" : "neutral"}>{editing && modified ? "Unsaved changes" : "Saved"}</Pill><span>{completed} details added</span></div>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <p className={styles.saveMessage} role="status">{!modified && message}</p>

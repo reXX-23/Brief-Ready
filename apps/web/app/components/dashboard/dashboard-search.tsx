@@ -15,7 +15,6 @@ type SearchProps = {
   onSelectBrief: (brief: Brief) => void;
   onSelectSource: (source: Source) => void;
   onTemplate: (template: Template) => void;
-  onSettings: () => void;
 };
 
 const pages: { label: string; href: string; icon: IconName }[] = [
@@ -26,7 +25,7 @@ const pages: { label: string; href: string; icon: IconName }[] = [
   { label: "Workflows", href: "/dashboard/workflows", icon: "lock" },
 ];
 
-export default function DashboardSearch({ workspace, onClose, onSelectBrief, onSelectSource, onTemplate, onSettings }: SearchProps) {
+export default function DashboardSearch({ workspace, onClose, onSelectBrief, onSelectSource, onTemplate }: SearchProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -36,8 +35,7 @@ export default function DashboardSearch({ workspace, onClose, onSelectBrief, onS
   const briefs = term ? workspace.briefs.filter((brief) => `${brief.title} ${brief.request} ${brief.category}`.toLowerCase().includes(term)).slice(0, 8) : [];
   const sources = term ? workspace.sources.filter((source) => `${source.name} ${source.text}`.toLowerCase().includes(term)).slice(0, 8) : [];
   const matchingTemplates = term ? templates.filter((template) => `${template.name} ${template.category}`.toLowerCase().includes(term)) : [];
-  const showSettings = "workspace settings".includes(term);
-  const resultCount = matchingPages.length + briefs.length + sources.length + matchingTemplates.length + Number(showSettings);
+  const resultCount = matchingPages.length + briefs.length + sources.length + matchingTemplates.length;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -65,7 +63,7 @@ export default function DashboardSearch({ workspace, onClose, onSelectBrief, onS
       <div className={styles.globalSearchField}>
         <Icon name="search" size={21} />
         <label htmlFor="workspace-search" className={styles.srOnly}>Search your workspace</label>
-        <input ref={inputRef} id="workspace-search" type="search" placeholder="Search briefs, sources, templates, settings..." value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+        <input ref={inputRef} id="workspace-search" type="search" placeholder="Search briefs, sources, templates..." value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
         {query && <button type="button" className={styles.searchClear} onClick={() => { setQuery(""); inputRef.current?.focus(); }} aria-label="Clear search">Clear</button>}
         <button type="button" className={styles.iconButton} aria-label="Close search" onClick={onClose}><Icon name="close" size={19} /></button>
       </div>
@@ -75,7 +73,6 @@ export default function DashboardSearch({ workspace, onClose, onSelectBrief, onS
         {briefs.length > 0 && <section aria-label="Briefs"><h2>Briefs</h2>{briefs.map((brief) => <button type="button" key={brief.id} className={styles.searchResult} onClick={() => onSelectBrief(brief)}><Icon name="brief" size={20} /><span><strong>{brief.title}</strong><small>{brief.category} brief</small></span><Icon name="arrow" size={16} /></button>)}</section>}
         {sources.length > 0 && <section aria-label="Sources"><h2>Sources</h2>{sources.map((source) => <button type="button" key={source.id} className={styles.searchResult} onClick={() => onSelectSource(source)}><Icon name="attachment" size={20} /><span><strong>{source.name}</strong><small>Use in a brief</small></span><Icon name="arrow" size={16} /></button>)}</section>}
         {matchingTemplates.length > 0 && <section aria-label="Templates"><h2>Templates</h2>{matchingTemplates.map((template) => <button type="button" key={template.name} className={styles.searchResult} onClick={() => onTemplate(template)}><Icon name="templates" size={20} /><span><strong>{template.name}</strong><small>{template.category} template</small></span><Icon name="arrow" size={16} /></button>)}</section>}
-        {showSettings && <section aria-label="Workspace"><h2>Workspace</h2><button type="button" className={styles.searchResult} onClick={onSettings}><Icon name="settings" size={20} /><span><strong>Workspace settings</strong><small>Name and preferences</small></span><Icon name="arrow" size={16} /></button></section>}
         {resultCount === 0 && <div className={styles.noSearchResults}><Icon name="search" size={28} /><h2>No results found</h2><p>Try a different project name or search for a page.</p></div>}
       </div>
       <div className={styles.searchHint}><span>Search across your workspace</span><span><kbd>Esc</kbd> to close</span></div>
