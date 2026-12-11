@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     debug: bool = False
     app_url: HttpUrl = HttpUrl("http://localhost:3000")
     auth_test_mode: bool = False
+    groq_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY", "BRIEFREADY_GROQ_API_KEY")
+    )
+    groq_model: str = "openai/gpt-oss-120b"
+    planning_database: str = str(BACKEND_ROOT / "data" / "planning.sqlite3")
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     supabase_url: HttpUrl | None = Field(
         default=None,

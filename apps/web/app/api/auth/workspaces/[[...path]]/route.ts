@@ -3,11 +3,11 @@ import { AuthProxyError, authError, authResponse, backendApiUrl, clearSession, h
 
 const uuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 const allowed: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:${uuid})?$`),
-  POST: new RegExp(`^(?:current|${uuid}/(?:briefs|sources))?$`),
+  GET: new RegExp(`^(?:${uuid}(?:/briefs/${uuid}/planning/jobs(?:/${uuid})?)?)?$`),
+  POST: new RegExp(`^(?:current|${uuid}/(?:briefs|sources)|${uuid}/briefs/${uuid}/planning/jobs)?$`),
   PATCH: new RegExp(`^${uuid}$`),
   PUT: new RegExp(`^${uuid}/briefs/${uuid}$`),
-  DELETE: new RegExp(`^${uuid}/briefs/${uuid}$`),
+  DELETE: new RegExp(`^${uuid}/briefs/${uuid}(?:/planning/jobs/${uuid})?$`),
 };
 
 async function readBody(request: NextRequest) {
@@ -39,7 +39,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
     refreshed = auth.session;
     const body = ["PUT", "PATCH"].includes(request.method) || (request.method === "POST" && path !== "current") ? await readBody(request) : undefined;
     let query = "";
-    if (request.method === "DELETE") {
+    if (request.method === "DELETE" && !path.includes("/planning/")) {
       const version = request.nextUrl.searchParams.get("version");
       if (!version || !/^[1-9]\d{0,9}$/.test(version)) throw new AuthProxyError(422, "Reload the saved brief before deleting it.");
       query = `?version=${version}`;
@@ -64,7 +64,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
         413: "Choose fewer or smaller attachments.", 422: "Check the names, details, and attachment limits, then try again.",
       };
       const storageMessage = typeof failure?.detail?.code === "string" ? storageMessages[failure.detail.code] : undefined;
-      throw new AuthProxyError(upstream.status >= 500 ? 503 : upstream.status, storageMessage || messages[upstream.status] || "Workspace storage is unavailable. Please try again.");
+      const aiMessage = path.includes("/planning/") && typeof failure?.detail === "string" ? failure.detail : undefined;
+      throw new AuthProxyError(upstream.status >= 500 ? 503 : upstream.status, aiMessage || storageMessage || messages[upstream.status] || "Workspace storage is unavailable. Please try again.");
     }
     const response = authResponse(upstream.status === 204 ? null : await upstream.json(), upstream.status);
     if (refreshed) setSession(response, refreshed);

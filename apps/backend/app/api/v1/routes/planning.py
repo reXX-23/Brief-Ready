@@ -1,0 +1,129 @@
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request
+
+from app.api.dependencies import AccessToken, CurrentUser, WorkspaceServiceDependency
+from app.schemas.planning import PlanningRequest
+from app.services.planning_jobs import PlanningJobs
+
+router = APIRouter(
+    prefix="/workspaces/{workspace_id}/briefs/{brief_id}/planning", tags=["planning"]
+)
+
+
+def jobs(request: Request) -> PlanningJobs:
+    if not hasattr(request.app.state, "planning_jobs"):
+        request.app.state.planning_jobs = PlanningJobs(request.app.state.settings)
+    return request.app.state.planning_jobs
+
+
+async def authorized_brief(service, workspace_id, brief_id):
+    await service.repository.require_write_access(workspace_id, brief_id)
+    rows = await service.repository.request(
+        "GET",
+        "briefs",
+        params={
+            "id": f"eq.{brief_id}",
+            "workspace_id": f"eq.{workspace_id}",
+        },
+    )
+    if not rows:
+        raise HTTPException(404, "Brief not found")
+    return rows[0]
+
+
+@router.post("/jobs", status_code=202)
+async def start_job(
+    workspace_id: UUID,
+    brief_id: UUID,
+    payload: PlanningRequest,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+    service: WorkspaceServiceDependency,
+):
+    row = await authorized_brief(service, workspace_id, brief_id)
+    if not request.app.state.settings.groq_api_key:
+        raise HTTPException(503, "Add GROQ_API_KEY to the Python backend .env and restart it.")
+    if row["version"] != payload.expectedVersion:
+        raise HTTPException(409, "This brief changed. Reload before generating a new plan.")
+    document = row["document"]
+    # Only text the user has saved in this brief is sent; signed URLs and inline media are excluded.
+    context = {
+        "title": document.get("title", ""),
+        "request": document.get("request", ""),
+        "category": document.get("category", ""),
+        "answers": {
+            key: value[:4000] for key, value in list(document.get("answers", {}).items())[:20]
+        },
+        "questions": [
+            {
+                **{key: value for key, value in q.items() if key != "attachments"},
+                "attachments": [
+                    {"id": file["id"], "name": file["name"]} for file in q.get("attachments", [])
+                ],
+            }
+            for q in document.get("questions") or []
+        ],
+    }
+    data = {
+        **payload.model_dump(mode="json"),
+        "context": context,
+        "history": (document.get("planning") or {}).get("messages", [])[-12:],
+        "manualEdits": (document.get("planning") or {}).get("manualEdits", []),
+    }
+    queue = jobs(request)
+    job = queue.enqueue(str(user.id), str(workspace_id), str(brief_id), data)
+    queue.resume(job, token)
+    return queue.present(job)
+
+
+@router.get("/jobs")
+async def current_job(
+    workspace_id: UUID,
+    brief_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+    service: WorkspaceServiceDependency,
+):
+    brief = await authorized_brief(service, workspace_id, brief_id)
+    queue = jobs(request)
+    row = queue.current(str(user.id), str(workspace_id), str(brief_id), brief["version"])
+    if row is None:
+        return None
+    queue.resume(row, token)
+    return queue.present(row)
+
+
+@router.get("/jobs/{job_id}")
+async def get_job(
+    workspace_id: UUID,
+    brief_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+    service: WorkspaceServiceDependency,
+):
+    await authorized_brief(service, workspace_id, brief_id)
+    queue = jobs(request)
+    row = queue.get(str(job_id), str(user.id), str(workspace_id), str(brief_id))
+    queue.resume(row, token)
+    return queue.present(row)
+
+
+@router.delete("/jobs/{job_id}")
+async def cancel_job(
+    workspace_id: UUID,
+    brief_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    service: WorkspaceServiceDependency,
+):
+    await authorized_brief(service, workspace_id, brief_id)
+    queue = jobs(request)
+    row = queue.get(str(job_id), str(user.id), str(workspace_id), str(brief_id))
+    queue.cancel(row["id"])
+    return {"status": "cancelled"}

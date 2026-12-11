@@ -11,6 +11,7 @@ import DashboardSidebar from "./dashboard-sidebar";
 import Icon from "./icons";
 import NewBriefButton from "./new-brief-button";
 import { JoinInvitationButton } from "../../../features/invitations/join-page";
+import { createPlanDraft } from "../../../features/planning/lib/create-plan-draft";
 import { Button } from "../shared/button";
 import { Pill } from "../shared/pill";
 import { useAutoResizeTextarea } from "../shared/use-auto-resize-textarea";
@@ -101,7 +102,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
     event.preventDefault();
     const text = request.trim();
     if (!text) return;
-    const brief: Brief = { id: crypto.randomUUID(), title: text.split("\n")[0]!.slice(0, 80), request: text, category, createdAt: new Date().toISOString() };
+    const brief = createPlanDraft(text, category);
     if (!await createBrief(brief)) { setError("Your brief could not be saved. Please try again."); return; }
     setRequest(""); setError(""); setSearch(""); router.push(briefHref(brief));
   }

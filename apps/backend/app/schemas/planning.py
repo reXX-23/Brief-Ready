@@ -1,0 +1,118 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class PlanItem(StrictModel):
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
+    name: str = Field(min_length=1, max_length=120)
+    purpose: str = Field(max_length=2000)
+    selected: bool
+
+
+class Clarification(StrictModel):
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
+    question: str = Field(min_length=1, max_length=400)
+    answer: str = Field(max_length=4000)
+
+
+class ApplicationPlan(StrictModel):
+    name: str = Field(min_length=1, max_length=120)
+    summary: str = Field(max_length=4000)
+    pages: list[PlanItem] = Field(max_length=30)
+    features: list[PlanItem] = Field(max_length=30)
+    questions: list[Clarification] = Field(max_length=10)
+    assumptions: list[str] = Field(max_length=15)
+    stage: Literal["clarifying", "draft"]
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        for items in (self.pages, self.features, self.questions):
+            if len({item.id for item in items}) != len(items):
+                raise ValueError("Plan item IDs must be unique")
+        if any(len(item) > 1000 for item in self.assumptions):
+            raise ValueError("Assumptions are too long")
+        return self
+
+
+class BriefEdit(StrictModel):
+    action: Literal[
+        "set_brief_title",
+        "set_brief_request",
+        "set_brief_category",
+        "add_detail",
+        "set_detail_name",
+        "set_detail_notes",
+        "set_detail_section",
+        "set_category_label",
+        "set_status_label",
+        "set_detail_tone",
+        "set_detail_status",
+        "remove_detail",
+        "remove_all_pages",
+        "rename_section",
+        "rename_file",
+    ]
+    targetId: str | None = Field(max_length=160)
+    value: str = Field(max_length=20_000)
+
+    @model_validator(mode="after")
+    def valid_value(self):
+        limits = {
+            "set_brief_title": 160,
+            "set_brief_category": 80,
+            "add_detail": 300,
+            "set_detail_name": 300,
+            "set_detail_section": 80,
+            "set_category_label": 40,
+            "set_status_label": 40,
+            "rename_section": 80,
+            "rename_file": 255,
+        }
+        if self.action in limits and (
+            not self.value.strip() or len(self.value) > limits[self.action]
+        ):
+            raise ValueError("The edited name is empty or too long")
+        if not self.action.startswith("set_brief_") and not self.targetId:
+            raise ValueError("An exact detail, section or file ID is required")
+        if self.action == "set_detail_tone" and self.value not in {
+            "neutral",
+            "green",
+            "blue",
+            "amber",
+            "purple",
+        }:
+            raise ValueError("Unsupported pill color")
+        if self.action == "set_detail_status" and self.value not in {
+            "draft",
+            "in-progress",
+            "ready",
+        }:
+            raise ValueError("Unsupported status")
+        if self.action == "rename_file" and any(char in self.value for char in "/\\\r\n"):
+            raise ValueError("Use a file name without a path")
+        return self
+
+
+class PlanResult(StrictModel):
+    plan: ApplicationPlan
+    reply: str = Field(min_length=1, max_length=10000)
+    changed: bool
+    edits: list[BriefEdit] = Field(default_factory=list, max_length=40)
+
+
+class PlanningRequest(StrictModel):
+    operation: Literal["analyze", "revise"]
+    expectedVersion: int = Field(ge=1)
+    instruction: str = Field(default="", max_length=4000)
+    plan: ApplicationPlan | None = None
+
+    @model_validator(mode="after")
+    def revision_needs_plan(self):
+        if self.operation == "revise" and (not self.plan or not self.instruction.strip()):
+            raise ValueError("A current plan and instruction are required")
+        return self

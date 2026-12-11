@@ -1,0 +1,108 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test("dashboard request opens clarification chat, generates a plan, and saves approval", async ({ page }) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `planning-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const id = randomUUID();
+  let revisions = 0;
+  let draftId = "";
+  const plan = { name: "Clothing store", summary: "Sell clothing online with card payments and local delivery.", pages: [] as { id: string; name: string; purpose: string; selected: boolean }[], features: [] as { id: string; name: string; purpose: string; selected: boolean }[], questions: [{ id: "payments", question: "Which payment methods do you need?", answer: "" }], assumptions: ["Launch in one country."], stage: "clarifying" };
+  await page.route(/\/api\/auth\/workspaces\/[^/]+\/briefs\/[^/]+\/planning\/jobs(?:\/[^/]+)?$/, async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: null });
+    const payload = route.request().postDataJSON();
+    draftId = new URL(route.request().url()).pathname.split("/")[6]!;
+    if (payload.operation === "revise") {
+      revisions++;
+      if (payload.instruction === "Remove all pages") {
+        return route.fulfill({ status: 202, json: { id: randomUUID(), status: "ready", error: null, result: { plan: { ...payload.plan, pages: [] }, reply: "Removed all pages. Features and project details are preserved.", changed: true, edits: [{ action: "remove_all_pages", targetId: "pages", value: "" }], model: "test-model" } } });
+      }
+      if (payload.instruction.startsWith("Rename")) {
+        return route.fulfill({ status: 202, json: { id: randomUUID(), status: "ready", error: null, result: { plan: { ...payload.plan, name: "North Store", pages: payload.plan.pages.map((item: { id: string }) => item.id === "catalog" ? { ...item, name: "Shop" } : item) }, reply: "Renamed the brief, section and detail, and added your custom pills and delivery detail.", changed: true, edits: [
+          { action: "set_brief_title", targetId: null, value: "North Store" },
+          { action: "set_detail_name", targetId: "plan-page-catalog", value: "Shop" },
+          { action: "rename_section", targetId: "Pages", value: "Store pages" },
+          { action: "set_category_label", targetId: "plan-page-catalog", value: "Storefront" },
+          { action: "set_status_label", targetId: "plan-page-catalog", value: "Client approved" },
+          { action: "set_detail_tone", targetId: "plan-page-catalog", value: "purple" },
+          { action: "add_detail", targetId: "chat-delivery", value: "Delivery policy" },
+          { action: "set_detail_section", targetId: "chat-delivery", value: "Requirements" },
+          { action: "set_detail_notes", targetId: "chat-delivery", value: "Deliver within three working days." },
+          { action: "set_status_label", targetId: "chat-delivery", value: "Needs review" },
+        ], model: "test-model" } } });
+      }
+      expect(payload.instruction).toContain("card payments");
+      return route.fulfill({ status: 202, json: { id, status: "ready", error: null, result: { plan: { ...plan, stage: "draft", questions: [{ ...plan.questions[0], answer: "Card payments and local delivery" }], pages: [{ id: "catalog", name: "Product catalog", purpose: "Browse clothing by category and size.", selected: true }], features: [{ id: "checkout", name: "Secure checkout", purpose: "Accept card payments and collect delivery details.", selected: true }] }, reply: "Your clothing store plan is ready for review.", changed: true, model: "test-model" } } });
+    }
+    expect(payload.operation).toBe("analyze");
+    expect(payload.expectedVersion).toBeGreaterThan(0);
+    return route.fulfill({ status: 202, json: { id, status: "ready", error: null, result: { plan, reply: "Which payment methods do you need? Where will you deliver?", changed: true, model: "test-model" } } });
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Recent briefs" })).toBeVisible({ timeout: 60_000 });
+  await page.locator("#dashboard-request").fill("Build an online clothing store");
+  await page.locator("form").filter({ has: page.locator("#dashboard-request") }).getByRole("button", { name: "Create brief", exact: true }).click();
+  await expect(page).toHaveURL(/\/briefs\/[^/]+\/plan/);
+  const conversation = page.getByRole("log", { name: "Plan conversation" });
+  await expect(conversation).toContainText("Which payment methods do you need?");
+  await expect(page.getByText("AI planning is not connected yet.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Generate plan", exact: true })).toBeEnabled();
+  await expect(page.getByText("Saving…", { exact: true })).toHaveCount(0);
+  await page.getByLabel("Customize your plan").fill("Use card payments and local delivery. Generate the plan.");
+  await page.getByRole("button", { name: "Send plan change", exact: true }).click();
+  await expect(conversation).toContainText("Your clothing store plan is ready for review.");
+  await expect(page.getByRole("button", { name: "Approve brief", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Approve brief", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
+  expect(revisions).toBe(1);
+  expect(draftId).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
+  await expect(conversation).toContainText("Use card payments and local delivery.");
+  await page.getByLabel("Customize your plan").fill("Rename the brief North Store and catalog Shop, rename Pages to Store pages, add Storefront and Client approved pills, and a Delivery policy detail in Requirements.");
+  await page.getByRole("button", { name: "Send plan change", exact: true }).click();
+  await expect(conversation).toContainText("Renamed the brief, section and detail");
+  await expect(page.getByRole("heading", { name: "North Store", exact: true })).toBeVisible();
+  const shop = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit Shop", exact: true }) });
+  await expect(shop).toContainText("Storefront");
+  await expect(shop).toContainText("Client approved");
+  await expect(page.getByRole("heading", { name: "Store pages", exact: true })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Delivery policy" })).toContainText("Needs review");
+  await expect(page.getByRole("button", { name: "Approve brief", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Approve brief", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(shop).toContainText("Storefront");
+  await expect(page.getByRole("button", { name: "Edit Delivery policy", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Store pages", exact: true })).toBeVisible();
+  await page.getByLabel("Customize your plan").fill("Remove all pages");
+  await page.getByRole("button", { name: "Send plan change", exact: true }).click();
+  await expect(conversation).toContainText("Removed all pages.");
+  await expect(page.getByRole("heading", { name: "Store pages", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit Shop", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit Secure checkout", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve brief", exact: true })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Edit Secure checkout", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Shop", exact: true })).toHaveCount(0);
+});
+
+test("queued generation survives reload without another draft", async ({ page }) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `queued-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const jobId = randomUUID();
+  let complete = false;
+  const result = { plan: { name: "A clothing shop", summary: "Sell clothing online", pages: [], features: [], questions: [{ id: "delivery", question: "Where will you deliver?", answer: "" }], assumptions: [], stage: "clarifying" }, reply: "Where will you deliver?", changed: true, model: "test-model" };
+  await page.route(/\/api\/auth\/workspaces\/[^/]+\/briefs\/[^/]+\/planning\/jobs(?:\/[^/]+)?$/, (route) => route.fulfill({ status: route.request().method() === "POST" ? 202 : 200, json: { id: jobId, status: complete ? "ready" : "running", result: complete ? result : null, error: null } }));
+  await page.goto("/dashboard");
+  await expect(page.locator("#dashboard-request")).toBeVisible({ timeout: 60_000 });
+  await page.locator("#dashboard-request").fill("I want to sell clothes online");
+  await page.locator("form").filter({ has: page.locator("#dashboard-request") }).getByRole("button", { name: "Create brief", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cancel generation", exact: true })).toBeVisible();
+  const url = page.url();
+  complete = true;
+  await page.reload();
+  await expect(page.getByRole("log", { name: "Plan conversation" })).toContainText("Where will you deliver?");
+  expect(page.url()).toBe(url);
+  const response = await page.request.post("/api/auth/workspaces/current");
+  const workspace = await response.json();
+  expect(workspace.briefs.filter((brief: { request: string }) => brief.request === "I want to sell clothes online")).toHaveLength(1);
+});

@@ -5,7 +5,9 @@ import { useWorkspaceRouter as useRouter } from "../workspaces/navigation";
 import BriefMembers from "../../app/components/dashboard/brief-members";
 import { templates, type Template } from "../../app/components/dashboard/templates";
 import { createPlanDraft } from "./lib/create-plan-draft";
-import { useState, type CSSProperties, type PointerEvent } from "react";
+import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
+import { backendPlanProvider } from "./api";
+import { Button } from "../../app/components/shared/button";
 import Icon from "../../app/components/shared/icons";
 import { useWorkspace } from "../../app/components/dashboard/workspace-store";
 import type { Brief } from "../../app/components/dashboard/workspace-types";
@@ -28,9 +30,10 @@ export default function PlanningPage({ briefId }: { briefId: string }) {
   return <PlanningWorkspace key={brief.id} brief={brief} onPersist={(session) => updateBrief(brief.id, (current) => applyPlanningSession(current, session))} />;
 }
 function PlanningWorkspace({ brief, onPersist }: { brief: Brief; onPersist: (session: PlanningSession) => Promise<boolean> }) {
-  const planner = usePlanningSession(brief, onPersist);
   const router = useRouter();
-  const { createBrief, saveBrief, updateBrief, isSaving } = useWorkspace();
+  const { workspace, createBrief, saveBrief, updateBrief, isSaving } = useWorkspace();
+  const provider = useMemo(() => backendPlanProvider(workspace.id, brief.id), [workspace.id, brief.id]);
+  const planner = usePlanningSession(brief, onPersist, provider);
   const [rightPane, setRightPane] = useState<"plan" | "templates">("plan");
   const [templateError, setTemplateError] = useState("");
   const [chatWidth, setChatWidth] = useState(43);
@@ -52,11 +55,12 @@ function PlanningWorkspace({ brief, onPersist }: { brief: Brief; onPersist: (ses
   const [mobilePane, setMobilePane] = useState<"details" | "chat">("chat");
   const { session } = planner;
   const ready = session.status === "ready" && !!session.plan;
-  const editorBrief = { ...brief, questions: [...(brief.questions ?? []), ...briefQuestions.filter((question) => !(brief.questions ?? []).some((current) => current.id === question.id))] };
+  const editorBrief = { ...brief, questions: brief.questions ?? [...briefQuestions] };
   async function saveDocument(next: Brief) {
     if (planner.chatPending) return null;
     let document = next;
     let plan = session.plan;
+    const manualEdits = new Set(session.manualEdits ?? []);
     if (session.plan) {
       const currentPlan = session.plan;
       const updateItems = (kind: "page" | "feature", items: typeof currentPlan.pages) => items.flatMap((item) => {
@@ -67,10 +71,16 @@ function PlanningWorkspace({ brief, onPersist }: { brief: Brief; onPersist: (ses
         const question = next.questions?.find((entry) => entry.id === `plan-question-${item.id}`);
         return question ? [{ ...item, question: question.label, answer: next.answers?.[question.id] ?? "" }] : [];
       }) };
-      document = { ...next, planning: { ...session, plan } };
+      for (const field of ["name", "summary"] as const) if (plan[field] !== currentPlan[field]) manualEdits.add(field);
+      for (const kind of ["pages", "features", "questions"] as const) {
+        for (const item of currentPlan[kind]) {
+          if (JSON.stringify(item) !== JSON.stringify(plan[kind].find((entry) => entry.id === item.id))) manualEdits.add(`${kind}:${item.id}`);
+        }
+      }
+      document = { ...next, planning: { ...session, approvedAt: undefined, manualEdits: [...manualEdits], plan } };
     }
     const saved = await saveBrief(document);
-    if (saved && plan) planner.edit(plan, false);
+    if (saved && plan) planner.edit(plan, false, [...manualEdits]);
     return saved;
   }
   return <div className={styles.workspace}>
@@ -101,7 +111,7 @@ function PlanningWorkspace({ brief, onPersist }: { brief: Brief; onPersist: (ses
         const maximum = Math.min(65, (bounds.width - 330) / bounds.width * 100);
         setChatWidth((current) => Math.max(minimum, Math.min(maximum, event.key === "Home" ? minimum : event.key === "End" ? maximum : current + (event.key === "ArrowRight" ? 2 : -2))));
       }}
-    ><span /></div><section className={styles.detailsPane} data-active={mobilePane === "details"} aria-label="Plan and templates"><div className={styles.previewToolbar}><SegmentedControl label="Workspace view"><SegmentedControlItem active={rightPane === "plan"} onClick={() => setRightPane("plan")} label="Plan" icon="brief" /><SegmentedControlItem active={rightPane === "templates"} onClick={() => setRightPane("templates")} label="Templates" icon="templates" /></SegmentedControl><Link href={`/dashboard/briefs/${encodeURIComponent(brief.id)}/preview`}><Icon name="globe" size={14} />Preview brief</Link></div>{rightPane === "templates" ? <div className={styles.templateLibrary}><span className={styles.documentKicker}>A LITTLE DIRECTION TO GET STARTED</span><h1>Make your next idea happen.</h1><p>Choose a template to start a new conversation.</p>{templateError && <p role="alert">{templateError}</p>}<TemplateLibrary templates={templates} onSelect={startTemplate} /></div> : <>{session.status === "generating" ? <PlanLoading /> : session.status === "error" ? <section className={styles.errorState} role="alert"><span className={styles.errorIcon}><Icon name="brief" size={24} /></span><h2>Let&apos;s try that again</h2><p>{session.error || "Your plan could not be prepared."}</p><div className={styles.preservedPrompt}><span>YOUR ORIGINAL IDEA</span><p>{brief.request}</p></div><Link href={`/dashboard/briefs/${encodeURIComponent(brief.id)}`}>Edit brief manually</Link><button type="button" className={styles.primaryAction} onClick={planner.retry}><Icon name="workflow" size={16} />Try again</button></section> : session.plan && <fieldset className={styles.documentEditor} disabled={planner.chatPending}><BriefDocument key={session.messages.filter((message) => message.role === "assistant").at(-1)?.id ?? brief.id} brief={editorBrief} mode="edit" embedded onSave={saveDocument} /></fieldset>}
+    ><span /></div><section className={styles.detailsPane} data-active={mobilePane === "details"} aria-label="Plan and templates"><div className={styles.previewToolbar}><SegmentedControl label="Workspace view"><SegmentedControlItem active={rightPane === "plan"} onClick={() => setRightPane("plan")} label="Plan" icon="brief" /><SegmentedControlItem active={rightPane === "templates"} onClick={() => setRightPane("templates")} label="Templates" icon="templates" /></SegmentedControl><Link href={`/dashboard/briefs/${encodeURIComponent(brief.id)}/preview`}><Icon name="globe" size={14} />Preview brief</Link></div>{rightPane === "plan" && <div className={styles.reviewBar}><div><strong>{session.approvedAt ? "Approved brief" : session.plan?.stage === "clarifying" ? "Clarify your idea" : session.status === "generating" ? "Understanding your request" : "Review your draft"}</strong><p>{session.plan?.stage === "clarifying" ? "Answer in chat, or continue with explicit assumptions." : "Review the details and save your edits before approving."}</p></div>{session.status === "generating" || planner.chatPending ? <Button variant="secondary" shape="pill" onClick={planner.stop}>Cancel generation</Button> : ready && (session.plan?.stage === "clarifying" ? <Button shape="pill" disabled={isSaving} onClick={() => { void planner.send("Generate the plan using reasonable, explicit assumptions for any unanswered questions."); }}>Generate plan</Button> : <Button shape="pill" disabled={isSaving || !!session.approvedAt || !!planner.saveError} onClick={() => { void planner.approve(); }}>{session.approvedAt ? "Approved" : "Approve brief"}</Button>)}</div>}{session.plan?.assumptions?.length ? <div className={styles.assumptions}><strong>Assumptions to review</strong><ul>{session.plan.assumptions.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null}{rightPane === "templates" ? <div className={styles.templateLibrary}><span className={styles.documentKicker}>A LITTLE DIRECTION TO GET STARTED</span><h1>Make your next idea happen.</h1><p>Choose a template to start a new conversation.</p>{templateError && <p role="alert">{templateError}</p>}<TemplateLibrary templates={templates} onSelect={startTemplate} /></div> : <>{session.status === "generating" ? <PlanLoading /> : session.status === "error" ? <section className={styles.errorState} role="alert"><span className={styles.errorIcon}><Icon name="brief" size={24} /></span><h2>Let&apos;s try that again</h2><p>{session.error || "Your plan could not be prepared."}</p><div className={styles.preservedPrompt}><span>YOUR ORIGINAL IDEA</span><p>{brief.request}</p></div><Link href={`/dashboard/briefs/${encodeURIComponent(brief.id)}`}>Edit brief manually</Link><button type="button" className={styles.primaryAction} onClick={planner.retry}><Icon name="workflow" size={16} />Try again</button></section> : session.plan && <fieldset className={styles.documentEditor} disabled={planner.chatPending || isSaving}><BriefDocument key={`${brief.id}-${brief.version ?? 0}`} brief={editorBrief} mode="edit" embedded onSave={saveDocument} /></fieldset>}
 
     </>}</section></div>
   </div>;

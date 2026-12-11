@@ -1,5 +1,7 @@
 """Application factory and ASGI entry point."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,10 +14,18 @@ from app.core.request_limits import WorkspaceBodyLimit
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings if settings is not None else get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        if hasattr(app.state, "planning_jobs"):
+            await app.state.planning_jobs.close()
+
     application = FastAPI(
         title=settings.app_name,
         version="0.1.0",
         debug=settings.debug,
+        lifespan=lifespan,
     )
     application.state.settings = settings
 

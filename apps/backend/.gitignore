@@ -10,3 +10,4 @@ htmlcov/
 .env.*
 !.env.example
 *.egg-info/
+data/
