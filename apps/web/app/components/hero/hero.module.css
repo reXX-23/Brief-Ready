@@ -23,14 +23,15 @@
   color: #1c1b22;
 }
 .description {
-  letter-spacing: -0.4px;
-  font-family: var(--font-dazzed), Arial, sans-serif;
-  font-weight: 500;
-  max-width: 760px;
-  margin: 22px auto 0;
+  letter-spacing: -0.6px;
+  font-family: var(--font-tiktok-sans), Arial, sans-serif;
+  font-weight: 400;
+  text-align: center;
+  max-width: 720px;
+  margin: 24px auto 0;
   color: #65636a;
   font-size: clamp(17px, 1.5vw, 22px);
-  line-height: 1.4;
+  line-height: 1.3;
   text-wrap: balance;
 }
 
@@ -147,7 +148,7 @@
 
 @media (max-width: 480px) {
   .hero { padding-inline: 16px; }
-  .description { font-size: 16px; line-height: 1.45; }
+  .description { font-size: 16px; line-height: 1.3; }
   .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; margin-inline: auto; gap: 8px; }
   .category { gap: 6px; padding-inline: 10px; font-size: 13px; }
   .composer { padding: 18px 16px 14px; }

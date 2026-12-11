@@ -1,0 +1,51 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fall {
+  position: absolute;
+  top: -24px;
+  animation: fall var(--duration) linear var(--delay) both;
+}
+
+.piece {
+  display: block;
+  backface-visibility: visible;
+  animation: tumble var(--duration) linear var(--delay) both;
+}
+
+.sway {
+  display: block;
+  animation: sway var(--duration) ease-in-out var(--delay) both;
+}
+
+.piece[data-star] {
+  clip-path: polygon(50% 0, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%);
+}
+
+@keyframes fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  8%, 80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), calc(100dvh + 48px), 0); }
+}
+
+@keyframes tumble {
+  from { transform: rotateZ(var(--rotation)) rotateX(0) rotateY(0); }
+  to { transform: rotateZ(calc(var(--rotation) + 540deg)) rotateX(720deg) rotateY(360deg); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(18px); }
+  40%, 80% { transform: translateX(-18px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { display: none; }
+  .fall, .piece, .sway { animation: none; }
+}
