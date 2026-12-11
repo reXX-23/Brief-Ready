@@ -3,7 +3,6 @@
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSaveSetupStep } from "../../../features/setup/hooks";
-import { profileDraft } from "../../../features/setup/types";
 import { LoginButton } from "../shared";
 import SetupStep from "./setup-step";
 import { useSetup } from "./setup-state";
@@ -20,7 +19,7 @@ export default function RoleScreen() {
     event.preventDefault();
     if (save.isPending || !ROLES.some((option) => option.label === data.role)) return;
     save.mutate({ role: data.role }, {
-      onSuccess: (profile) => { update(profileDraft(profile)); router.push("/setup/workspace"); },
+      onSuccess: (profile) => { update({ role: profile.role || "" }); router.push("/setup/workspace"); },
     });
   }
 

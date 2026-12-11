@@ -34,7 +34,7 @@ export default function TextStep({ field, title, label, placeholder, backHref, n
       });
     } else {
       save.mutate({ name: value }, {
-        onSuccess: (profile) => { update(profileDraft(profile)); router.push(nextHref); },
+        onSuccess: (profile) => { update({ name: profile.name }); router.push(nextHref); },
       });
     }
   }

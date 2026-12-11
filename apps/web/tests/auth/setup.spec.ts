@@ -103,3 +103,18 @@ test("setup rejects cross-origin writes", async ({ context }) => {
   });
   expect(response.status()).toBe(403);
 });
+
+test("an unsaved birthday draft survives going back and saving a name change", async ({ page, context }) => {
+  await signIn(context);
+  await page.goto("/setup/name");
+  await page.getByLabel("Your full name", { exact: true }).fill("Draft Tester");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/setup\/dob$/);
+  await page.getByLabel("Date of birth", { exact: true }).fill("1998-04-02");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await page.getByLabel("Your full name", { exact: true }).fill("Updated Tester");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/setup\/dob$/);
+  await expect(page.getByLabel("Date of birth", { exact: true })).toHaveValue("1998-04-02");
+  expect((await (await context.request.get("/api/auth/setup")).json()).dob).toBeNull();
+});

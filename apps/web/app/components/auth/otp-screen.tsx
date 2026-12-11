@@ -50,6 +50,12 @@ export default function OtpScreen({ email }: { email?: string }) {
     });
   }
 
+  if (opening) return <AuthShell>
+    <AuthLogo />
+    <h1 id="auth-heading" className={styles.heading}>Opening your account</h1>
+    <p className={styles.otpDescription} role="status">Loading your saved setup…</p>
+  </AuthShell>;
+
   return <AuthShell>
     <AuthLogo />
     <h1 id="auth-heading" className={styles.heading}>{testMode ? "Enter your test code" : "Check your email"}</h1>

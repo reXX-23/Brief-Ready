@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSaveSetupStep } from "../../../features/setup/hooks";
-import { profileDraft } from "../../../features/setup/types";
 import { LoginButton } from "../shared";
 import SetupStep from "./setup-step";
 import { useSetup } from "./setup-state";
@@ -25,7 +24,7 @@ export default function DobScreen() {
       setValidationError("Enter a valid date of birth that isn’t in the future."); return;
     }
     save.mutate({ dob: data.dob }, {
-      onSuccess: (profile) => { update(profileDraft(profile)); router.push("/setup/role"); },
+      onSuccess: (profile) => { update({ dob: profile.dob || "" }); router.push("/setup/role"); },
     });
   }
 
