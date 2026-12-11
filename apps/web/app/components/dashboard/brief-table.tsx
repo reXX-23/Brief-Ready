@@ -7,7 +7,7 @@ import type { BriefActionHandlers } from "./brief-actions";
 import Icon from "./icons";
 import { Pill } from "../shared/pill";
 import { Table } from "../shared/table";
-import { answeredCount, getBriefQuestions } from "./brief-fields";
+import { answeredCount, getBriefQuestions, briefHref } from "./brief-fields";
 import type { Brief } from "./workspace-store";
 import styles from "./brief-table.module.css";
 
@@ -19,7 +19,7 @@ export default function BriefTable({ briefs, onMembersChange, onRename, onDelete
     <tbody>{briefs.map((brief) => {
       const date = new Date(brief.updatedAt ?? brief.createdAt);
       const validDate = !Number.isNaN(date.getTime());
-      const href = `/dashboard/briefs/${encodeURIComponent(brief.id)}`;
+      const href = briefHref(brief);
       const count = answeredCount(brief);
       const total = getBriefQuestions(brief).length;
       const complete = total > 0 && count === total;

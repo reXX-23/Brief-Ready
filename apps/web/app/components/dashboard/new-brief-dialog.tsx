@@ -6,7 +6,7 @@ import Icon from "./icons";
 import NewBriefButton from "./new-brief-button";
 import styles from "./new-brief-dialog.module.css";
 
-export default function NewBriefDialog({ onManual, onAI, onClose }: { onManual: (title: string, category: string) => boolean; onAI: () => void; onClose: () => void }) {
+export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual: (title: string, category: string) => boolean; onPlan: () => void; onClose: () => void }) {
   const [manual, setManual] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Website");
@@ -30,10 +30,10 @@ export default function NewBriefDialog({ onManual, onAI, onClose }: { onManual: 
           <span className={styles.optionCopy}><strong>Create manually</strong><span>Start with a blank canvas. Add your own tables, cards, and project details.</span></span>
           <span className={styles.optionAction}>Start writing<Icon name="arrow" size={16} /></span>
         </button>
-        <button type="button" className={styles.option} onClick={onAI}>
+        <button type="button" className={styles.option} onClick={onPlan}>
           <span className={`${styles.visual} ${styles.aiVisual}`} aria-hidden="true"><span className={styles.paper}><span className={styles.paperIcon}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z" /><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7L20 2Z" /></svg></span><span className={styles.paperLine} /><span className={styles.paperLine} /><span className={styles.paperLine} /></span><span className={styles.visualBadge}><Icon name="brief" size={14} /></span></span>
-          <span className={styles.optionCopy}><strong>Create with AI</strong><span>Have an idea in mind? Start by describing your project in the composer.</span></span>
-          <span className={styles.optionAction}>Open composer<Icon name="arrow" size={16} /></span>
+          <span className={styles.optionCopy}><strong>Plan with chat</strong><span>Explore a demo plan with suggested pages, features, and an editable brief.</span></span>
+          <span className={styles.optionAction}>Describe your idea<Icon name="arrow" size={16} /></span>
         </button>
       </div>
       <p className={styles.hint}><Icon name="check" size={14} />Your brief stays editable, whichever way you start.</p>

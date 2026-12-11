@@ -26,3 +26,5 @@ export function briefMarkdown(brief: Brief) {
   });
   return [`# ${brief.title}`, `${brief.category} brief`, ...(brief.request.trim() ? [`## Original request\n\n${brief.request}`] : []), ...sections].join("\n\n");
 }
+
+export function briefHref(brief: Brief) { return `/dashboard/briefs/${encodeURIComponent(brief.id)}${brief.planning ? "/plan" : ""}`; }

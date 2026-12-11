@@ -13,6 +13,8 @@ import NewBriefDialog from "./new-brief-dialog";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 import DashboardLibrary from "./dashboard-library";
 import type { Template } from "./templates";
+import { createPlanDraft } from "../../../features/planning/lib/create-plan-draft";
+import { briefHref } from "./brief-fields";
 import { createTemplateBrief } from "./templates";
 import { Help, ReferenceLink, WorkspaceSettings } from "./dashboard-modals";
 import { useWorkspace } from "./workspace-store";
@@ -78,13 +80,13 @@ export default function Dashboard({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", openSearch);
   }, [modal, isSearch, router]);
 
-  function createBrief(event: FormEvent<HTMLFormElement>) {
+  function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = request.trim();
     if (!text) return;
-    const brief: Brief = { id: crypto.randomUUID(), title: text.split("\n")[0]!.slice(0, 80), request: text, category, createdAt: new Date().toISOString() };
+    const brief = createPlanDraft(text, category);
     if (!save({ briefs: [brief, ...workspace.briefs] })) { setError("Your brief could not be saved. Free up browser storage and try again."); return; }
-    setRequest(""); setError(""); setSearch(""); router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`);
+    setRequest(""); setError(""); setSearch(""); router.push(briefHref(brief));
   }
 
   async function uploadSource(event: ChangeEvent<HTMLInputElement>) {
@@ -117,13 +119,13 @@ export default function Dashboard({ children }: { children: ReactNode }) {
         <main id="dashboard-main" className={styles.main}>
 
           {isHome && <section className={styles.hero} aria-labelledby="dashboard-heading">
-            <h1 id="dashboard-heading"><span>Hi there<span className={styles.greetingDot}>.</span></span>What will you brief today?</h1>
-            <form className={styles.composer} onSubmit={createBrief}>
+            <h1 id="dashboard-heading"><span>Hi there<span className={styles.greetingDot}>.</span></span>What do you want to build?</h1>
+            <form className={styles.composer} onSubmit={createPlan}>
               <label className={styles.srOnly} htmlFor="dashboard-request">Describe your project</label>
-              <textarea id="dashboard-request" ref={composerRef} placeholder="Describe the project you want to brief&#8230;" value={request} onChange={(event) => setRequest(event.target.value)} maxLength={10000} required />
+              <textarea id="dashboard-request" ref={composerRef} placeholder="I want a shopping website for handmade clothes..." value={request} onChange={(event) => setRequest(event.target.value)} maxLength={10000} required />
               <div className={styles.composerToolbar}>
                 <div className={styles.composerLeft}><button className={styles.attachButton} type="button" aria-label="Attach a text source" onClick={() => fileRef.current?.click()}><Icon name="plus" size={20} /></button></div>
-                <div className={styles.composerRight}><button className={styles.referenceButton} type="button" onClick={() => setModal("link")}><Icon name="globe" size={17} /><span>Add a link</span></button><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><NewBriefButton iconOnly className={styles.submitButton} type="submit" disabled={!request.trim()} label="Create brief" /></div>
+                <div className={styles.composerRight}><button className={styles.referenceButton} type="button" onClick={() => setModal("link")}><Icon name="globe" size={17} /><span>Add a link</span></button><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><Button shape="pill" className={styles.createPlanButton} type="submit" disabled={!request.trim()}>Create plan<Icon name="arrow" size={17} /></Button></div>
               </div>
             </form>
             <div className={styles.categoryTabs} role="group" aria-label="Project type">{categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}><Icon name={item === "Website" ? "globe" : item === "App" ? "grid" : item === "Design" ? "templates" : "brief"} size={19} />{item}</button>)}</div>
@@ -139,14 +141,14 @@ export default function Dashboard({ children }: { children: ReactNode }) {
             {!isHome && <p className={styles.libraryDescription}>{active === "Briefs" ? "Create, organize, and revisit your project briefs." : active === "Sources" ? "Keep your client requests, notes, and project context in one place." : "Start with a little direction. Make a template your own."}</p>}
             <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}>{active === "Sources" ? <Button className={styles.sourceAction} onClick={() => fileRef.current?.click()}><Icon name="plus" size={17} />Add source</Button> : <NewBriefButton className={styles.libraryCreateButton} onClick={newBrief} />}<SegmentedControl label="Library view">{active === "Briefs" && <SegmentedControlItem iconOnly label="Table view" icon="table" active={currentView === "table"} onClick={() => setView("table")} />}<SegmentedControlItem iconOnly label="Grid view" icon="grid" active={currentView === "grid"} onClick={() => setView("grid")} /><SegmentedControlItem iconOnly label="List view" icon="list" active={currentView === "list"} onClick={() => setView("list")} /></SegmentedControl></div></div>
 
-            <DashboardLibrary onRename={(id, title) => save({ briefs: workspace.briefs.map((brief) => brief.id === id ? { ...brief, title, updatedAt: new Date().toISOString() } : brief) })} onDelete={(id) => save({ briefs: workspace.briefs.filter((brief) => brief.id !== id) })} onNew={newBrief} onMembersChange={(id, members) => save({ briefs: workspace.briefs.map((brief) => brief.id === id ? { ...brief, members, updatedAt: new Date().toISOString() } : brief) })} active={active} briefs={workspace.briefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`)} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
+            <DashboardLibrary onRename={(id, title) => save({ briefs: workspace.briefs.map((brief) => brief.id === id ? { ...brief, title, ...(brief.planning?.plan ? { planning: { ...brief.planning, plan: { ...brief.planning.plan, name: title } } } : {}), updatedAt: new Date().toISOString() } : brief) })} onDelete={(id) => save({ briefs: workspace.briefs.filter((brief) => brief.id !== id) })} onNew={newBrief} onMembersChange={(id, members) => save({ briefs: workspace.briefs.map((brief) => brief.id === id ? { ...brief, members, updatedAt: new Date().toISOString() } : brief) })} active={active} briefs={workspace.briefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(briefHref(brief))} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
           </section>}
           {children}
         </main>
       </div>
 
-      {isSearch && <DashboardSearch workspace={workspace} onClose={() => router.replace(previousPage.current)} onSelectBrief={(brief) => { router.push(`/dashboard/briefs/${encodeURIComponent(brief.id)}`); }} onSelectSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onTemplate={applyTemplate} onSettings={() => { router.push(previousPage.current); setModal("workspace"); }} />}
-      {modal === "new-brief" && <NewBriefDialog onClose={() => setModal(null)} onAI={() => { setModal(null); setRequest(""); setSearch(""); focusComposer(); }} onManual={(title, category) => {
+      {isSearch && <DashboardSearch workspace={workspace} onClose={() => router.replace(previousPage.current)} onSelectBrief={(brief) => { router.push(briefHref(brief)); }} onSelectSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onTemplate={applyTemplate} onSettings={() => { router.push(previousPage.current); setModal("workspace"); }} />}
+      {modal === "new-brief" && <NewBriefDialog onClose={() => setModal(null)} onPlan={() => { setModal(null); setRequest(""); setSearch(""); focusComposer(); }} onManual={(title, category) => {
         const brief: Brief = { id: crypto.randomUUID(), title, category, request: "", questions: [], answers: {}, createdAt: new Date().toISOString() };
         if (!save({ briefs: [brief, ...workspace.briefs] })) return false;
         setModal(null); setSearch(""); setError("");

@@ -346,3 +346,9 @@
 .shell .categoryTabs button:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }
 
 .composer textarea { max-height: min(40dvh, 320px); overflow-y: hidden; }
+
+.composerRight .createPlanButton { min-height: 40px; padding: 10px 15px; border: 0; background: #ff7a3d; color: #fff; font-size: 13px; font-weight: 500; }
+.composerRight .createPlanButton:hover:not(:disabled) { background: #f36a2c; }
+.composerRight .createPlanButton:disabled { background: #ffe1d2; color: #fff; }
+.createPlanButton > svg { transform: rotate(90deg); }
+@media (max-width: 600px) { .composerRight { flex-wrap: wrap; justify-content: flex-end; } .composerToolbar { align-items: flex-end; } }

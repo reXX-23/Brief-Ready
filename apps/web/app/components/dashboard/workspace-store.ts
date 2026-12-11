@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
+import { normalizePlanningSession } from "../../../features/planning/lib/normalize-session";
 import type { Brief, BriefQuestion, Source, Workspace } from "./workspace-types";
 export type { BriefAttachment, BriefQuestion, Brief, Source, Workspace } from "./workspace-types";
 
@@ -36,7 +37,7 @@ function parse(raw: string): Workspace {
     const value = JSON.parse(raw);
     return {
       name: typeof value.name === "string" && value.name.trim() ? value.name : empty.name,
-      briefs: Array.isArray(value.briefs) ? value.briefs.filter((brief: Brief) => brief && [brief.id, brief.title, brief.request, brief.category, brief.createdAt].every((field) => typeof field === "string")).map((brief: Brief) => ({ ...brief, members: Array.isArray(brief.members) ? [...new Set(brief.members.filter((member): member is string => typeof member === "string" && !!member.trim()).map((member) => member.trim().slice(0, 80)))].slice(0, 20) : [], templateName: typeof brief.templateName === "string" ? brief.templateName : undefined, questions: Array.isArray(brief.questions) ? brief.questions.filter((question: BriefQuestion) => question && [question.id, question.section, question.label, question.hint].every((field) => typeof field === "string")).map(normalizeQuestion) : undefined, answers: brief.answers && typeof brief.answers === "object" ? Object.fromEntries(Object.entries(brief.answers).filter((entry) => typeof entry[1] === "string")) : {} })) : [],
+      briefs: Array.isArray(value.briefs) ? value.briefs.filter((brief: Brief) => brief && [brief.id, brief.title, brief.request, brief.category, brief.createdAt].every((field) => typeof field === "string")).map((brief: Brief) => ({ ...brief, planning: normalizePlanningSession(brief.planning), members: Array.isArray(brief.members) ? [...new Set(brief.members.filter((member): member is string => typeof member === "string" && !!member.trim()).map((member) => member.trim().slice(0, 80)))].slice(0, 20) : [], templateName: typeof brief.templateName === "string" ? brief.templateName : undefined, questions: Array.isArray(brief.questions) ? brief.questions.filter((question: BriefQuestion) => question && [question.id, question.section, question.label, question.hint].every((field) => typeof field === "string")).map(normalizeQuestion) : undefined, answers: brief.answers && typeof brief.answers === "object" ? Object.fromEntries(Object.entries(brief.answers).filter((entry) => typeof entry[1] === "string")) : {} })) : [],
       sources: Array.isArray(value.sources) ? value.sources.filter((source: Source) => source && [source.id, source.name, source.text].every((field) => typeof field === "string")) : [],
     };
   } catch { return empty; }
@@ -55,5 +56,11 @@ export function useWorkspace() {
     } catch { return false; }
   }
 
-  return { workspace, save, hydrated };
+  function updateBrief(id: string, update: (brief: Brief) => Brief) {
+    const latest = parse(snapshot());
+    if (!latest.briefs.some((brief) => brief.id === id)) return false;
+    return save({ briefs: latest.briefs.map((brief) => brief.id === id ? update(brief) : brief) });
+  }
+
+  return { workspace, save, updateBrief, hydrated };
 }
