@@ -1,14 +1,11 @@
 "use client";
 
-import { createContext, useContext } from "react";
-
-export type SetupData = { name: string; dob: string; role: string; workspace: string };
-export type SetupContextValue = { data: SetupData; update: (values: Partial<SetupData>) => void };
-
-export const SetupContext = createContext<SetupContextValue | null>(null);
+import { useSetupStore } from "../../../features/setup/store-provider";
+export type { SetupData } from "../../../features/setup/types";
 
 export function useSetup() {
-  const context = useContext(SetupContext);
-  if (!context) throw new Error("Setup screens must be rendered inside SetupProvider.");
-  return context;
+  return {
+    data: useSetupStore((state) => state.data),
+    update: useSetupStore((state) => state.update),
+  };
 }

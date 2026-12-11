@@ -18,19 +18,19 @@ export class AuthProxyError extends Error {
   }
 }
 
-function backendUrl(path: string) {
+export function backendApiUrl(path: string) {
   const base = process.env.BACKEND_API_URL || "http://127.0.0.1:8000";
   const url = new URL(base);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     throw new AuthProxyError(503, "Authentication is not configured correctly.");
   }
-  return `${base.replace(/\/$/, "")}/api/v1/auth/${path}`;
+  return `${base.replace(/\/$/, "")}/api/v1/${path}`;
 }
 
 export async function backendAuth<T>(path: string, body?: unknown, token?: string): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(backendUrl(path), {
+    response = await fetch(backendApiUrl(`auth/${path}`), {
       method: path === "me" ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
@@ -109,6 +109,17 @@ export function setSession(response: NextResponse, session: BackendSession) {
 export function clearSession(response: NextResponse) {
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
     response.cookies.set(name, "", { ...cookieOptions, maxAge: 0 });
+  }
+}
+
+export function hasAllowedOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const source = new URL(origin);
+    return source.host === request.headers.get("host") && source.protocol === request.nextUrl.protocol;
+  } catch {
+    return false;
   }
 }
 

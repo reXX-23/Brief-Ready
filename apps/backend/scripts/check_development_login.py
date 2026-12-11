@@ -26,7 +26,9 @@ def main() -> int:
         print(f"Test code request: HTTP {requested.status_code}")
         if requested.status_code != 202:
             return 1
-        verified = client.post("/api/v1/auth/verify-email", json={"email": email, "token": "123456"})
+        verified = client.post(
+            "/api/v1/auth/verify-email", json={"email": email, "token": "123456"}
+        )
         print(f"Test code verification: HTTP {verified.status_code}")
         if verified.status_code != 200:
             return 1
@@ -38,9 +40,14 @@ def main() -> int:
         profile_ok = False
         try:
             with httpx.Client(base_url=str(settings.supabase_url), timeout=15) as database:
-                profile = database.get("/rest/v1/profiles", headers={
-                    **headers, "apikey": settings.supabase_key.get_secret_value(),
-                }, params={"select": "id", "id": f"eq.{session['user']['id']}"})
+                profile = database.get(
+                    "/rest/v1/profiles",
+                    headers={
+                        **headers,
+                        "apikey": settings.supabase_key.get_secret_value(),
+                    },
+                    params={"select": "id", "id": f"eq.{session['user']['id']}"},
+                )
             profile_ok = profile.status_code == 200 and any(
                 row.get("id") == session["user"]["id"] for row in profile.json()
             )

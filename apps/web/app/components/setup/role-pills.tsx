@@ -1,9 +1,9 @@
 import { ROLES } from "./role-options";
 import styles from "./setup.module.css";
 
-export default function RolePills({ value, onChange }: { value: string; onChange: (role: string) => void }) {
+export default function RolePills({ value, onChange, disabled }: { value: string; onChange: (role: string) => void; disabled?: boolean }) {
   return (
-    <fieldset className={styles.roleFieldset}>
+    <fieldset className={styles.roleFieldset} disabled={disabled}>
       <legend className={styles.srOnly}>Your role</legend>
       <div className={styles.roles}>
         {ROLES.map(({ label, emoji }) => (

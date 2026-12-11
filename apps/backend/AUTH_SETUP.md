@@ -38,8 +38,8 @@ This mode requires local requests and is rejected when `BRIEFREADY_ENVIRONMENT=p
 Set `BRIEFREADY_AUTH_TEST_MODE=false` for normal email-only auth. Gmail and other real
 addresses always use real emailed codes, even with test mode enabled. The test mode
 creates actual records in the configured database; prefer a development Supabase project.
-Only the auth account and trigger-created profile are stored by this flow. Onboarding
-form values and briefs are still browser-local until their persistence is implemented.
+The auth flow creates the account and profile. Onboarding form values are stored by
+the [account setup API](SETUP_STORAGE.md). Brief storage remains browser-local.
 
 After testing, verify the saved records in Supabase SQL Editor:
 
@@ -52,6 +52,16 @@ where u.email = 'ayush@example.com';
 
 If the UI reports a missing admin key, configure the backend-only secret above and
 restart. No actual database login can be completed until that key is present.
+
+To run the same live database check from `apps/backend`:
+
+```powershell
+uv run python -m scripts.check_development_login
+```
+
+This creates/reuses `ayush@example.com`, verifies the session and matching profile
+with Supabase, and logs out the check's session. It sends no email and prints no keys
+or tokens. It requires the profiles migration to have been applied.
 
 ## Supabase dashboard setup
 
@@ -156,8 +166,9 @@ stores the pending email and resend cooldown in sessionStorage, never OTPs or to
 The flow is `/welcome` → `/login` (email) → `/otp` (code) → `/setup/name`.
 Setup, dashboard, and settings use a client session gate. This gate is UI behavior;
 FastAPI token checks and PostgreSQL RLS enforce authorization for protected data.
-Workspace/brief data still uses existing browser-local storage; it has not been
-migrated to account-specific remote persistence. Profile setup persistence is separate work.
+Name, birthday, profession, and workspace name persist through the account setup API.
+Brief data still uses existing browser-local storage; it has not been migrated to
+account-specific remote persistence.
 
 ## Verification and operations
 

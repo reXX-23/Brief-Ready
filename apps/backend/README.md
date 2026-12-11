@@ -41,7 +41,8 @@ Keep routes focused on HTTP validation and responses. As features grow, put busi
 logic in `app/services/` and database access in `app/repositories/`, injecting them
 with FastAPI `Depends`. Add those layers when there is logic to put in them.
 Supabase Auth handles passwordless email OTP authentication. See [AUTH_SETUP.md](AUTH_SETUP.md)
-for project configuration, SQL, and backend-only testing. Business endpoints are not added yet.
+for project configuration and [SETUP_STORAGE.md](SETUP_STORAGE.md) for persisted account
+setup, its SQL migration, and verification commands.
 
 ## Configuration
 

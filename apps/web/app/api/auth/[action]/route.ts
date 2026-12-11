@@ -1,13 +1,16 @@
 import { NextRequest } from "next/server";
 import {
   AuthProxyError, authError, authResponse, backendAuth, clearSession, readUser, setSession,
+  hasAllowedOrigin,
 } from "../../../../features/auth/server";
 import type { BackendSession } from "../../../../features/auth/types";
+import { proxySetup } from "../../../../features/setup/server";
 
 type Context = { params: Promise<{ action: string }> };
 
 export async function GET(request: NextRequest, context: Context) {
   const { action } = await context.params;
+  if (action === "setup") return proxySetup(request, "GET");
   if (action !== "me") return authResponse({ message: "Not found." }, 404);
   try {
     const { user, session } = await readUser(request);
@@ -23,23 +26,14 @@ export async function GET(request: NextRequest, context: Context) {
 
 export async function POST(request: NextRequest, context: Context) {
   const { action } = await context.params;
-  if (!["request-code", "verify-email", "logout"].includes(action)) {
+  if (!["request-code", "verify-email", "logout", "complete-setup"].includes(action)) {
     return authResponse({ message: "Not found." }, 404);
   }
   // Same-origin requests only. The session is carried by HTTP-only cookies.
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      // Next.js can normalize nextUrl's hostname to localhost in development.
-      // Host retains the actual browser-facing host, including its port.
-      const source = new URL(origin);
-      if (source.host !== request.headers.get("host") || source.protocol !== request.nextUrl.protocol) {
-        return authResponse({ message: "Request origin is not allowed." }, 403);
-      }
-    } catch {
-      return authResponse({ message: "Request origin is not allowed." }, 403);
-    }
+  if (!hasAllowedOrigin(request)) {
+    return authResponse({ message: "Request origin is not allowed." }, 403);
   }
+  if (action === "complete-setup") return proxySetup(request, "POST");
   try {
     if (action === "logout") {
       try {
@@ -81,4 +75,10 @@ export async function POST(request: NextRequest, context: Context) {
     if (action === "logout") clearSession(response);
     return response;
   }
+}
+
+export async function PATCH(request: NextRequest, context: Context) {
+  const { action } = await context.params;
+  if (action !== "setup") return authResponse({ message: "Not found." }, 404);
+  return proxySetup(request, "PATCH");
 }

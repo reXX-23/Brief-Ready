@@ -56,9 +56,11 @@ it with `NEXT_PUBLIC_`. No Supabase keys belong in the frontend environment.
   can be retried. Issued access JWTs may remain valid until expiry.
 
 The same OTP flow signs in returning users and creates new users. Verification
-continues to `/setup/name`. Account setup persistence and remote brief storage are
-not part of this change: existing workspace data remains browser-local and is not
-partitioned by Supabase account. No migration or deletion of existing local data occurs.
+resumes the first incomplete setup step or opens the dashboard for completed accounts.
+Setup uses TanStack Query for loading/saving and a per-user Zustand draft store.
+Each step saves to Supabase before continuing; refresh restores saved progress.
+See [account setup storage](../backend/SETUP_STORAGE.md) for its SQL migration and API.
+Existing briefs remain browser-local; their persistence has not been migrated.
 Google and Apple OAuth are not configured.
 
 ## Checks

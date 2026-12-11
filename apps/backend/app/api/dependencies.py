@@ -4,9 +4,13 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.repositories.profiles import ProfileRepository
+from app.schemas.auth import AuthUser
 from app.services.development_auth import DevelopmentAuth
+from app.services.setup import SetupService
 from app.services.supabase_auth import SupabaseAuth
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -72,3 +76,35 @@ async def get_development_auth(
 
 
 DevelopmentAuthService = Annotated[DevelopmentAuth | None, Depends(get_development_auth)]
+
+
+async def get_current_user(token: AccessToken, auth: AuthService) -> AuthUser:
+    data = await auth.request("GET", "user", operation="user", token=token)
+    try:
+        return AuthUser.model_validate(data)
+    except ValidationError:
+        raise HTTPException(502, "Authentication returned an invalid user") from None
+
+
+CurrentUser = Annotated[AuthUser, Depends(get_current_user)]
+
+
+async def get_setup_service(
+    token: AccessToken,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+) -> AsyncIterator[SetupService]:
+    if not settings.supabase_url or not settings.supabase_key:
+        raise HTTPException(503, "Account setup storage is not configured")
+    async with httpx.AsyncClient(
+        base_url=f"{str(settings.supabase_url).rstrip('/')}/rest/v1/",
+        headers={
+            "apikey": settings.supabase_key.get_secret_value(),
+            "Authorization": f"Bearer {token}",
+        },
+        timeout=httpx.Timeout(15.0, connect=5.0),
+        follow_redirects=False,
+    ) as client:
+        yield SetupService(ProfileRepository(client))
+
+
+SetupServiceDependency = Annotated[SetupService, Depends(get_setup_service)]

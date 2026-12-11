@@ -4,8 +4,18 @@ import { randomUUID } from "node:crypto";
 
 const accessTokens = new Map();
 const refreshTokens = new Map();
-const user = (email) => ({ id: "c962a416-a226-4ee8-8b7f-f6659b889770", email,
-  email_confirmed_at: "2026-12-11T12:00:00Z", created_at: "2026-12-11T12:00:00Z" });
+const users = new Map();
+const profiles = new Map();
+const failedSaves = new Set();
+function user(email) {
+  if (!users.has(email)) {
+    users.set(email, { id: randomUUID(), email,
+      email_confirmed_at: "2026-12-11T12:00:00Z", created_at: "2026-12-11T12:00:00Z" });
+    profiles.set(email, { user_id: users.get(email).id, name: "", dob: null, role: null,
+      workspace: null, completed_at: null, updated_at: new Date().toISOString() });
+  }
+  return users.get(email);
+}
 function session(email) {
   const access_token = `access-${randomUUID()}`;
   const refresh_token = `refresh-${randomUUID()}`;
@@ -24,6 +34,23 @@ createServer(async (request, response) => {
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
   switch (request.url) {
+    case "/api/v1/setup":
+    case "/api/v1/setup/complete": {
+      const email = accessTokens.get(token);
+      if (!email) return reply(401, {});
+      const profile = profiles.get(email);
+      if (request.method === "GET") return reply(200, profile);
+      if ((body.name === "Fail once" || body.workspace === "Fail once") && !failedSaves.has(email)) {
+        failedSaves.add(email);
+        return reply(503, {});
+      }
+      if (request.url.endsWith("/complete") && (!body.name || !body.dob || !body.role || !body.workspace)) {
+        return reply(422, {});
+      }
+      Object.assign(profile, body, { updated_at: new Date().toISOString() });
+      if (request.url.endsWith("/complete")) profile.completed_at ||= new Date().toISOString();
+      return reply(200, profile);
+    }
     case "/api/v1/auth/request-code":
       if (body.email === "limited@gmail.com") {
         response.setHeader("Retry-After", "60");
