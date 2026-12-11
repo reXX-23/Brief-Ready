@@ -30,6 +30,9 @@ const paths = {
   download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
   back: "M19 12H5m6-6-6 6 6 6",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+  sparkles: "m12 3 1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3ZM5 17l.75 2.25L8 20l-2.25.75L5 23l-.75-2.25L2 20l2.25-.75L5 17Z",
 } as const;
 
 export type IconName = keyof typeof paths;
