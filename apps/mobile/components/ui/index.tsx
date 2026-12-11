@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   btnSecondary: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceMuted,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
@@ -155,18 +155,17 @@ const styles = StyleSheet.create({
   btnDanger: {
     backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: "#5c2323",
   },
   btnDisabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   pressed: {
     opacity: 0.85,
   },
   btnText: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.heading,
     fontSize: 15,
-    fontWeight: "600",
   },
   btnPrimaryText: {
     color: colors.primaryText,
@@ -195,11 +194,12 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: fonts.medium,
     fontSize: 12,
-    fontWeight: "600",
   },
   segmented: {
     flexDirection: "row",
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 4,
     borderRadius: radii.pill,
     gap: 4,
@@ -212,17 +212,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSubtle,
   },
   segmentText: {
     fontFamily: fonts.medium,
     fontSize: 14,
-    fontWeight: "500",
     color: colors.textSecondary,
   },
   segmentActiveText: {
     color: colors.foreground,
-    fontWeight: "600",
+    fontFamily: fonts.heading,
   },
   inputGroup: {
     gap: 6,
@@ -230,7 +229,6 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontFamily: fonts.medium,
     fontSize: 13,
-    fontWeight: "600",
     color: colors.textSecondary,
   },
   input: {
