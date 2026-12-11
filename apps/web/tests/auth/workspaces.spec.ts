@@ -61,7 +61,8 @@ test("detail notes, contributors, preview and export persist", async ({ page }) 
   await page.getByRole("button", { name: "Add detail", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit Audience", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit members for Detailed brief", exact: true }).click();
+  await page.getByRole("button", { name: "View members for Detailed brief", exact: true }).click();
+  await page.getByRole("dialog").locator("summary").filter({ hasText: "Contributor names" }).click();
   await page.getByLabel("Contributor names", { exact: true }).fill("Alex\nSam");
   await page.getByRole("button", { name: "Save contributors", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -2,6 +2,7 @@
 .headerTrigger { min-height: 44px; padding: 5px 12px 5px 6px; background: #fff; box-shadow: 0 1px 4px rgb(30 25 20 / 4%); }
 .trigger:hover { background: #f0eeeb; }
 .trigger > svg { flex-shrink: 0; }
+.peopleIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #eeece8; color: #48443e; }
 .trigger:focus-visible { outline: 2px solid #c7c2ba; outline-offset: 3px; }
 .compact { min-height: 34px; padding: 0; gap: 5px; font-size: 11px; }
 .emptyTrigger { width: 34px; height: 34px; border-radius: 50%; background: #f4f3f1; }

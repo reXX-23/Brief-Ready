@@ -9,7 +9,7 @@ import type { FormEvent } from "react";
 import Icon from "./icons";
 import { Pill } from "../shared/pill";
 import BriefDetailTable from "./brief-detail-table";
-import BriefMembers from "./brief-members";
+import BriefPeople from "../../../features/invitations/brief-people";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 import BriefScopeOverview from "./brief-scope-overview";
 import { BriefAttachmentPreview } from "./brief-attachments";
@@ -112,14 +112,14 @@ export function BriefDocument({ brief, mode, onSave, embedded = false, readOnly 
   }
 
   return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}>
-    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link>{editing && !shared && <BriefMembers brief={draft} label="Members" onSave={(members) => persist({ ...draft, members })} />}</div>}
+    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link><div className={styles.actions}><BriefPeople brief={draft} onContributorsChange={editing && !shared ? (members) => persist({ ...draft, members }) : undefined} />{!shared && !readOnly && (accessRole === "owner" || accessRole === "admin") && <ShareButton workspaceId={workspace.id} briefId={brief.id} owner={accessRole === "owner"} />}</div></div>}
     <header className={styles.header}>
       <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1><Pill tone={readOnly ? "neutral" : "green"} dot>{readOnly ? "View only" : shared ? "Shared brief · Editor" : "Editable brief"}</Pill></div><p>{readOnly ? "Open a detail to view its notes and attachments. You have read-only access." : editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
       <div className={styles.actions}>{!editing && <>{!readOnly && (embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>)}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
     </header>
     <SegmentedControl label="Brief view" className={styles.tabs}>{embedded || readOnly ? <SegmentedControlItem active={editing || viewingDetails} label="Details" icon="table" onClick={() => setEmbeddedPreview(false)} /> : <SegmentedControlItem href={detailHref} active={editing || viewingDetails} label="Details" icon="table" />}{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : embedded || readOnly ? <SegmentedControlItem active={embeddedPreview} label="Preview" icon="brief" onClick={() => setEmbeddedPreview(true)} /> : <SegmentedControlItem href={`${detailHref}/preview`} active={mode === "preview"} label="Preview" icon="brief" />}</SegmentedControl>
     <div className={styles.documentMeta}><Pill tone="blue">{brief.category}</Pill>{brief.templateName && <Pill tone="purple">Built-in template</Pill>}<Pill tone={editing && modified ? "amber" : "neutral"}>{editing && modified ? "Unsaved changes" : "Saved"}</Pill><span>{completed} details added</span></div>
-    {!shared && !readOnly && (accessRole === "owner" || accessRole === "admin") && <ShareButton workspaceId={workspace.id} briefId={brief.id} owner={accessRole === "owner"} />}
+
     {error && <p className={styles.error} role="alert">{error}</p>}
     <p className={styles.saveMessage} role="status">{!modified && message}</p>
     {viewingDetails ? <>

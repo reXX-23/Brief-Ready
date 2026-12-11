@@ -30,6 +30,10 @@ def test_live_invitations_and_brief_guest_isolation():
     ) as admin:
         preflight = admin.get("/rest/v1/invitations", params={"select": "id", "limit": "0"})
         assert preflight.status_code == 200, "Apply 202612120002_invitations.sql first"
+        schema = admin.get("/rest/v1/")
+        assert schema.is_success and "/rpc/brief_people" in schema.json().get("paths", {}), (
+            "Apply 202612120003_brief_people.sql first"
+        )
         with TestClient(create_app(settings), client=("127.0.0.1", 50001)) as client:
             try:
                 sessions, emails = [], []
@@ -96,6 +100,19 @@ def test_live_invitations_and_brief_guest_isolation():
                 assert client.get(base, headers=guest).status_code == 404
                 shared = client.get(f"/api/v1/shared-briefs/{first['id']}", headers=guest)
                 assert shared.status_code == 200 and shared.json()["canEdit"] is False
+                roster = client.get(f"/api/v1/shared-briefs/{first['id']}/members", headers=guest)
+                assert roster.status_code == 200
+                assert roster.json()["count"] == 2
+                assert {person["userId"] for person in roster.json()["members"]} == {
+                    users[0],
+                    users[1],
+                }
+                assert (
+                    client.get(
+                        f"/api/v1/shared-briefs/{sibling['id']}/members", headers=guest
+                    ).status_code
+                    == 404
+                )
                 assert (
                     client.get(f"/api/v1/shared-briefs/{sibling['id']}", headers=guest).status_code
                     == 404

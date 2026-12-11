@@ -108,6 +108,16 @@ async def permitted_brief(brief_id: UUID, service):
     return rows[0]
 
 
+@router.get("/shared-briefs/{brief_id}/members")
+async def brief_members(brief_id: UUID, user: CurrentUser, service: WorkspaceServiceDependency):
+    # RLS verifies visibility before the scoped function exposes display names/roles.
+    await permitted_brief(brief_id, service)
+    people = await service.repository.request(
+        "POST", "rpc/brief_people", body={"p_brief": str(brief_id)}
+    )
+    return {"count": len(people), "members": people}
+
+
 @router.get("/shared-briefs/{brief_id}")
 async def shared_brief(brief_id: UUID, user: CurrentUser, service: WorkspaceServiceDependency):
     row = await permitted_brief(brief_id, service)

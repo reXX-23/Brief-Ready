@@ -396,3 +396,4 @@
 
 .collapsed .sidebarBottom { margin-inline: 0; }
 @media (max-width: 760px) { .sidebarBottom { margin-inline: 0; } .planningExpanded .sidebarBottom { margin-inline: -7px; } }
+.cardMembers { position: absolute; right: 14px; bottom: 12px; z-index: 1; }

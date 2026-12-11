@@ -25,11 +25,22 @@ switching this application from email invitations to links/codes.
   Old `/shared-briefs/{id}` URLs redirect to the normal dashboard detail route.
 
 Brief-only guests can access only the assigned brief and its files. They do not become
-workspace members or gain access to sibling briefs, workspace sources, or member lists.
+workspace members or gain access to sibling briefs, workspace sources, or workspace-wide membership endpoints.
 Brief roles are editor/viewer. Only owners can invite workspace admins. Existing roles
 are preserved when accepting rather than silently upgraded/downgraded.
 
-## Environment
+## Brief members and counts
+
+Run `supabase/migrations/202612120003_brief_people.sql` after the invitation migration.
+The **Members** button shows actual workspace members and accepted brief guests, deduplicated
+by account with the strongest applicable role. It is available in shared/view-only briefs too.
+Only people who already have access to the brief can read its roster. The scoped function
+returns display names, roles, and access scope; it does not expose email, birth date, or profession.
+Counts measure access, not online presence. The roster refreshes when opened and every 30 seconds
+while open. Without the migration, the UI shows an unavailable count rather than a fake zero.
+Contributor names remain separately editable by permitted writers; they do not change access.
+
+## Environment settings
 
 Invitation SMTP settings and email delivery are removed. Links/codes need no SMTP sender.
 Existing Supabase authentication and email OTP sign-in continue to use their existing settings.

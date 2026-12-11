@@ -158,6 +158,30 @@ def workspace_client():
                     if member == actor
                 ],
             )
+        if path == "brief_people":
+            row = state["briefs"].get(body["p_brief"])
+            if not row or not (
+                role(actor, row["workspace_id"]) or state["brief_guests"].get((row["id"], actor))
+            ):
+                return error("42501", 403)
+            people = {
+                member: {
+                    "userId": member,
+                    "name": f"Member {member[:8]}",
+                    "role": member_role,
+                    "scope": "workspace",
+                }
+                for member, member_role in memberships[row["workspace_id"]].items()
+            }
+            for (identifier, member), guest_role in state["brief_guests"].items():
+                if identifier == row["id"] and member not in people:
+                    people[member] = {
+                        "userId": member,
+                        "name": f"Guest {member[:8]}",
+                        "role": guest_role,
+                        "scope": "brief",
+                    }
+            return httpx.Response(200, json=list(people.values()))
         if path == "briefs" and "workspace_id" not in request.url.params:
             identifier = request.url.params.get("id", "").removeprefix("eq.")
             identifiers = (
@@ -492,6 +516,26 @@ def test_brief_guest_access_does_not_grant_workspace_or_sibling_access(
     response = client.get(route, headers=headers)
     assert response.status_code == 200
     assert response.json()["canEdit"] == (guest_role == "editor")
+    roster = client.get(f"{route}/members", headers=headers)
+    assert roster.status_code == 200
+    assert roster.json()["count"] == 4
+    assert {person["userId"] for person in roster.json()["members"]} == {
+        OWNER,
+        EDITOR,
+        VIEWER,
+        OTHER,
+    }
+    assert (
+        next(person for person in roster.json()["members"] if person["userId"] == OTHER)["scope"]
+        == "brief"
+    )
+    assert all(
+        set(person) == {"userId", "name", "role", "scope"} for person in roster.json()["members"]
+    )
+    assert (
+        client.get(f"/api/v1/shared-briefs/{sibling['id']}/members", headers=headers).status_code
+        == 404
+    )
     guests = client.get("/api/v1/shared-briefs?guest_only=true", headers=headers)
     assert guests.status_code == 200
     assert [(row["id"], row["role"]) for row in guests.json()] == [(first["id"], guest_role)]

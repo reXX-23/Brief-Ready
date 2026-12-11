@@ -59,6 +59,7 @@ export function JoinInvitationDialog({ token = "", onClose, onAccepted }: { toke
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: ["workspaces", user?.id] });
       void client.invalidateQueries({ queryKey: ["shared-briefs", user?.id] });
+      void client.invalidateQueries({ queryKey: ["brief-people", user?.id] });
       if (result.scope === "workspace") selectWorkspace(result.workspaceId);
       onAccepted?.();
       router.replace(result.scope === "brief" ? `/dashboard/briefs${activeWorkspaceId ? `?workspace=${activeWorkspaceId}` : ""}` : `/dashboard?workspace=${result.workspaceId}`);

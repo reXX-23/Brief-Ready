@@ -3,6 +3,32 @@ import { randomUUID } from "node:crypto";
 
 test.setTimeout(120_000);
 
+test("share action is black and rounded above the title with an actual member count", async ({ page }, testInfo) => {
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `owner-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const workspace = (await (await page.request.post("/api/auth/workspaces/current")).json()).id;
+  const id = randomUUID();
+  expect((await page.request.post(`/api/auth/workspaces/${workspace}/briefs`, { data: { id, title: "Share controls", request: "", category: "Website", questions: [], answers: {}, createdAt: "2026-12-12T00:00:00Z" } })).ok()).toBe(true);
+  await page.goto(`/dashboard/briefs/${id}`);
+  const share = page.getByRole("button", { name: "Share brief", exact: true });
+  await expect(share).toBeVisible({ timeout: 60_000 });
+  const style = await share.evaluate((element) => ({ background: getComputedStyle(element).backgroundColor, radius: getComputedStyle(element).borderRadius }));
+  expect(style.background).toBe("rgb(23, 23, 23)");
+  expect(parseFloat(style.radius)).toBeGreaterThan(20);
+  expect((await share.boundingBox())!.y).toBeLessThan((await page.getByRole("heading", { name: "Share controls", exact: true }).boundingBox())!.y);
+  const members = page.getByRole("button", { name: "View members for Share controls", exact: true });
+  await expect(members).toContainText("1");
+  await page.screenshot({ path: testInfo.outputPath("share-and-members.png"), fullPage: true });
+  await members.click();
+  const dialog = page.getByRole("dialog", { name: "People with access", exact: true });
+  await expect(dialog).toContainText("1 member");
+  await expect(dialog).toContainText("Owner");
+  await dialog.locator("summary").filter({ hasText: "Contributor names" }).click();
+  await dialog.getByLabel("Contributor names", { exact: true }).fill("Alex\nSam");
+  await dialog.getByRole("button", { name: "Save contributors", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(members).toContainText("1");
+});
+
 test("workspace owners can create and revoke a single-use invitation code", async ({ page }) => {
   expect((await page.request.post("/api/auth/verify-email", { data: { email: `invite-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
   let created = false;
@@ -66,6 +92,10 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
     canEdit: false, document: { id, title: "Client brief only", request: "Client context", category: "Website", createdAt: "2026-12-12T00:00:00Z", version: 1,
       questions: [{ id: "q1", label: "Audience", section: "Goals", hint: "", attachments: [{ id: "image1", kind: "image", name: "shared-reference.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZfoAAAAASUVORK5CYII=" }] }], answers: { q1: "Only this content" } },
   } }));
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/members`, (route) => route.fulfill({ json: { count: 2, members: [
+    { userId: randomUUID(), name: "Project Owner", role: "owner", scope: "workspace" },
+    { userId: randomUUID(), name: "Invited Client", role: "viewer", scope: "brief" },
+  ] } }));
   if (kind === "link") await page.goto(`/invitations#token=${secret}`);
   else {
     await page.goto("/dashboard");
@@ -105,6 +135,17 @@ test(`accepted brief ${kind} joins the same list and opens regular read-only det
   await expect(page).toHaveURL(new RegExp(`/dashboard/briefs/${id}(?:\\?.*)?$`));
   await expect(page.getByRole("complementary", { name: "Workspace navigation", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Brief details", exact: true })).toBeVisible();
+  const membersButton = page.getByRole("button", { name: "View members for Client brief only", exact: true });
+  await expect(membersButton).toContainText("2");
+  await membersButton.click();
+  const roster = page.getByRole("dialog", { name: "People with access", exact: true });
+  await expect(roster).toContainText("2 members");
+  await expect(roster).toContainText("Project Owner");
+  await expect(roster).toContainText("Invited Client");
+  await expect(roster).toContainText("Viewer");
+  await expect(roster.locator("input, textarea, select")).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("shared-brief-members.png"), fullPage: true });
+  await roster.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("button", { name: /Edit brief|Add to brief|Save changes|Change status|Change category/ })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("shared-brief-details.png"), fullPage: true });
   await page.getByRole("button", { name: "View notes for Audience", exact: true }).click();

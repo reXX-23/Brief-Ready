@@ -35,6 +35,14 @@ createServer(async (request, response) => {
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
   if (request.url === "/api/v1/shared-briefs?guest_only=true") return reply(accessTokens.has(token) ? 200 : 401, []);
+  if (/^\/api\/v1\/shared-briefs\/[^/]+\/members$/.test(request.url)) {
+    const email = accessTokens.get(token);
+    if (!email) return reply(401, {});
+    const actor = user(email);
+    const briefId = request.url.split("/")[4];
+    const workspace = [...workspaces.values()].find((item) => item.owner === actor.id && item.briefs.some((brief) => brief.id === briefId));
+    return workspace ? reply(200, { count: 1, members: [{ userId: actor.id, name: profiles.get(email).name || "Workspace owner", role: "owner", scope: "workspace" }] }) : reply(404, {});
+  }
   if (request.url.startsWith("/api/v1/workspaces")) {
     const email = accessTokens.get(token);
     if (!email) return reply(401, {});

@@ -8,10 +8,11 @@ import { Button } from "../../app/components/shared/button";
 import { useAuthUser } from "../auth/hooks";
 import { invitationApi, type InvitationInput } from "./api";
 import styles from "./invitations.module.css";
+import Icon from "../../app/components/shared/icons";
 
 export default function ShareButton({ workspaceId, briefId, owner = false }: { workspaceId: string; briefId?: string; owner?: boolean }) {
   const [open, setOpen] = useState(false);
-  return <><Button variant="secondary" onClick={() => setOpen(true)}>{briefId ? "Share brief" : "Invite members"}</Button>
+  return <><Button variant="primary" shape="pill" className={styles.shareButton} onClick={() => setOpen(true)}><Icon name="share" size={17} />{briefId ? "Share brief" : "Invite members"}</Button>
     {open && <ShareDialog workspaceId={workspaceId} briefId={briefId} owner={owner} onClose={() => setOpen(false)} />}</>;
 }
 
