@@ -583,9 +583,11 @@ const styles = StyleSheet.create({
   detailHint: { fontSize: 13, color: colors.textMuted, fontStyle: "italic" },
   detailFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   attachCount: { fontSize: 12, color: colors.textMuted },
-  modalBackdrop: { backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  modalBackdrop: { backgroundColor: "rgba(0,0,0,0.68)", justifyContent: "flex-end" },
   modalSheet: {
     backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   modalBackdrop: {
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.68)",
     justifyContent: "flex-end",
   },
   modalDismissArea: {
@@ -226,6 +226,8 @@ const styles = StyleSheet.create({
   },
   modalSheet: {
     backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
