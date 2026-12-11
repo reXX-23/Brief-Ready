@@ -114,15 +114,18 @@ async def read_attachments(settings: Settings, payload: dict, workspace_id, brie
         for question in payload.get("context", {}).get("questions", [])
         for file in question.get("attachments", [])
     ]
-    # Listing, moving and renaming files needs metadata only.
+    # Keep source evidence available for follow-ups, even when the user does not
+    # repeat "read the PDF". Pure organization commands need metadata only.
     instruction = payload.get("instruction", "").casefold()
+    metadata_only = re.match(
+        r"^(?:please\s+)?(?:rename|move|remove|delete|clear|reorder|duplicate|set|list)\b",
+        instruction,
+    ) and not re.search(
+        r"read|analy[sz]e|extract|transcrib|look at|describe|compare|summari[sz]e|"
+        r"based on|using|from|according to", instruction,
+    )
     if not files or (
-        payload.get("operation") != "analyze"
-        and not re.search(
-            r"read|analy[sz]e|extract|transcrib|look at|describe|compare|summari[sz]e|"
-            r"(?:from|based on|using|use).*?(?:file|image|pdf|document|recording|audio|attach)",
-            instruction,
-        )
+        payload.get("operation") != "analyze" and metadata_only
     ):
         return payload
     named = [file for file in files if file["name"].casefold() in instruction]

@@ -289,13 +289,19 @@
 .chat .suggestions button { flex-shrink: 0; font-size: 12px; }
 @media (max-width: 400px) { .chat .chatComposerFooter .chatInputHint { font-size: 10px; } .chatBottom { padding-inline: 12px; } }
 
-.changePreview { flex-shrink: 0; margin: 12px 20px; padding: 20px; border: 1px solid #ddd; border-radius: 16px; background: white; max-height: 60vh; overflow: auto; }
-.changePreview h2 { font-size: 18px; margin: 0 0 8px; }
-.changePreview > p { white-space: pre-wrap; }
-.changeList details { padding: 10px 0; border-bottom: 1px solid #eee; }
-.changeList summary { cursor: pointer; font-weight: 500; }
-.changeList pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
-.changeColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+/* Review stays inside the right pane; only the review body scrolls. */
+.detailsPane[data-reviewing="true"] { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 20px; }
+.detailsPane[data-reviewing="true"] .previewToolbar { flex-shrink: 0; margin-bottom: 18px; }
+.changePreview { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; border: 1px solid #e3ded8; border-radius: 16px; background: #fff; }
+.previewHeading { flex-shrink: 0; padding: 18px 20px; border-bottom: 1px solid #eee; }
+.previewHeading h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+.previewBody { flex: 1; min-height: 0; padding: 0 20px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.previewBody > p { margin: 16px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; }
+.changeList details { padding: 12px 0; border-bottom: 1px solid #eee; }
+.changeList summary { cursor: pointer; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.changeList pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.6; }
+.changeColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
 .changeColumns > div { min-width: 0; }
-.previewActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-@media (max-width: 600px) { .changeColumns { grid-template-columns: 1fr; } .changePreview { flex-shrink: 0; margin: 8px; padding: 12px; } }
+.previewActions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; background: #fff; }
+@media (max-width: 1100px) { .changeColumns { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .previewHeading, .previewActions { padding: 14px; } .previewBody { padding-inline: 14px; } .detailsPane[data-reviewing="true"] { padding-bottom: 12px; } }

@@ -73,7 +73,8 @@ def test_pdf_text_is_extracted():
     )
 
 
-def test_private_file_read_uses_scoped_path_and_user_token(monkeypatch):
+@pytest.mark.parametrize("instruction", ["Read requirements.txt", "Make it more detailed"])
+def test_private_file_read_uses_scoped_path_and_user_token(monkeypatch, instruction):
     workspace, brief = uuid4(), uuid4()
     path = f"{workspace}/{brief}/{uuid4()}"
     seen = []
@@ -96,7 +97,7 @@ def test_private_file_read_uses_scoped_path_and_user_token(monkeypatch):
     }
     payload = {
         "operation": "revise",
-        "instruction": "Read requirements.txt",
+        "instruction": instruction,
         "context": {"questions": [{"attachments": [file]}]},
     }
     result = asyncio.run(
