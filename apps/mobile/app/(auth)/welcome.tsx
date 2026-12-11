@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
 import { ProviderIcon } from "@/components/icons/Icon";
-import { colors, fonts, radii } from "@/theme/tokens";
+import { fonts, radii } from "@/theme/tokens";
 
 function ProviderButton({
   provider,
@@ -62,25 +62,24 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   heading: {
     fontFamily: fonts.heading,
-    fontSize: 26,
-    fontWeight: "600",
-    color: colors.foreground,
+    fontSize: 27,
+    color: "#20201f",
     textAlign: "center",
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   providers: {
     width: "100%",
-    gap: 10,
-    marginTop: 4,
+    gap: 14,
+    marginTop: 8,
   },
   providerBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: "#ffffff",
+    borderWidth: 1.5,
+    borderColor: "#d5d2dc",
     borderRadius: radii.pill,
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -89,24 +88,26 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   providerLabel: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.heading,
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.foreground,
+    color: "#343240",
   },
   statusRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: 8,
   },
   statusText: {
+    fontFamily: fonts.medium,
     fontSize: 14,
-    color: colors.textSecondary,
+    color: "#96949c",
   },
   loginLink: {
+    fontFamily: fonts.heading,
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.foreground,
+    color: "#343240",
     textDecorationLine: "underline",
   },
 });
