@@ -71,6 +71,11 @@ def workspace_client():
         "code": None,
         "uploads": 0,
         "mcp_creations": {},
+        "plan": "premium",  # Existing storage tests exercise file-enabled accounts.
+        "prompt_allowance": 2,
+        "prompts_used": 0,
+        "bonus_claimed": False,
+        "intro_seen": False,
     }
     users = {
         "owner-token": OWNER,
@@ -109,6 +114,51 @@ def workspace_client():
             if request.content and "application/json" in request.headers.get("content-type", "")
             else {}
         )
+        if path in {"account_plan", "mark_plan_intro_seen", "claim_free_prompt_bonus"}:
+            if path == "mark_plan_intro_seen":
+                state["intro_seen"] = True
+            if (
+                path == "claim_free_prompt_bonus"
+                and state["plan"] == "free"
+                and not state["bonus_claimed"]
+                and state["prompts_used"] >= state["prompt_allowance"]
+            ):
+                state["bonus_claimed"] = True
+                state["prompt_allowance"] += 2
+            paid = state["plan"] != "free"
+            return httpx.Response(
+                200,
+                json={
+                    "plan": state["plan"],
+                    "files": paid,
+                    "preview": paid,
+                    "export": paid,
+                    "promptLimit": state["prompt_allowance"],
+                    "promptsUsed": state["prompts_used"],
+                    "promptsRemaining": max(0, state["prompt_allowance"] - state["prompts_used"]),
+                    "bonusAvailable": not state["bonus_claimed"]
+                    and state["prompts_used"] >= state["prompt_allowance"],
+                    "bonusClaimed": state["bonus_claimed"],
+                    "introSeen": state["intro_seen"],
+                    "freeTemplate": "Fashion shopping app",
+                },
+            )
+        if path == "require_plan_feature":
+            if state["plan"] == "free":
+                return httpx.Response(
+                    402,
+                    json={
+                        "code": "PT402",
+                        "message": json.dumps(
+                            {
+                                "code": "plan_required",
+                                "feature": body["p_feature"],
+                                "message": "Not available on Free.",
+                            }
+                        ),
+                    },
+                )
+            return httpx.Response(200, json=None)
         if "/storage/v1/" in request.url.path:
             storage_path = request.url.path.split("workspace-files/")[-1]
             if "/object/sign/" in request.url.path:
@@ -442,7 +492,12 @@ def test_answers_custom_fields_planning_and_versions_survive_reload(workspace_cl
         questions=[question(pillLabel="Custom", statusLabel="Review", tone="purple")],
         answers={"question-1": "Independent makers"},
         members=["Display name"],
-        columnLabels={"detail": "Task", "notes": "Description", "category": "Team", "status": "Progress"},
+        columnLabels={
+            "detail": "Task",
+            "notes": "Description",
+            "category": "Team",
+            "status": "Progress",
+        },
         statusOptions=[
             {"label": "Draft", "status": "draft"},
             {"label": "Review", "status": "in-progress"},
@@ -475,12 +530,15 @@ def test_invalid_column_labels_are_rejected(workspace_client, labels):
     assert not state["versions"]
 
 
-@pytest.mark.parametrize("options", [
-    [],
-    [{"label": "Review", "status": "review"}],
-    [{"label": "Review", "status": "draft"}, {"label": "review", "status": "ready"}],
-    [{"label": " ", "status": "draft"}],
-])
+@pytest.mark.parametrize(
+    "options",
+    [
+        [],
+        [{"label": "Review", "status": "review"}],
+        [{"label": "Review", "status": "draft"}, {"label": "review", "status": "ready"}],
+        [{"label": " ", "status": "draft"}],
+    ],
+)
 def test_invalid_status_options_are_rejected(workspace_client, options):
     client, state = workspace_client
     response = client.post(f"{BASE}/briefs", json=brief(statusOptions=options))

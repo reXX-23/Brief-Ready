@@ -1,3 +1,4 @@
+import json
 from uuid import UUID
 
 import httpx
@@ -19,6 +20,21 @@ class WorkspaceRepository:
             except ValueError:
                 data = {}
             code = data.get("code") if isinstance(data, dict) else None
+            if code == "PT402":
+                try:
+                    detail = json.loads(data.get("message", ""))
+                except (TypeError, ValueError):
+                    detail = {}
+                raise HTTPException(
+                    402,
+                    detail={
+                        "code": "plan_required",
+                        "feature": detail.get("feature", "prompts"),
+                        "message": detail.get(
+                            "message", "This feature is not included in your plan."
+                        ),
+                    },
+                )
             if code == "PT409":
                 raise HTTPException(409, "Idempotency key was already used for different content")
             if code == "PT410":

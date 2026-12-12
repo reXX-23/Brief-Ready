@@ -6,6 +6,7 @@ import type { ChangeEvent } from "react";
 import Icon from "./icons";
 import type { BriefAttachment } from "./workspace-store";
 import styles from "./brief-detail.module.css";
+import { useAccountPlan } from "../../../features/plans/hooks";
 
 import { readAttachmentFile } from "../../../features/planning/lib/attachment-files";
 
@@ -24,6 +25,7 @@ function asDataUrl(file: Blob): Promise<string> {
 }
 
 export function BriefAttachments({ files, onChange, onError, onBusyChange }: { files: BriefAttachment[]; onChange: (files: BriefAttachment[]) => void; onError: (error: string) => void; onBusyChange: (busy: boolean) => void }) {
+  const account = useAccountPlan();
   const imageInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const documentInput = useRef<HTMLInputElement>(null);
@@ -58,6 +60,7 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio" | "document") {
+    if (!account.allow("files")) { event.target.value = ""; return; }
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!selected.length) return;
@@ -73,6 +76,7 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
   }
 
   async function startRecording() {
+    if (!account.allow("files")) return;
     if (latestFiles.current.length >= 4) { onError("Remove an attachment before recording another voice note."); return; }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { onError("Voice recording is unavailable in this browser. You can upload an audio file instead."); return; }
     setBusy(true); onBusyChange(true); onError("");
@@ -114,10 +118,10 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
   return <section className={styles.attachmentSection} aria-label="Attachments">
     <div className={styles.attachmentHeading}><span>Files, images &amp; voice notes</span><small>{files.length}/4 attachments</small></div>
     <div className={styles.attachmentTools}>
-      <button type="button" disabled={busy || files.length >= 4} onClick={() => imageInput.current?.click()}><Icon name="image" size={17} />Add images</button>
+      <button type="button" disabled={busy || files.length >= 4} onClick={() => { if (account.allow("files")) imageInput.current?.click(); }}><Icon name="image" size={17} />Add images</button>
       <button type="button" disabled={busy && !recording} onClick={() => { if (recording) { if (recorder.current?.state === "recording") recorder.current.stop(); } else void startRecording(); }}><Icon name={recording ? "stop" : "mic"} size={17} />{recording ? `Stop recording · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "Record voice note"}</button>
-      <button type="button" disabled={busy || files.length >= 4} onClick={() => audioInput.current?.click()}><Icon name="attachment" size={17} />Upload audio</button>
-      <button type="button" disabled={busy || files.length >= 4} onClick={() => documentInput.current?.click()}><Icon name="attachment" size={17} />Add documents</button>
+      <button type="button" disabled={busy || files.length >= 4} onClick={() => { if (account.allow("files")) audioInput.current?.click(); }}><Icon name="attachment" size={17} />Upload audio</button>
+      <button type="button" disabled={busy || files.length >= 4} onClick={() => { if (account.allow("files")) documentInput.current?.click(); }}><Icon name="attachment" size={17} />Add documents</button>
     </div>
     <input ref={documentInput} type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" multiple hidden aria-label="Attach documents" onChange={(event) => void upload(event, "document")} />
     <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden aria-label="Attach images" onChange={(event) => void upload(event, "image")} />
@@ -128,7 +132,9 @@ export function BriefAttachments({ files, onChange, onError, onBusyChange }: { f
 }
 
 export function BriefAttachmentPreview({ files, onRemove }: { files: BriefAttachment[]; onRemove?: (id: string) => void }) {
+  const account = useAccountPlan();
   if (!files.length) return null;
+  if (account.data?.files !== true) return <button type="button" className={styles.secondary} onClick={() => account.allow("files")}><Icon name="lock" size={15} />File access unavailable on Free</button>;
   return <div className={styles.attachmentGrid}>{files.map((file) => <figure className={styles.attachmentCard} key={file.id}>
     {file.kind === "image" ? <Image src={file.dataUrl} alt={file.name} width={480} height={300} unoptimized className={styles.attachmentImage} /> : file.kind === "document" ? <a href={file.dataUrl} target="_blank" rel="noreferrer">Open {file.name}</a> : <audio src={file.dataUrl} controls preload="metadata" aria-label={file.name}>Your browser does not support audio playback.</audio>}
     <figcaption><span>{file.name}</span><a href={file.dataUrl} download={file.kind === "audio" && file.name === "Voice note" ? (file.mimeType.includes("mp4") ? "voice-note.m4a" : file.mimeType.includes("ogg") ? "voice-note.ogg" : "voice-note.webm") : file.name} aria-label={`Download ${file.name}`}><Icon name="download" size={15} /></a>{onRemove && <button type="button" onClick={() => onRemove(file.id)} aria-label={`Remove attachment ${file.name}`}><Icon name="close" size={15} /></button>}</figcaption>

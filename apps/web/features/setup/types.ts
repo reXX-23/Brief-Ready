@@ -22,5 +22,5 @@ export const setupSteps = [
 ] as const;
 
 export function nextSetupStep(data: SetupData) {
-  return setupSteps.find((step) => !data[step.field].trim())?.path || "/setup/workspace";
+  return setupSteps.find((step) => !data[step.field].trim())?.path || "/setup/plans";
 }

@@ -51,6 +51,13 @@ def test_live_invitations_and_brief_guest_isolation():
                     emails.append(email)
                     sessions.append({"Authorization": f"Bearer {session['access_token']}"})
                 owner, guest, other = sessions
+                # Guest/file RLS tests need file-enabled, isolated test accounts.
+                for test_user in users:
+                    assert admin.patch(
+                        "/rest/v1/account_plans",
+                        params={"user_id": f"eq.{test_user}"},
+                        json={"plan": "premium"},
+                    ).is_success, "Apply 202612130002_account_plans.sql first"
                 workspace = client.post("/api/v1/workspaces/current", headers=owner).json()["id"]
                 workspaces.append(workspace)
                 base = f"/api/v1/workspaces/{workspace}"

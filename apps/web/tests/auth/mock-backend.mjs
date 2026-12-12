@@ -6,6 +6,22 @@ const accessTokens = new Map();
 const refreshTokens = new Map();
 const users = new Map();
 const profiles = new Map();
+const accountPlans = new Map();
+function plan(email) {
+  if (!accountPlans.has(email)) {
+    // Existing scenarios use file-enabled fixtures; Free policy tests opt in by name.
+    const free = email.includes("free-plan") || email.startsWith("setup-");
+    accountPlans.set(email, { plan: free ? "free" : "premium", promptLimit: 2,
+      promptsUsed: email.includes("exhausted") ? 2 : 0, bonusClaimed: false,
+      introSeen: !email.includes("free-intro"), files: !free, preview: !free, export: !free,
+      freeTemplate: "Fashion shopping app" });
+  }
+  const account = accountPlans.get(email);
+  const briefLimit = account.plan === "free" ? 5 : account.plan === "premium" ? 20 : null;
+  const briefsUsed = [...workspaces.values()].filter((workspace) => workspace.owner === users.get(email)?.id).reduce((total, workspace) => total + workspace.briefs.length, 0);
+  return { ...account, briefLimit, briefsUsed, briefsRemaining: briefLimit === null ? null : Math.max(0, briefLimit-briefsUsed), promptsRemaining: Math.max(0, account.promptLimit-account.promptsUsed),
+    bonusAvailable: account.plan === "free" && !account.bonusClaimed && account.promptsUsed >= account.promptLimit };
+}
 const failedSaves = new Set();
 const failedRefreshes = new Set();
 const workspaces = new Map();
@@ -26,6 +42,10 @@ function user(email) {
       email_confirmed_at: "2026-12-11T12:00:00Z", created_at: "2026-12-11T12:00:00Z" });
     profiles.set(email, { user_id: users.get(email).id, name: "", dob: null, role: null,
       workspace: null, completed_at: null, updated_at: new Date().toISOString() });
+    // Dashboard scenarios begin with an already onboarded test account.
+    if (/^(workspace-|plans-|free-plan-|preview-layout-|welcome-|brief-review-|cards-|share-ui-|owner-|invite-|guest-|read-|leave-|join-|project-files-|planning-|queued-|attachments-|logout@)/.test(email)) {
+      Object.assign(profiles.get(email), { name: "Test member", dob: "1997-03-01", role: "Developer", workspace: "My workspace", completed_at: new Date().toISOString() });
+    }
   }
   return users.get(email);
 }
@@ -62,6 +82,20 @@ createServer(async (request, response) => {
   for await (const chunk of request) text += chunk;
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
+  if (request.url === "/api/v1/plans" || request.url.startsWith("/api/v1/plans/")) {
+    const email = accessTokens.get(token);
+    if (!email) return reply(401, {});
+    const account = plan(email);
+    if (request.url === "/api/v1/plans/intro" && request.method === "POST") accountPlans.get(email).introSeen = true;
+    if (request.url === "/api/v1/plans/bonus" && request.method === "POST" && account.bonusAvailable) {
+      accountPlans.get(email).promptLimit += 2; accountPlans.get(email).bonusClaimed = true;
+    }
+    if (request.url.startsWith("/api/v1/plans/features/")) {
+      const feature = request.url.split("/").at(-1);
+      return account.plan === "free" ? reply(402, { detail: { code: "plan_required", feature, message: "This feature is not available on Free." } }) : reply(200, { allowed: true });
+    }
+    return reply(200, plan(email));
+  }
   if (request.url.startsWith("/api/v1/mcp/")) {
     const actor = token === "test-oauth-1" ? mcpUser1 : token === "test-oauth-2" ? mcpUser2 : issuedOAuthTokens.get(token) ?? (accessTokens.has(token) ? user(accessTokens.get(token)).id : undefined);
     if (!actor) return reply(401, {});
@@ -194,6 +228,14 @@ createServer(async (request, response) => {
     const email = accessTokens.get(token);
     if (!email) return reply(401, {});
     const actor = user(email).id;
+    const account = plan(email);
+    const restrict = (feature) => reply(402, { detail: { code: "plan_required", feature, message: "This feature is not available on Free." } });
+    if (account.plan === "free" && request.method !== "GET") {
+      if (request.url.endsWith("/sources")) return restrict("files");
+      const document = body.document ?? body;
+      if (document.questions?.some((question) => question.attachments?.some((file) => file.dataUrl && !file.storagePath))) return restrict("files");
+      if (request.method === "POST" && document.templateName && document.templateName !== account.freeTemplate) return restrict("templates");
+    }
     const url = new URL(request.url, "http://localhost");
     const segments = url.pathname.slice("/api/v1/workspaces".length).split("/").filter(Boolean);
     const make = (name, personal = false) => {
@@ -229,6 +271,7 @@ createServer(async (request, response) => {
       }
       const document = request.method === "POST" ? body : body.document;
       const previous = workspace.briefs.find((item) => item.id === document.id);
+      if (!previous && account.briefLimit !== null && account.briefsRemaining === 0) return reply(402, { detail: { code: "plan_required", feature: "briefs", message: `Your plan includes ${account.briefLimit} briefs across your account. Delete a brief to free a slot.` } });
       if ((previous && (request.method === "POST" || previous.version !== body.expectedVersion)) || (!previous && request.method === "PUT")) return reply(409, {});
       const saved = { ...document, version: (previous?.version || 0) + 1, updatedAt: new Date().toISOString() };
       for (const question of saved.questions || []) {

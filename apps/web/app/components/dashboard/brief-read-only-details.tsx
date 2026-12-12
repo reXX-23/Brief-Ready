@@ -12,7 +12,7 @@ import DashboardDialog from "./dashboard-dialog";
 import Icon from "./icons";
 import styles from "./brief-detail.module.css";
 
-export default function BriefReadOnlyDetails({ questions, answers, sectionNames = [], columnLabels = {} }: { questions: BriefQuestion[]; sectionNames?: string[]; answers: Record<string, string>; columnLabels?: BriefColumnLabels }) {
+export default function BriefReadOnlyDetails({ searching = false, questions, answers, sectionNames = [], columnLabels = {} }: { searching?: boolean; questions: BriefQuestion[]; sectionNames?: string[]; answers: Record<string, string>; columnLabels?: BriefColumnLabels }) {
   const [view, setView] = useState<"table" | "cards">("table");
   const [selected, setSelected] = useState<BriefQuestion | null>(null);
   const groups = [...new Set([...sectionNames, ...questions.map((question) => question.section)])];
@@ -36,7 +36,7 @@ export default function BriefReadOnlyDetails({ questions, answers, sectionNames 
         <p>{answers[question.id]?.trim() || "No notes yet"}</p><span className={styles.scopeCardAction}>View details<Icon name="arrow" size={15} /></span>
       </button>)}</div>}
     </section>)}</div>
-    {!questions.length && <p className={styles.emptyDetails}>No details have been added to this brief yet.</p>}
+    {!questions.length && !searching && <p className={styles.emptyDetails}>No details have been added to this brief yet.</p>}
     {selected && <DashboardDialog title={selected.label} showStorageError={false} onClose={() => setSelected(null)} className={`${styles.writingDialog} ${styles.editorDialog}`}>
       <div className={styles.editorBody}><div className={styles.documentMeta}><Pill tone={detailTone(selected)}>{selected.pillLabel || selected.section}</Pill><Pill>View only</Pill></div>
         {selected.hint && <p className={styles.editorIntro}>{selected.hint}</p>}

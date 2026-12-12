@@ -71,7 +71,7 @@ export function JoinInvitationDialog({ token = "", onClose, onAccepted }: { toke
       <AsyncForm className={styles.form} onSubmit={async () => { await accept.mutateAsync().catch(() => undefined); }}>
         <p>Signed in as {user.email}. Paste an invitation link or enter its unique code to join.</p>
         {token && !useCode ? <p>Your invitation link is ready to accept.</p> : <label>Invitation link or code<input value={input} onChange={(event) => { setInput(event.target.value); accept.reset(); }} placeholder="Paste a link or XXXX-XXXX-XXXX-XXXX" required minLength={12} maxLength={2048} autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>}
-        <Button type="submit" disabled={accept.isPending || (!(token && !useCode) && !input.trim())}>Accept invitation</Button>
+        <Button type="submit" aria-busy={accept.isPending} disabled={accept.isPending || (!(token && !useCode) && !input.trim())}>{accept.isPending ? "Joining…" : "Accept invitation"}</Button>
         {token && !useCode && <Button variant="text" onClick={() => { setUseCode(true); accept.reset(); }}>Use a different link or code</Button>}
         {accept.error && <p role="alert" className={styles.error}>{accept.error.message}</p>}
       </AsyncForm>

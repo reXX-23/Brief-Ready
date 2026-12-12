@@ -18,6 +18,7 @@ export class AuthProxyError extends Error {
     public status: number,
     message: string,
     public retryAfter?: number,
+    public planFeature?: string,
   ) {
     super(message);
   }
@@ -243,6 +244,7 @@ export async function readUser(request: NextRequest) {
 export function authError(error: unknown) {
   const response = authResponse(
     {
+      ...(error instanceof AuthProxyError && error.planFeature ? { code: "plan_required", feature: error.planFeature } : {}),
       message:
         error instanceof AuthProxyError
           ? error.message

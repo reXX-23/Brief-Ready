@@ -3,6 +3,12 @@
 FastAPI backend using Python 3.10+, Pydantic settings, and uv. It runs independently
 of the JavaScript apps; root `pnpm dev` does not start this service.
 
+For the one-time welcome guide in new and existing workspaces, see
+[WELCOME_BRIEF.md](WELCOME_BRIEF.md).
+
+For Free-plan limits, one-time bonus prompts, and the first-login plan introduction,
+see [ACCOUNT_PLANS.md](ACCOUNT_PLANS.md).
+
 ## Local setup (PowerShell)
 
 From the repository root:

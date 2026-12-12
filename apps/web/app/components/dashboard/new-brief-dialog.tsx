@@ -11,19 +11,19 @@ import styles from "./new-brief-dialog.module.css";
 export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual: (title: string, category: string) => Promise<boolean>; onPlan: () => void; onClose: () => void }) {
   const [manual, setManual] = useState(false);
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Website");
   const [error, setError] = useState("");
   return <DashboardDialog title={manual ? "Create a manual brief" : "Create a new brief"} onClose={onClose} className={styles.dialog}>
-    {manual ? <AsyncForm className={styles.form} onSubmit={async (event) => {
+    {manual ? <AsyncForm className={styles.form} showPendingStatus={false} onSubmit={async (event) => {
       event.preventDefault();
       if (!title.trim()) { setError("Give your brief a name."); return; }
-      if (!await onManual(title.trim(), category)) setError("Your brief could not be saved. Please try again.");
+      if (!await onManual(title.trim(), "Custom")) setError("Your brief could not be saved. Please try again.");
     }}>
+      {(pending) => <>
       <p className={styles.description}>Start with a blank brief. Add your own tables, cards, and notes.</p>
       <label htmlFor="new-brief-title">Brief name<input id="new-brief-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Website redesign" required maxLength={120} /></label>
-      <label htmlFor="new-brief-category">Project type<select id="new-brief-category" value={category} onChange={(event) => setCategory(event.target.value)}>{["Website", "App", "Design", "Campaign"].map((item) => <option key={item}>{item}</option>)}</select></label>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.footer}><button type="button" className={styles.back} onClick={() => setManual(false)}>Back</button><NewBriefButton type="submit" label="Create brief" /></div>
+      <div className={styles.footer}><button type="button" className={styles.back} disabled={pending} onClick={() => setManual(false)}>Back</button><NewBriefButton type="submit" disabled={pending} aria-busy={pending} label={pending ? "Creating…" : "Create brief"} /></div>
+      </>}
     </AsyncForm> : <div className={styles.content}>
       <p className={styles.description}>A clear brief starts here. Choose how you want to build it.</p>
       <div className={styles.options}>
@@ -38,7 +38,6 @@ export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual
           <span className={styles.optionAction}>Describe your idea<Icon name="arrow" size={16} /></span>
         </button>
       </div>
-      <p className={styles.hint}><Icon name="check" size={14} />Your brief stays editable, whichever way you start.</p>
     </div>}
 
   </DashboardDialog>;

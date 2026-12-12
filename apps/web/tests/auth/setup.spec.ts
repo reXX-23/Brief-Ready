@@ -46,7 +46,7 @@ test("each step saves and reload restores earlier progress", async ({
   expect(profile.completed_at).toBeNull();
 });
 
-test("completion is stored before the dashboard and returning login skips setup", async ({
+test("workspace and loader lead to plan selection before completion and dashboard access", async ({
   page,
   context,
 }) => {
@@ -67,7 +67,7 @@ test("completion is stored before the dashboard and returning login skips setup"
     role: "Developer",
     workspace: "Persisted Studio",
   });
-  expect(profile.completed_at).not.toBeNull();
+  expect(profile.completed_at).toBeNull();
   const storage = await page.evaluate(() =>
     JSON.stringify({
       local: { ...localStorage },
@@ -75,7 +75,19 @@ test("completion is stored before the dashboard and returning login skips setup"
     }),
   );
   expect(storage).not.toContain("1997-03-01");
-  await expect(page).toHaveURL(/\/dashboard\?welcome=1$/, { timeout: 25_000 });
+  await expect(page).toHaveURL(/\/setup\/plans$/, { timeout: 25_000 });
+  await expect(page.getByRole("radio", { name: "Free plan selected" })).toBeChecked();
+  await expect(page.getByRole("article", { name: "Free plan", exact: true })).toContainText("5 briefs");
+  await expect(page.getByRole("article", { name: "Premium plan", exact: true })).toContainText("20 briefs");
+  await expect(page.getByRole("article", { name: "Pro plan", exact: true })).toContainText("Unlimited briefs");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Continue with Free", exact: true })).toBeEnabled();
+  expect((await (await context.request.get("/api/auth/setup")).json()).completed_at).toBeNull();
+  await page.getByRole("button", { name: "Continue with Free", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\?welcome=1$/);
+  expect((await (await context.request.get("/api/auth/setup")).json()).completed_at).not.toBeNull();
+  await page.getByRole("button", { name: "Let's get started", exact: false }).click();
+  await expect(page.getByRole("dialog", { name: "Pick a plan. Keep your ideas moving.", exact: true })).toHaveCount(0);
   await expect(
     page
       .getByRole("button", { name: "Workspace menu", exact: true })
@@ -123,6 +135,32 @@ test("later steps require earlier saved details", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/setup\/name$/);
   await page.goto("/setup/complete");
   await expect(page).toHaveURL(/\/setup\/name$/);
+  await page.goto("/setup/plans");
+  await expect(page).toHaveURL(/\/setup\/name$/);
+});
+
+test("plan selection keeps progress on failure and blocks dashboard access until completion", async ({ page, context }, testInfo) => {
+  await signIn(context);
+  expect((await context.request.patch("/api/auth/setup", { data: { name: "Plan Tester", dob: "1997-03-01", role: "Developer", workspace: "Plan Studio" } })).ok()).toBe(true);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/setup\/plans$/);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole("radio", { name: "Free plan selected" })).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("plan-selection-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: testInfo.outputPath("plan-selection-desktop.png"), fullPage: true });
+  let attempts = 0;
+  await page.route("**/api/auth/complete-setup", async (route) => {
+    if (attempts++ === 0) return route.fulfill({ status: 503, json: { message: "Could not finish setup. Please retry." } });
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "Continue with Free", exact: true }).click();
+  await expect(page.locator("form").getByRole("alert")).toContainText("Please retry");
+  await expect(page.getByRole("radio", { name: "Free plan selected" })).toBeChecked();
+  expect((await (await context.request.get("/api/auth/setup")).json()).completed_at).toBeNull();
+  await page.getByRole("button", { name: "Continue with Free", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\?welcome=1$/);
 });
 
 test("a failed step save can retry without losing the draft", async ({

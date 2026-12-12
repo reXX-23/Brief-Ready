@@ -47,13 +47,51 @@ def test_live_workspace_storage_and_rls():
                     users.append(session["user"]["id"])
                     sessions.append({"Authorization": f"Bearer {session['access_token']}"})
                 owner, other = sessions
+                free_plan = client.get("/api/v1/plans", headers=owner)
+                assert free_plan.status_code == 200, "Apply 202612130002_account_plans.sql first"
+                assert free_plan.json()["plan"] == "free"
+                assert free_plan.json()["promptsRemaining"] == 2
+                # This scenario tests file-enabled storage; grant only its fresh test owner.
+                assert admin.patch(
+                    "/rest/v1/account_plans",
+                    params={"user_id": f"eq.{users[0]}"},
+                    json={"plan": "premium"},
+                ).is_success
                 snapshot = client.post("/api/v1/workspaces/current", headers=owner)
                 assert snapshot.status_code == 200, "Workspace bootstrap failed"
                 workspace = snapshot.json()["id"]
                 base = f"/api/v1/workspaces/{workspace}"
+                welcome = snapshot.json()["briefs"]
+                assert len(welcome) == 1 and welcome[0]["title"] == "Welcome to BriefReady", (
+                    "Apply 202612130001_workspace_welcome_brief.sql first"
+                )
+                guide = welcome[0]
                 assert (
                     client.post("/api/v1/workspaces/current", headers=owner).json()["id"]
                     == workspace
+                )
+                repeated = client.post("/api/v1/workspaces/current", headers=owner).json()
+                assert [item["id"] for item in repeated["briefs"]] == [guide["id"]]
+                guide_route = f"{base}/briefs/{guide['id']}"
+                edited_guide = {**guide, "title": "My welcome guide"}
+                result = client.put(
+                    guide_route,
+                    json={"document": edited_guide, "expectedVersion": guide["version"]},
+                    headers=owner,
+                )
+                assert result.status_code == 200
+                assert (
+                    client.delete(
+                        f"{guide_route}?version={result.json()['version']}", headers=owner
+                    ).status_code
+                    == 204
+                )
+                assert (
+                    client.post("/api/v1/workspaces/current", headers=owner).json()["briefs"] == []
+                )
+                assert (
+                    len(client.post("/api/v1/workspaces/current", headers=other).json()["briefs"])
+                    == 1
                 )
                 payload = {
                     "id": str(uuid4()),

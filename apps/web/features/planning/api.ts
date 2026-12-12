@@ -1,5 +1,6 @@
 import { workspaceApi } from "../workspaces/api";
 import type { ApplicationPlan, PlanProvider, PlanRevision } from "./types";
+import { reportPlanError, usePlanDialog } from "../plans/store";
 
 type Job = { id: string; status: "queued" | "running" | "ready" | "failed" | "cancelled"; result: PlanRevision | null; error: string | null };
 
@@ -9,7 +10,8 @@ export function backendPlanProvider(workspaceId: string, briefId: string): PlanP
   async function request<T>(url: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     const response = await fetch(url, { method, signal, cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "The AI request failed. Your draft is saved.");
+    if (!response.ok) { reportPlanError(data); throw new Error(data.message || "The AI request failed. Your draft is saved."); }
+    if (method === "POST" || data?.status === "failed" || data?.status === "ready") usePlanDialog.getState().refresh();
     return data;
   }
   async function run(operation: "analyze" | "revise", signal: AbortSignal, plan?: ApplicationPlan, instruction = "") {

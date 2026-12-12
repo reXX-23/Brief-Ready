@@ -92,6 +92,43 @@ test("failed saves keep the manual brief dialog and entered title", async ({ pag
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(376);
 });
 
+test("brief buttons show creation and deletion progress and recover after failure", async ({ page }) => {
+  await login(page);
+  let releaseCreate!: () => void;
+  const creating = new Promise<void>((resolve) => { releaseCreate = resolve; });
+  const createPattern = "**/api/auth/workspaces/*/briefs";
+  await page.route(createPattern, async (route) => { await creating; await route.fulfill({ status: 503, json: { message: "Try again" } }); });
+  await page.getByRole("button", { name: "New brief", exact: true }).click();
+  await page.getByRole("button", { name: /Create manually/ }).click();
+  await page.getByLabel("Brief name", { exact: true }).fill("Button progress");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Create brief", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Creating…", exact: true, includeHidden: true })).toBeDisabled();
+  await expect(dialog.locator('p[role="status"]')).toHaveCount(0);
+  releaseCreate();
+  await expect(dialog.getByRole("button", { name: "Create brief", exact: true })).toBeEnabled();
+  await expect(page.getByLabel("Brief name", { exact: true })).toHaveValue("Button progress");
+  await page.unroute(createPattern);
+  await dialog.getByRole("button", { name: "Create brief", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Button progress", exact: true })).toBeVisible();
+  await page.goto("/dashboard/briefs");
+  await page.getByRole("button", { name: "Modify Button progress", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  let releaseDelete!: () => void;
+  const deleting = new Promise<void>((resolve) => { releaseDelete = resolve; });
+  const deletePattern = "**/api/auth/workspaces/*/briefs/*";
+  await page.route(deletePattern, async (route) => { await deleting; await route.fulfill({ status: 503, json: { message: "Try again" } }); });
+  await dialog.getByRole("button", { name: "Delete brief", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Deleting…", exact: true, includeHidden: true })).toBeDisabled();
+  await expect(dialog.locator('p[role="status"]')).toHaveCount(0);
+  releaseDelete();
+  await expect(dialog.getByRole("button", { name: "Delete brief", exact: true })).toBeEnabled();
+  await page.unroute(deletePattern);
+  await dialog.getByRole("button", { name: "Delete brief", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Button progress", { exact: true })).toHaveCount(0);
+});
+
 test("failed attachment saves show one error and preserve drafts for retry", async ({ page }) => {
   await login(page);
   await manualBrief(page, "Attachment retry");
@@ -473,6 +510,47 @@ test("a concurrent server edit returns conflict and keeps the editor draft", asy
   expect(saved.briefs[0].title).toBe("Newer server version");
 });
 
+
+test("brief search filters scope cards and details without changing saved content", async ({ page }) => {
+  await login(page);
+  await manualBrief(page, "Searchable brief");
+  const snapshot = await (await page.request.post("/api/auth/workspaces/current", { data: {} })).json();
+  const document = snapshot.briefs[0];
+  const questions = [
+    { id: "deliverables", section: "Scope", label: "Shopping checkout", hint: "", status: "ready", attachments: [{ id: "reference", name: "payments-guide.pdf", kind: "document", mimeType: "application/pdf", dataUrl: "", storagePath: "reference.pdf" }] },
+    { id: "constraints", section: "Planning", label: "Launch budget", hint: "", status: "draft" },
+  ];
+  const answers = { deliverables: "Accept Stripe payments", constraints: "Keep costs low" };
+  const updated = await page.request.put(`/api/auth/workspaces/${snapshot.id}/briefs/${document.id}`, { data: { document: { ...document, questions, answers }, expectedVersion: document.version } });
+  expect(updated.ok()).toBe(true);
+  await page.reload();
+  const search = page.getByRole("searchbox", { name: "Search brief details", exact: true });
+  const scope = page.getByRole("region", { name: "Project scope", exact: true });
+  await expect(scope.getByRole("button")).toHaveCount(2);
+  for (const query of ["CHECKOUT", "stripe", "Scope", "ready", "payments-guide.pdf", "shopping stripe"]) {
+    await search.fill(query);
+    await expect(page.getByRole("textbox", { name: "Detail title for Shopping checkout", exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Detail title for Launch budget", exact: true })).toHaveCount(0);
+    await expect(scope.getByRole("button")).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: "1 of 2 details" })).toBeVisible();
+  }
+  await page.getByRole("group", { name: "Detail view", exact: true }).getByRole("button", { name: "Cards", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Shopping checkout in card", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Launch budget in card", exact: true })).toHaveCount(0);
+  await search.fill("no matching detail");
+  await expect(page.getByText("No details match", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear detail search", exact: true }).click();
+  await expect(search).toHaveValue("");
+  await expect(scope.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Edit Launch budget in card", exact: true })).toBeVisible();
+  const saved = await (await page.request.post("/api/auth/workspaces/current", { data: {} })).json();
+  expect(saved.briefs[0].questions).toEqual(questions);
+  expect(saved.briefs[0].answers).toEqual(answers);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(search).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
 
 test("detail column names can be typed and persist after reload", async ({ page }) => {
   await login(page);

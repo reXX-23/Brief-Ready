@@ -31,10 +31,11 @@ function MemberEditor({ brief, onSave, onClose }: { brief: Brief; onSave: (membe
         if (members.length > 20 || members.some((name) => name.length > 80)) { setError("Use up to 20 names, with at most 80 characters each."); return; }
         if (!await onSave(members)) { setError("Contributors could not be saved. Please try again."); return; }
         onClose();
-      }}><label htmlFor="brief-members">Contributor names</label>
+      }}>{(pending) => <><label htmlFor="brief-members">Contributor names</label>
         <textarea id="brief-members" value={names} onChange={(event) => setNames(event.target.value)} rows={5} maxLength={2000} placeholder="One name per line" />
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <Button type="submit" className={styles.saveButton}>Save contributors</Button>
+        <Button type="submit" className={styles.saveButton} disabled={pending} aria-busy={pending}>{pending ? "Saving…" : "Save contributors"}</Button>
+        </>}
       </AsyncForm>
     </div>
   </DashboardDialog>;

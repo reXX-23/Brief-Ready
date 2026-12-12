@@ -58,6 +58,18 @@ def planning(tmp_path, monkeypatch):
                 raise HTTPException(403, "Workspace access is denied")
 
         async def request(self, *_args, **_kwargs):
+            if len(_args) > 1 and _args[1] in ("rpc/reserve_ai_prompt", "rpc/refund_ai_prompt"):
+                state.setdefault("plan_calls", []).append(_args[1])
+                if _args[1] == "rpc/reserve_ai_prompt" and state.get("quota_blocked"):
+                    raise HTTPException(
+                        402,
+                        detail={
+                            "code": "plan_required",
+                            "feature": "prompts",
+                            "message": "No prompts left",
+                        },
+                    )
+                return {"plan": "premium"}
             return [
                 {
                     "id": brief,
@@ -94,6 +106,27 @@ def test_jobs_authorization_deduplication_versions_and_cancel(planning):
     assert client.get(f"{path}/{identifier}").status_code == 404
     state["allowed"] = False
     assert client.post(path, json=payload).status_code == 403
+
+
+def test_exhausted_prompt_reservation_cannot_resume_a_queued_job(planning):
+    client, state, path, app = planning
+    state["quota_blocked"] = True
+    response = client.post(path, json={"operation": "analyze", "expectedVersion": 1})
+    assert response.status_code == 402
+    assert response.json()["detail"]["feature"] == "prompts"
+    assert client.get(path).json()["status"] == "cancelled"
+    assert app.state.planning_jobs.tasks == {}
+
+
+def test_cancelling_a_completed_job_does_not_refund_its_prompt(planning):
+    client, state, path, app = planning
+    created = client.post(path, json={"operation": "analyze", "expectedVersion": 1}).json()
+    assert "reservation_secret" not in created
+    with app.state.planning_jobs.connect() as database:
+        database.execute("update planning_jobs set status='ready' where id=?", (created["id"],))
+    response = client.delete(f"{path}/{created['id']}")
+    assert response.json()["status"] == "ready"
+    assert "rpc/refund_ai_prompt" not in state["plan_calls"]
 
 
 def test_missing_key_is_explicit(planning):
@@ -147,7 +180,7 @@ def test_worker_rechecks_access_and_persists_result(tmp_path, monkeypatch):
         assert "private-user-token" not in json.dumps(finished)
 
     asyncio.run(execute())
-    assert calls == ["/rest/v1/rpc/workspace_access"]
+    assert calls == ["/rest/v1/rpc/workspace_access", "/rest/v1/rpc/reserve_ai_prompt"]
 
 
 @pytest.mark.parametrize("status", [200, 401, 429])

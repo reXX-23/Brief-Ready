@@ -92,3 +92,7 @@
 .assignmentOption small { color: #666; font-size: 12px; }
 .assignmentActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid #e2ddd6; }
 @media (max-width: 600px) { .assignmentOption { flex-wrap: wrap; } .assignmentSearch input { font-size: 16px; } }
+.planSummary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin: 0 0 20px; padding: 20px 24px; border: 1px solid #e6e0da; border-radius: 12px; background: #fff; }
+.planSummary strong { color: #171717; font-size: 15px; font-weight: 600; }
+.planSummary p { margin: 5px 0 0; color: #80776f; font-size: 12px; line-height: 1.6; }
+.planSummary button { min-height: 38px; padding: 8px 15px; font-size: 12px; }

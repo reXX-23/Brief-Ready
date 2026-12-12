@@ -54,6 +54,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
     } catch { throw new AuthProxyError(503, "Unable to reach workspace storage. Please try again."); }
     if (!upstream.ok) {
       const failure = await upstream.json().catch(() => null);
+      if (upstream.status === 402 && failure?.detail?.code === "plan_required") throw new AuthProxyError(402, failure.detail.message, undefined, failure.detail.feature);
       if (upstream.status === 422 && rejectsColumnLabels(failure)) throw new AuthProxyError(503, columnUpdateRequiredMessage);
       if (upstream.status === 422 && rejectsStatusOptions(failure)) throw new AuthProxyError(503, statusUpdateRequiredMessage);
       const storageMessages: Record<string, string> = {

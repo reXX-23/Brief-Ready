@@ -73,8 +73,8 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
           const next = [...new Set(names.split(/[\n,]+/).map((name) => name.trim()).filter(Boolean))];
           if (next.length > 20 || next.some((name) => name.length > 80)) { setError("Use up to 20 names, at most 80 characters each."); return; }
           if (await onContributorsChange(next)) close(); else setError("Contributor names could not be saved.");
-        }}><label htmlFor={`contributors-${brief.id}`}>Contributor names</label><textarea id={`contributors-${brief.id}`} value={names} onChange={(event) => setNames(event.target.value)} rows={4} maxLength={2000} />
-          {error && <p role="alert" className={styles.error}>{error}</p>}<Button type="submit">Save contributors</Button>
+        }}>{(pending) => <><label htmlFor={`contributors-${brief.id}`}>Contributor names</label><textarea id={`contributors-${brief.id}`} value={names} onChange={(event) => setNames(event.target.value)} rows={4} maxLength={2000} />
+          {error && <p role="alert" className={styles.error}>{error}</p>}<Button type="submit" disabled={pending} aria-busy={pending}>{pending ? "Saving…" : "Save contributors"}</Button></>}
         </AsyncForm>
       </details>}
     </div></div><div className={styles.carouselSlide} id={`${carouselId}-activity`} role="tabpanel" aria-labelledby={`${carouselId}-tab-activity`} aria-hidden={panel !== "activity"} inert={panel !== "activity"} tabIndex={0}><BriefActivityPanel briefId={brief.id} active={open && panel === "activity"} /></div></div></div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} ${count === 1 ? "person" : "people"} with access`}</span><button type="button" onClick={close}>Done</button></footer>

@@ -1,4 +1,7 @@
+"use client";
+
 import { useId } from "react";
+import { PreviewAccess } from "../../../features/plans/plan-gate";
 import { BriefAttachmentPreview } from "./brief-attachments";
 import { getBriefQuestions } from "./brief-fields";
 import type { Brief } from "./workspace-store";
@@ -7,6 +10,10 @@ import styles from "./brief-preview.module.css";
 const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export default function BriefPreview({ brief }: { brief: Brief }) {
+  return <PreviewAccess><PreviewDocument brief={brief} /></PreviewAccess>;
+}
+
+function PreviewDocument({ brief }: { brief: Brief }) {
   const prefix = useId();
   const answers = brief.answers ?? {};
   const questions = getBriefQuestions(brief).filter((question) => answers[question.id]?.trim() || question.attachments?.length || question.links?.length);
