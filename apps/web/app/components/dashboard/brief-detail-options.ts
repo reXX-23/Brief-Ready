@@ -1,4 +1,5 @@
 import type { BriefQuestion } from "./workspace-store";
+import type { BriefStatusOption } from "./workspace-types";
 
 export const detailCategories = ["Project", "Audience", "Scope", "Direction", "Planning", "Custom"];
 export const detailColors = [
@@ -22,4 +23,13 @@ export function detailStatus(question: BriefQuestion, answer: string) {
   const value = question.status ?? ((answer.trim() || question.attachments?.length) ? "in-progress" : "draft");
   const option = detailStatuses.find((status) => status.value === value) ?? detailStatuses[0];
   return { ...option, label: question.statusLabel?.trim() || option.label };
+}
+
+export function getStatusOptions(questions: readonly BriefQuestion[], saved?: BriefStatusOption[]): BriefStatusOption[] {
+  const options = saved?.length ? [...saved] : detailStatuses.map((option) => ({ label: option.label as string, status: option.value }));
+  for (const question of questions) {
+    const label = question.statusLabel?.trim();
+    if (label && !options.some((option) => option.label === label)) options.push({ label, status: question.status ?? "draft" });
+  }
+  return options;
 }

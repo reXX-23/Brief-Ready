@@ -72,6 +72,20 @@ class BriefQuestion(BaseModel):
 
 
 
+class BriefStatusOption(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    label: str = Field(min_length=1, max_length=40)
+    status: Literal["draft", "in-progress", "ready"]
+
+
+class BriefColumnLabels(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    detail: str | None = Field(default=None, min_length=1, max_length=80)
+    notes: str | None = Field(default=None, min_length=1, max_length=80)
+    category: str | None = Field(default=None, min_length=1, max_length=80)
+    status: str | None = Field(default=None, min_length=1, max_length=80)
+
+
 class BriefDocument(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: UUID
@@ -82,6 +96,8 @@ class BriefDocument(BaseModel):
     updatedAt: datetime | None = None
     questions: list[BriefQuestion] | None = Field(default=None, max_length=200)
     sections: list[str] = Field(default_factory=list, max_length=200)
+    columnLabels: BriefColumnLabels | None = None
+    statusOptions: list[BriefStatusOption] | None = Field(default=None, min_length=1, max_length=50)
     answers: dict[str, str] = Field(default_factory=dict)
     templateName: str | None = Field(default=None, max_length=160)
     members: list[str] = Field(default_factory=list, max_length=20)
@@ -97,6 +113,10 @@ class BriefDocument(BaseModel):
 
     @model_validator(mode="after")
     def bounded_content(self):
+        if self.statusOptions and len(
+            {option.label.casefold() for option in self.statusOptions}
+        ) != len(self.statusOptions):
+            raise ValueError("Status option names must be unique")
         if len(set(self.sections)) != len(self.sections) or any(
             not section.strip() or len(section) > 80 for section in self.sections
         ):
