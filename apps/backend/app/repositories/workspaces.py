@@ -19,6 +19,12 @@ class WorkspaceRepository:
             except ValueError:
                 data = {}
             code = data.get("code") if isinstance(data, dict) else None
+            if code == "PT409":
+                raise HTTPException(409, "Idempotency key was already used for different content")
+            if code == "PT410":
+                raise HTTPException(
+                    410, "The original brief was deleted. Use a new idempotency key"
+                )
             if code in ("PGRST202", "PGRST204", "PGRST205", "42P01", "42703"):
                 raise HTTPException(
                     503,

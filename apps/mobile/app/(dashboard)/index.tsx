@@ -1,5 +1,4 @@
-import { createPlanDraft, createTemplateBrief, generateId, templates } from '@repo/core';
-import type { Template } from '@repo/core';
+import { createPlanDraft, generateId } from '@repo/core';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
@@ -7,18 +6,15 @@ import { useRouter } from 'expo-router';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BriefLibrary } from '@/components/dashboard/brief-library';
 import { DashboardTopBar } from '@/components/dashboard/DashboardChrome';
 import { WelcomeSheet } from '@/components/dashboard/WelcomeSheet';
 import { Icon } from '@/components/icons/Icon';
-import { AppKeyboardAwareScrollView } from '@/components/layout/KeyboardController';
+import { AppKeyboardAvoidingView } from '@/components/layout/KeyboardController';
 import { SafeScreen } from '@/components/layout/SafeScreen';
 import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
 import type { ThemeColors } from '@/theme/tokens';
-
-const CATEGORIES = ['Website', 'App', 'Design', 'Campaign'] as const;
 
 export default function DashboardHomeScreen() {
   return (
@@ -35,31 +31,9 @@ function DashboardHomeContent() {
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [request, setRequest] = useState('');
-  const [categoryIndex, setCategoryIndex] = useState(0);
   const [error, setError] = useState('');
 
-  const category = CATEGORIES[categoryIndex] ?? 'Website';
   const firstName = profile.name.trim().split(/\s+/)[0] || 'there';
-
-  function cycleCategory() {
-    void Haptics.selectionAsync();
-    setCategoryIndex((current) => (current + 1) % CATEGORIES.length);
-  }
-
-  function handleCreatePlan() {
-    const trimmed = request.trim();
-    if (!trimmed) return;
-    Keyboard.dismiss();
-    const brief = createPlanDraft(trimmed, category);
-    if (!save({ briefs: [brief, ...workspace.briefs] })) {
-      setError('Your brief could not be saved. Free up device storage and try again.');
-      return;
-    }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setRequest('');
-    setError('');
-    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`);
-  }
 
   async function handleUploadSource() {
     try {
@@ -74,10 +48,7 @@ function DashboardHomeContent() {
         return;
       }
       const text = await FileSystem.readAsStringAsync(asset.uri);
-      const saved = save({
-        sources: [{ id: generateId(), name: asset.name, text }, ...workspace.sources],
-      });
-      if (!saved) {
+      if (!save({ sources: [{ id: generateId(), name: asset.name, text }, ...workspace.sources] })) {
         setError('This source could not be saved.');
         return;
       }
@@ -88,134 +59,121 @@ function DashboardHomeContent() {
     }
   }
 
-  function applyTemplate(template: Template) {
-    const brief = createTemplateBrief(template, generateId(), new Date().toISOString());
+  function handleCreatePlan() {
+    const trimmed = request.trim();
+    if (!trimmed) return;
+    Keyboard.dismiss();
+    const brief = createPlanDraft(trimmed, 'Website');
     if (!save({ briefs: [brief, ...workspace.briefs] })) {
-      setError('Your template could not be saved.');
+      setError('Your brief could not be saved. Free up device storage and try again.');
       return;
     }
-    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}`);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setRequest('');
+    setError('');
+    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`);
   }
 
   const hasText = !!request.trim();
 
   return (
-    <SafeScreen backgroundColor={isDark ? colors.background : '#f8f7f5'}>
-      <DashboardTopBar />
-      <AppKeyboardAwareScrollView contentContainerStyle={styles.scroll}>
-        <Pressable onPress={Keyboard.dismiss} accessible={false} style={styles.dismissWrap}>
-          {/* Personalized Greeting */}
-          <View style={styles.greeting}>
-            <Text style={styles.greetingLine}>
-              Hi {firstName}
-              <Text style={styles.greetingDot}>.</Text>
-            </Text>
-            <Text style={styles.greetingSub}>What will you brief next?</Text>
-          </View>
+    <SafeScreen backgroundColor={isDark ? colors.background : '#edeef0'}>
+      <DashboardTopBar showBrand={false} backgroundColor={isDark ? colors.background : '#edeef0'} />
+      <AppKeyboardAvoidingView automaticOffset>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}>
+          <Pressable onPress={Keyboard.dismiss} accessible={false} style={styles.dismissWrap}>
+            {/* Personalized Greeting */}
+            <View style={styles.greeting}>
+              <Text style={styles.greetingLine}>
+                Hi {firstName}
+                <Text style={styles.greetingDot}>.</Text>
+              </Text>
+              <Text style={styles.greetingSub}>What will you brief next?</Text>
+            </View>
 
-          {/* Base44 Dark Composer Card */}
-          <View style={styles.composerCard}>
-            <TextInput
-              value={request}
-              onChangeText={(value) => {
-                setRequest(value);
-                if (error) setError('');
-              }}
-              placeholder="Describe the brief you want to create..."
-              placeholderTextColor={colors.textMuted}
-              multiline
-              maxLength={10_000}
-              style={styles.composerInput}
-            />
-            <View style={styles.composerToolbar}>
-              <Pressable
-                onPress={() => void handleUploadSource()}
-                accessibilityLabel="Attach text source"
-                style={styles.toolSquare}>
-                <Icon name="plus" size={18} color={colors.foreground} />
-              </Pressable>
-
-              <Pressable onPress={cycleCategory} style={styles.toolPill}>
-                <Icon name="sparkles" size={15} color={colors.foreground} />
-                <Text style={styles.toolLabel}>{category}</Text>
-              </Pressable>
-
-              <Pressable onPress={() => router.push('/(dashboard)/briefs')} style={styles.toolPill}>
-                <Text style={styles.toolLabel}>Plan</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => router.push('/(dashboard)/templates')}
-                accessibilityLabel="Browse templates"
-                style={styles.toolSquare}>
-                <Icon name="templates" size={16} color={colors.foreground} />
-              </Pressable>
-
-              <Pressable
-                onPress={handleCreatePlan}
-                disabled={!hasText}
-                accessibilityRole="button"
-                accessibilityLabel="Create brief plan"
-                style={[styles.submitBtn, hasText && styles.submitActive]}>
-                <Icon
-                  name="arrow"
-                  size={18}
-                  color={hasText ? colors.primaryText : colors.textMuted}
+            {/* Brief composer */}
+            <View style={styles.composerCard}>
+              <View style={styles.composerInputWrap}>
+                <TextInput
+                  value={request}
+                  onChangeText={(value) => {
+                    setRequest(value);
+                    if (error) setError('');
+                  }}
+                  placeholder="Ask BriefReady..."
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  maxLength={10_000}
+                  style={styles.composerInput}
                 />
-              </Pressable>
-            </View>
-          </View>
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          <BriefLibrary />
-
-          {/* Starter Templates Strip */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Templates</Text>
-              <Pressable onPress={() => router.push('/(dashboard)/templates')}>
-                <Text style={styles.seeAll}>Explore</Text>
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.templateRow}>
-              {templates.slice(0, 4).map((template) => (
+              </View>
+              <View style={styles.composerToolbar}>
                 <Pressable
-                  key={template.name}
-                  onPress={() => applyTemplate(template)}
-                  style={styles.templateCard}>
-                  <Text style={styles.templateCategory}>{template.category}</Text>
-                  <Text style={styles.templateName} numberOfLines={2}>
-                    {template.name}
-                  </Text>
-                  <Text style={styles.templateDesc} numberOfLines={2}>
-                    {template.description}
-                  </Text>
+                  onPress={() => void handleUploadSource()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Attach text source"
+                  style={styles.attachmentBtn}>
+                  <Icon name="attachment" size={20} color={isDark ? '#edf0f5' : '#414956'} />
                 </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </AppKeyboardAwareScrollView>
+
+                <Pressable
+                  onPress={() => router.push('/(dashboard)/briefs')}
+                  accessibilityRole="button"
+                  style={styles.toolPill}>
+                  <Text style={styles.toolLabel}>Plan</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => router.push('/(dashboard)/templates')}
+                  accessibilityRole="button"
+                  style={[styles.toolPill, styles.templatesPill]}>
+                  <Text style={[styles.toolLabel, styles.templatesLabel]}>Templates</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleCreatePlan}
+                  disabled={!hasText}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create brief plan"
+                  accessibilityState={{ disabled: !hasText }}
+                  style={[styles.submitBtn, !hasText && styles.submitDisabled]}>
+                  <Icon
+                    name="arrow"
+                    size={20}
+                    color="#ffffff"
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          </Pressable>
+        </ScrollView>
+      </AppKeyboardAvoidingView>
     </SafeScreen>
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     scroll: {
+      flexGrow: 1,
       padding: 16,
-      paddingBottom: 32,
+      paddingBottom: 12,
     },
     dismissWrap: {
+      flex: 1,
       gap: 22,
     },
     greeting: {
+      flex: 1,
       alignItems: 'center',
-      paddingTop: 10,
+      justifyContent: 'center',
+      paddingVertical: 24,
       gap: 2,
     },
     greetingLine: {
@@ -236,16 +194,21 @@ const createStyles = (colors: ThemeColors) =>
       textAlign: 'center',
     },
     composerCard: {
-      backgroundColor: colors.surface,
+      height: 150,
+      backgroundColor: isDark ? colors.surface : '#ffffff',
       borderRadius: radii.xl,
       borderWidth: 1,
-      borderColor: colors.borderStrong,
+      borderColor: isDark ? colors.borderStrong : '#ffffff',
       padding: 14,
-      gap: 14,
+      overflow: 'hidden',
+    },
+    composerInputWrap: {
+      height: 70,
     },
     composerInput: {
-      minHeight: 82,
-      maxHeight: 160,
+      flex: 1,
+      paddingHorizontal: 0,
+      paddingVertical: 6,
       fontFamily: fonts.body,
       fontSize: 16,
       color: colors.foreground,
@@ -253,98 +216,61 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 22,
     },
     composerToolbar: {
+      position: 'absolute',
+      left: 14,
+      right: 14,
+      bottom: 14,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 6,
     },
-    toolSquare: {
-      width: 40,
-      height: 40,
+    attachmentBtn: {
+      width: 44,
+      height: 44,
       borderRadius: 12,
-      backgroundColor: colors.surfaceMuted,
+      backgroundColor: isDark ? '#36383c' : '#e9ebef',
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: isDark ? '#50545b' : '#cdd2da',
       alignItems: 'center',
       justifyContent: 'center',
     },
     toolPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      height: 40,
-      paddingHorizontal: 13,
-      borderRadius: 12,
+      height: 34,
+      paddingHorizontal: 10,
+      borderRadius: radii.pill,
       backgroundColor: colors.surfaceMuted,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    toolLabel: {
-      fontFamily: fonts.medium,
-      fontSize: 14,
-      color: colors.foreground,
-    },
-    submitBtn: {
-      marginLeft: 'auto',
-      width: 40,
-      height: 40,
-      borderRadius: 12,
-      backgroundColor: colors.surfaceSubtle,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    submitActive: {
-      backgroundColor: colors.primary,
+    toolLabel: {
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      color: colors.foreground,
+    },
+    templatesPill: {
+      backgroundColor: isDark ? '#36383c' : '#e9ebef',
+      borderColor: isDark ? '#50545b' : '#cdd2da',
+      paddingHorizontal: 12,
+    },
+    templatesLabel: {
+      color: isDark ? '#edf0f5' : '#414956',
+    },
+    submitBtn: {
+      marginLeft: 'auto',
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: '#ff7a38',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    submitDisabled: {
+      opacity: 0.45,
     },
     errorText: {
       fontSize: 13,
       color: colors.danger,
-    },
-    section: {
-      gap: 12,
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    sectionTitle: {
-      fontFamily: fonts.heading,
-      fontSize: 18,
-      color: colors.foreground,
-    },
-    seeAll: {
-      fontFamily: fonts.medium,
-      fontSize: 13,
-      color: colors.textSecondary,
-    },
-    templateRow: {
-      gap: 10,
-    },
-    templateCard: {
-      width: 210,
-      backgroundColor: colors.surface,
-      borderRadius: radii.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: 14,
-      gap: 6,
-    },
-    templateCategory: {
-      fontFamily: fonts.heading,
-      fontSize: 11,
-      color: colors.accent,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
-    templateName: {
-      fontFamily: fonts.heading,
-      fontSize: 15,
-      color: colors.foreground,
-    },
-    templateDesc: {
-      fontFamily: fonts.body,
-      fontSize: 12,
-      color: colors.textSecondary,
-      lineHeight: 17,
     },
   });

@@ -11,6 +11,7 @@ const workspaces = new Map();
 const oauthRequests = new Map();
 const oauthCodes = new Map();
 const issuedOAuthTokens = new Map();
+const mcpCreations = new Map();
 const mcpUser1 = "c962a416-a226-4ee8-8b7f-f6659b889770";
 const mcpUser2 = "d962a416-a226-4ee8-8b7f-f6659b889771";
 const mcpBriefs = [
@@ -60,18 +61,69 @@ createServer(async (request, response) => {
   for await (const chunk of request) text += chunk;
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
-  if (request.url.startsWith("/api/v1/mcp/briefs")) {
+  if (request.url.startsWith("/api/v1/mcp/")) {
     const actor = token === "test-oauth-1" ? mcpUser1 : token === "test-oauth-2" ? mcpUser2 : issuedOAuthTokens.get(token);
     if (!actor) return reply(401, {});
     const url = new URL(request.url, "http://localhost");
     const workspaceId = "44444444-4444-4444-8444-444444444444";
+    const owned = [...workspaces.values()].filter((workspace) => workspace.owner === actor);
+    if (url.pathname === "/api/v1/mcp/workspaces") return reply(200, { workspaces: owned.map((workspace) => ({ workspace_id: workspace.id, name: workspace.name, can_create: true })) });
+    if (url.pathname === "/api/v1/mcp/brief-rules") return reply(200, {
+      schema_version: 1, categories: ["Website", "App", "Design", "Campaign"], statuses: ["draft", "in-progress", "ready"],
+      priorities: ["Must-have", "Should-have", "Later"], detail_fields: ["id", "label", "section", "notes", "priority", "milestone"],
+      limits: { details: 200 }, storage: { notes: "answers[detail.id]" }, workflow: ["Review before saving"],
+      unsupported: ["column customization"], clearing_properties: "null clears optional properties",
+    });
+    const savedResult = (workspace, document) => ({ brief_id: document.id, workspace_id: workspace.id, version: document.version, document,
+      editor_url: `http://127.0.0.1:3100/dashboard/briefs/${document.id}?workspace=${workspace.id}`,
+      preview_url: `http://127.0.0.1:3100/dashboard/briefs/${document.id}/preview?workspace=${workspace.id}` });
+    if (request.method === "POST" && url.pathname === "/api/v1/mcp/briefs") {
+      const workspace = owned.find((item) => item.id === body.workspace_id);
+      if (!workspace) return reply(403, {});
+      const key = `${actor}:${workspace.id}:${body.idempotency_key}`;
+      const previous = mcpCreations.get(key);
+      if (previous) {
+        if (previous.payload !== JSON.stringify(body)) return reply(409, {});
+        return reply(200, savedResult(workspace, workspace.briefs.find((item) => item.id === previous.id)));
+      }
+      const document = { id: randomUUID(), title: body.title, request: body.request, category: body.category,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), version: 1,
+        sections: body.sections ?? [], questions: body.details.map((detail) => { const row = { hint: "", ...detail }; delete row.notes; return row; }),
+        answers: Object.fromEntries(body.details.map((detail) => [detail.id, detail.notes ?? ""])) };
+      workspace.briefs.unshift(document);
+      mcpCreations.set(key, { id: document.id, payload: JSON.stringify(body) });
+      return reply(200, savedResult(workspace, document));
+    }
+    const identifier = url.pathname.split("/").at(-1);
+    const storedWorkspace = owned.find((workspace) => workspace.briefs.some((document) => document.id === identifier));
+    if (storedWorkspace) {
+      const document = storedWorkspace.briefs.find((item) => item.id === identifier);
+      if (request.method === "PATCH") {
+        if (document.version !== body.expected_version) return reply(409, {});
+        for (const field of ["title", "request", "category"]) if (body[field] !== undefined) document[field] = body[field];
+        for (const { detail_id, changes } of body.details ?? []) {
+          const detail = document.questions.find((item) => item.id === detail_id);
+          if (!detail) return reply(422, {});
+          for (const [field, value] of Object.entries(changes)) {
+            if (field === "notes") document.answers[detail_id] = value;
+            else if (value === null) delete detail[field];
+            else detail[field] = value;
+          }
+        }
+        document.version++;
+        document.updatedAt = new Date().toISOString();
+      }
+      return reply(200, savedResult(storedWorkspace, document));
+    }
+    if (request.method === "PATCH") return reply(403, {});
     const visible = mcpBriefs.filter((brief) => brief.readers.includes(actor));
-    const summary = ({ readers, ...brief }) => ({ ...brief, workspace_id: workspaceId, category: "Website", version: 1,
+    const summary = (brief) => ({ brief_id: brief.brief_id, title: brief.title, workspace_id: workspaceId, category: "Website", version: 1,
       created_at: "2026-12-12T00:00:00Z", updated_at: "2026-12-12T00:00:00Z" });
     if (url.pathname === "/api/v1/mcp/briefs") {
       const filtered = url.searchParams.has("workspace_id") && url.searchParams.get("workspace_id") !== workspaceId ? [] : visible;
       const offset = Number(url.searchParams.get("offset") || 0), limit = Number(url.searchParams.get("limit") || 20);
-      return reply(200, { briefs: filtered.slice(offset, offset + limit).map(summary), next_offset: filtered.length > offset + limit ? offset + limit : null });
+      const all = [...filtered.map(summary), ...owned.filter((workspace) => !url.searchParams.has("workspace_id") || url.searchParams.get("workspace_id") === workspace.id).flatMap((workspace) => workspace.briefs.map((document) => ({ brief_id: document.id, workspace_id: workspace.id, title: document.title, category: document.category, version: document.version, created_at: document.createdAt, updated_at: document.updatedAt })))];
+      return reply(200, { briefs: all.slice(offset, offset + limit), next_offset: all.length > offset + limit ? offset + limit : null });
     }
     const brief = visible.find((item) => item.brief_id === url.pathname.split("/").at(-1));
     return brief ? reply(200, { brief_id: brief.brief_id, workspace_id: workspaceId, version: 1,

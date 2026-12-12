@@ -88,6 +88,7 @@ export default function ConsentScreen({ authorizationId }: { authorizationId?: s
       {scopes.length ? <ul className={styles.permissions}>{scopes.map((scope) => <li key={scope}>
         {permissions[scope] || `Access requested: ${scope}`} <span>({scope})</span>
       </li>)}</ul> : <p>No additional identity permissions requested.</p>}
+      <p>Connected apps can read your accessible briefs and create or edit briefs wherever you have edit access.</p>
       <p className={styles.note}>Allow this connection only if you trust this app. Your existing account permissions apply to its actions.</p>
       <div className={styles.actions} aria-busy={decision.isPending || decision.isSuccess}>
         <button type="button" onClick={() => decision.mutate("deny")} disabled={decision.isPending || decision.isSuccess}>Deny</button>

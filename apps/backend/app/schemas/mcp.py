@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.workspace import BriefDocument
 
@@ -26,3 +27,91 @@ class BriefRead(BaseModel):
     workspace_id: UUID
     version: int
     document: BriefDocument
+
+
+class DetailChanges(BaseModel):
+    """Only these fields are writable; omitted properties remain unchanged."""
+
+    model_config = ConfigDict(extra="forbid")
+    label: str | None = Field(default=None, min_length=1, max_length=300)
+    section: str | None = Field(default=None, min_length=1, max_length=80)
+    notes: str | None = Field(default=None, max_length=100_000)
+    hint: str | None = Field(default=None, max_length=20_000)
+    status: Literal["draft", "in-progress", "ready"] | None = None
+    priority: Literal["Must-have", "Should-have", "Later"] | None = None
+    milestone: str | None = Field(default=None, max_length=80)
+    tone: Literal["neutral", "green", "blue", "amber", "purple"] | None = None
+    pillLabel: str | None = Field(default=None, max_length=40)
+    statusLabel: str | None = Field(default=None, max_length=40)
+    links: list[str] | None = Field(default=None, max_length=20)
+
+    @model_validator(mode="after")
+    def valid_changes(self):
+        for name in self.model_fields_set:
+            value = getattr(self, name)
+            if name in {"label", "section", "notes", "hint", "links"} and value is None:
+                raise ValueError(f"{name} cannot be null")
+            if name in {"label", "section"} and not value.strip():
+                raise ValueError(f"{name} cannot be blank")
+        for link in self.links or []:
+            if len(link) > 2000 or not link.startswith(("http://", "https://")):
+                raise ValueError("Reference links must be HTTP or HTTPS URLs")
+        return self
+
+
+class NewDetail(DetailChanges):
+    id: str = Field(min_length=1, max_length=160, pattern=r"^[a-zA-Z0-9_-]+$")
+    label: str = Field(min_length=1, max_length=300)
+    section: str = Field(min_length=1, max_length=80)
+    notes: str = Field(default="", max_length=100_000)
+    hint: str = Field(default="", max_length=20_000)
+    links: list[str] = Field(default_factory=list, max_length=20)
+
+
+class CreateBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workspace_id: UUID
+    idempotency_key: str = Field(min_length=1, max_length=128, pattern=r"^[a-zA-Z0-9_-]+$")
+    title: str = Field(min_length=1, max_length=160)
+    request: str = Field(max_length=50_000)
+    category: Literal["Website", "App", "Design", "Campaign"]
+    sections: list[str] = Field(default_factory=list, max_length=200)
+    details: list[NewDetail] = Field(default_factory=list, max_length=200)
+
+
+class DetailUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    detail_id: str = Field(min_length=1, max_length=160)
+    changes: DetailChanges
+
+    @model_validator(mode="after")
+    def not_empty(self):
+        if not self.changes.model_fields_set:
+            raise ValueError("At least one detail property must be supplied")
+        return self
+
+
+class UpdateBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: int = Field(ge=1, strict=True)
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    request: str | None = Field(default=None, max_length=50_000)
+    category: Literal["Website", "App", "Design", "Campaign"] | None = None
+    details: list[DetailUpdate] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def valid_update(self):
+        supplied = self.model_fields_set & {"title", "request", "category"}
+        if any(getattr(self, name) is None for name in supplied):
+            raise ValueError("Brief properties cannot be null")
+        if not supplied and not self.details:
+            raise ValueError("At least one change is required")
+        ids = [detail.detail_id for detail in self.details]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Each detail may be updated only once per request")
+        return self
+
+
+class BriefWrite(BriefRead):
+    editor_url: str
+    preview_url: str

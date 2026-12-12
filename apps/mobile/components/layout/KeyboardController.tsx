@@ -1,5 +1,5 @@
-import Constants, { ExecutionEnvironment } from "expo-constants";
-import type { ReactNode } from "react";
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import type { ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView as RNKeyboardAvoidingView,
@@ -8,11 +8,11 @@ import {
   ScrollView,
   StyleSheet,
   View,
-} from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+} from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type KeyboardControllerModule = typeof import("react-native-keyboard-controller");
+type KeyboardControllerModule = typeof import('react-native-keyboard-controller');
 
 let nativeModule: KeyboardControllerModule | null = null;
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -20,7 +20,7 @@ const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreCl
 if (!isExpoGo) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    nativeModule = require("react-native-keyboard-controller") as KeyboardControllerModule;
+    nativeModule = require('react-native-keyboard-controller') as KeyboardControllerModule;
   } catch {
     nativeModule = null;
   }
@@ -59,20 +59,26 @@ type AvoidingProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   keyboardVerticalOffset?: number;
+  automaticOffset?: boolean;
 };
 
 /**
  * Custom KeyboardAvoidingView tuned for iOS and Android (old & edge-to-edge) across Expo Go & Dev Builds.
  */
-export function AppKeyboardAvoidingView({ children, style, keyboardVerticalOffset = 0 }: AvoidingProps) {
+export function AppKeyboardAvoidingView({
+  children,
+  style,
+  keyboardVerticalOffset = 0,
+  automaticOffset = false,
+}: AvoidingProps) {
   if (nativeModule?.KeyboardAvoidingView) {
     const NativeAvoiding = nativeModule.KeyboardAvoidingView;
     return (
       <NativeAvoiding
-        behavior={Platform.OS === "ios" ? "padding" : "translate-with-padding"}
+        automaticOffset={automaticOffset}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'translate-with-padding'}
         keyboardVerticalOffset={keyboardVerticalOffset}
-        style={[styles.flex, style]}
-      >
+        style={[styles.flex, style]}>
         {children}
       </NativeAvoiding>
     );
@@ -81,10 +87,9 @@ export function AppKeyboardAvoidingView({ children, style, keyboardVerticalOffse
   return (
     <RNKeyboardAvoidingView
       // Android uses softwareKeyboardLayoutMode="resize" in app.json, so only iOS needs padding avoidance
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={keyboardVerticalOffset}
-      style={[styles.flex, style]}
-    >
+      style={[styles.flex, style]}>
       {children}
     </RNKeyboardAvoidingView>
   );
@@ -117,8 +122,7 @@ export function AppKeyboardAwareScrollView({
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         style={[styles.flex, style]}
-        contentContainerStyle={contentContainerStyle}
-      >
+        contentContainerStyle={contentContainerStyle}>
         {children}
       </NativeAwareScroll>
     );
@@ -130,8 +134,7 @@ export function AppKeyboardAwareScrollView({
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       style={[styles.flex, style]}
-      contentContainerStyle={contentContainerStyle}
-    >
+      contentContainerStyle={contentContainerStyle}>
       {children}
     </ScrollView>
   );
@@ -153,16 +156,17 @@ export function StickyKeyboardBar({ children, style }: StickyBarProps) {
     return (
       <NativeSticky
         offset={{ closed: 0, opened: Math.max(0, insets.bottom - 8) }}
-        style={[styles.sticky, { paddingBottom: Math.max(12, insets.bottom) }, style]}
-      >
+        style={[styles.sticky, { paddingBottom: Math.max(12, insets.bottom) }, style]}>
         {children}
       </NativeSticky>
     );
   }
 
   return (
-    <RNKeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={[styles.sticky, { paddingBottom: Math.max(12, insets.bottom) }, style]}>{children}</View>
+    <RNKeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[styles.sticky, { paddingBottom: Math.max(12, insets.bottom) }, style]}>
+        {children}
+      </View>
     </RNKeyboardAvoidingView>
   );
 }
@@ -172,6 +176,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sticky: {
-    width: "100%",
+    width: '100%',
   },
 });

@@ -49,7 +49,9 @@ async function handle(request: Request) {
       return new Response(null, { status: 405, headers });
     }
     // A fresh server per request prevents one user's identity leaking into another call.
-    const server = new McpServer({ name: "briefready", version: "0.1.0" });
+    const server = new McpServer({ name: "briefready", version: "0.2.0" }, {
+      instructions: "BriefReady owns the saved brief, permissions and editor. Before drafting or writing, call get_brief_rules. For creation, call list_workspaces and choose an authorized destination. Ask essential questions, show the draft or change summary, and obtain the user's approval before a write. Never claim an application was built when only a brief was saved. Retain creation keys for exact retries. Read current versions before targeted updates; reread and review after conflicts.",
+    });
     registerBriefTools(server, token);
     server.registerTool("whoami", {
       description: "Return the authenticated user's ID.",

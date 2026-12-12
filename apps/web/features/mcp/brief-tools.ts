@@ -3,6 +3,7 @@ import "server-only";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { backendApiUrl } from "../auth/server";
+import { registerBriefWriteTools } from "./brief-write-tools";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const summary = z.object({
@@ -15,10 +16,12 @@ const readOutput = z.object({
   document: z.record(z.string(), z.unknown()),
 });
 
-async function briefRequest<T extends Record<string, unknown>>(path: string, token: string, schema: z.ZodType<T>) {
+export async function briefRequest<T extends Record<string, unknown>>(path: string, token: string, schema: z.ZodType<T>, body?: unknown, method = "GET") {
   try {
-    const response = await fetch(backendApiUrl(`mcp/briefs${path}`), {
-      headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+    const response = await fetch(backendApiUrl(`mcp${path}`), {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) }, cache: "no-store",
+      body: body === undefined ? undefined : JSON.stringify(body),
       redirect: "error", signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) {
@@ -26,14 +29,22 @@ async function briefRequest<T extends Record<string, unknown>>(path: string, tok
         401: "Your session has expired. Reconnect and authenticate again.",
         403: "Access to this brief is denied.",
         404: "Brief not found or access is denied.",
-        422: "Invalid brief ID or pagination parameters.",
+        409: "The brief changed or this creation key was used for other content. Read the brief again; for creation, retry the exact approved content with the same key or use a new key for a new brief.",
+        410: "The original brief was deleted. Use a new idempotency key for a new creation.",
+        422: "Invalid brief content, ID, version or parameters. Check get_brief_rules and the tool schema.",
       };
-      return { isError: true, content: [{ type: "text" as const, text: messages[response.status] || "Brief storage is unavailable. Please try again." }] };
+      const data = await response.json().catch(() => null);
+      let message = messages[response.status] || "Brief storage is unavailable. Please try again.";
+      if (response.status === 422 && Array.isArray(data?.detail)) {
+        message += " " + data.detail.slice(0, 5).map((error: { loc?: unknown[]; msg?: string }) => `${error.loc?.join(".")}: ${error.msg}`).join("; ");
+      }
+      if (response.status === 503 && data?.detail?.code === "workspace_schema_missing") message = "Apply the BriefReady workspace and MCP write migrations before retrying.";
+      return { isError: true, content: [{ type: "text" as const, text: message }] };
     }
     const output = schema.parse(await response.json());
     return { content: [{ type: "text" as const, text: JSON.stringify(output) }], structuredContent: output };
   } catch {
-    return { isError: true, content: [{ type: "text" as const, text: "Unable to read briefs. Please try again." }] };
+    return { isError: true, content: [{ type: "text" as const, text: "BriefReady could not complete the request. For a creation retry, reuse the exact content and idempotency key. For an update, read the saved version before retrying." }] };
   }
 }
 
@@ -49,11 +60,12 @@ export function registerBriefTools(server: McpServer, token: string) {
   }, async ({ workspace_id, limit, offset }) => {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (workspace_id) params.set("workspace_id", workspace_id);
-    return briefRequest(`?${params}`, token, listOutput);
+    return briefRequest(`/briefs?${params}`, token, listOutput);
   });
   server.registerTool("read_brief", {
     description: "Read a saved brief by its brief_id from list_briefs. Access requires workspace membership or an explicit brief share. Returns text, questions, answers and attachment metadata; attachment files are not downloaded.",
     inputSchema: { brief_id: z.string().uuid().describe("The brief_id returned by list_briefs.") },
     outputSchema: readOutput, annotations,
-  }, async ({ brief_id }) => briefRequest(`/${encodeURIComponent(brief_id)}`, token, readOutput));
+  }, async ({ brief_id }) => briefRequest(`/briefs/${encodeURIComponent(brief_id)}`, token, readOutput));
+  registerBriefWriteTools(server, token, briefRequest);
 }

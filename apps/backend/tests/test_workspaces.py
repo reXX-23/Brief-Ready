@@ -70,6 +70,7 @@ def workspace_client():
         "fail": None,
         "code": None,
         "uploads": 0,
+        "mcp_creations": {},
     }
     users = {
         "owner-token": OWNER,
@@ -82,6 +83,7 @@ def workspace_client():
         OTHER_WORKSPACE: {OTHER: "owner"},
     }
     names = {WORKSPACE: "My Studio", OTHER_WORKSPACE: "Other Studio"}
+    state["memberships"] = memberships
 
     def role(actor, workspace):
         return memberships.get(workspace, {}).get(actor)
@@ -296,6 +298,25 @@ def workspace_client():
                 "text": body["p_text"],
             }
             state["sources"][identifier] = row
+            return httpx.Response(200, json=row)
+        if path == "create_mcp_brief":
+            key = (actor, workspace, body["p_key"])
+            previous = state["mcp_creations"].get(key)
+            if previous:
+                if previous["fingerprint"] != body["p_fingerprint"]:
+                    return error("PT409", 409)
+                row = state["briefs"].get(previous["id"])
+                return httpx.Response(200, json=row) if row else error("PT410", 410)
+            identifier = body["p_document"]["id"]
+            row = {
+                "id": identifier,
+                "workspace_id": workspace,
+                "version": 1,
+                "document": deepcopy(body["p_document"]),
+            }
+            state["briefs"][identifier] = row
+            state["versions"].append(deepcopy(row))
+            state["mcp_creations"][key] = {"fingerprint": body["p_fingerprint"], "id": identifier}
             return httpx.Response(200, json=row)
         identifier = body["p_brief"]
         previous = state["briefs"].get(identifier)

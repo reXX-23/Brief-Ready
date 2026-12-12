@@ -1,6 +1,7 @@
 """Opt-in verification against real Supabase RLS; cleans up only its random resources."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import httpx
@@ -129,6 +130,89 @@ def test_live_mcp_private_briefs_membership_guest_and_revocation():
                 assert revoked.is_success
                 assert client.get(path, headers=member).status_code == 404
                 assert client.get("/api/v1/mcp/briefs", headers=member).json()["briefs"] == []
+
+                # Real SQL checks for serialized creation retries and optimistic updates.
+                draft = {
+                    "workspace_id": workspace_id,
+                    "idempotency_key": uuid4().hex,
+                    "title": "MCP live shopping app",
+                    "request": "A shopping application",
+                    "category": "App",
+                    "details": [
+                        {
+                            "id": "cart",
+                            "label": "Cart",
+                            "section": "Features",
+                            "notes": "Preserve this note",
+                            "priority": "Should-have",
+                        }
+                    ],
+                }
+
+                def create_mcp(_):
+                    return client.post("/api/v1/mcp/briefs", headers=owner, json=draft)
+
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    creations = list(pool.map(create_mcp, range(2)))
+                assert [response.status_code for response in creations] == [200, 200]
+                saved = creations[0].json()
+                assert saved["brief_id"] == creations[1].json()["brief_id"]
+                assert saved["version"] == creations[1].json()["version"] == 1
+                assert (
+                    client.post(
+                        "/api/v1/mcp/briefs",
+                        headers=owner,
+                        json={**draft, "title": "Different content"},
+                    ).status_code
+                    == 409
+                )
+                edit_path = f"/api/v1/mcp/briefs/{saved['brief_id']}"
+
+                def update_mcp(index):
+                    return client.patch(
+                        edit_path,
+                        headers=owner,
+                        json={
+                            "expected_version": 1,
+                            "details": [
+                                {"detail_id": "cart", "changes": {"milestone": f"Phase {index}"}}
+                            ],
+                        },
+                    )
+
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    updates = list(pool.map(update_mcp, range(2)))
+                assert sorted(response.status_code for response in updates) == [200, 409]
+                assert (
+                    client.get(edit_path, headers=owner).json()["document"]["answers"]["cart"]
+                    == "Preserve this note"
+                )
+                viewer = admin.post(
+                    "/rest/v1/workspace_members",
+                    json={
+                        "workspace_id": workspace_id,
+                        "user_id": users[1],
+                        "role": "viewer",
+                    },
+                )
+                assert viewer.is_success
+                assert (
+                    client.post("/api/v1/mcp/briefs", headers=member, json=draft).status_code == 403
+                )
+                assert (
+                    client.patch(
+                        edit_path, headers=member, json={"expected_version": 2, "title": "Denied"}
+                    ).status_code
+                    == 403
+                )
+                deleted = client.delete(
+                    f"/api/v1/workspaces/{workspace_id}/briefs/{saved['brief_id']}?version=2",
+                    headers=owner,
+                )
+                assert deleted.status_code == 204
+                assert (
+                    client.post("/api/v1/mcp/briefs", headers=owner, json=draft).status_code == 410
+                )
             finally:
                 cleanup_ok = True
                 for identifier in workspaces:

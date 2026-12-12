@@ -14,7 +14,12 @@ class WorkspaceBodyLimit:
         if (
             scope["type"] != "http"
             or not scope["path"].startswith(
-                ("/api/v1/workspaces", "/api/v1/shared-briefs", "/api/v1/invitations")
+                (
+                    "/api/v1/workspaces",
+                    "/api/v1/shared-briefs",
+                    "/api/v1/invitations",
+                    "/api/v1/mcp",
+                )
             )
             or scope["method"] not in {"POST", "PUT", "PATCH"}
         ):

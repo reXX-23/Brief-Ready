@@ -45,6 +45,8 @@ for project configuration and [SETUP_STORAGE.md](SETUP_STORAGE.md) for persisted
 setup, its SQL migration, and verification commands.
 See [WORKSPACE_STORAGE.md](WORKSPACE_STORAGE.md) for the first workspace/brief storage
 milestone, its database migration, API contract, and optional live database checks.
+See [MCP_WRITES.md](MCP_WRITES.md) for MCP draft creation, targeted edits, retry safety,
+the required migration, and verification.
 
 ## Configuration
 

@@ -1,15 +1,58 @@
-"""Read-only MCP data API, using the requesting user's token and existing RLS."""
+"""MCP data API, using the requesting user's token and existing RLS."""
 
-from copy import deepcopy
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.dependencies import CurrentUser, WorkspaceServiceDependency
-from app.schemas.mcp import BriefList, BriefRead
-from app.services.workspaces import attachments
+from app.api.dependencies import CurrentUser, WorkspaceServiceDependency, get_request_settings
+from app.core.config import Settings
+from app.schemas.mcp import BriefList, BriefRead, BriefWrite, CreateBrief, UpdateBrief
+from app.services.mcp_briefs import McpBriefService, drafting_rules, public_brief
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
+RequestSettings = Annotated[Settings, Depends(get_request_settings)]
+
+
+@router.get("/workspaces")
+async def list_workspaces(user: CurrentUser, service: WorkspaceServiceDependency):
+    return await McpBriefService(service, "").workspaces()
+
+
+@router.get("/brief-rules")
+def get_brief_rules(user: CurrentUser):
+    return drafting_rules()
+
+
+@router.post(
+    "/briefs",
+    response_model=BriefWrite,
+    response_model_exclude_none=True,
+    response_model_exclude_unset=True,
+)
+async def create_brief(
+    payload: CreateBrief,
+    user: CurrentUser,
+    service: WorkspaceServiceDependency,
+    settings: RequestSettings,
+):
+    return await McpBriefService(service, str(settings.app_url)).create(payload)
+
+
+@router.patch(
+    "/briefs/{brief_id}",
+    response_model=BriefWrite,
+    response_model_exclude_none=True,
+    response_model_exclude_unset=True,
+)
+async def update_brief(
+    brief_id: UUID,
+    payload: UpdateBrief,
+    user: CurrentUser,
+    service: WorkspaceServiceDependency,
+    settings: RequestSettings,
+):
+    return await McpBriefService(service, str(settings.app_url)).update(brief_id, payload)
 
 
 @router.get("/briefs", response_model=BriefList)
@@ -78,16 +121,4 @@ async def read_brief(brief_id: UUID, user: CurrentUser, service: WorkspaceServic
     )
     if not rows:
         raise HTTPException(404, "Brief not found or access is denied")
-    row = rows[0]
-    document = deepcopy(row["document"])
-    # Expose attachment descriptions, without issuing file-download capabilities.
-    for file in attachments(document):
-        file.pop("dataUrl", None)
-        file.pop("storagePath", None)
-    document["version"] = row["version"]
-    return {
-        "brief_id": row["id"],
-        "workspace_id": row["workspace_id"],
-        "version": row["version"],
-        "document": document,
-    }
+    return public_brief(rows[0])

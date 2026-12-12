@@ -18,7 +18,7 @@ function initials(name?: string): string {
   return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
 }
 
-export function DashboardTopBar({ title }: { title?: string }) {
+export function DashboardTopBar({ title, backgroundColor, showBrand = true }: { title?: string; backgroundColor?: string; showBrand?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -56,7 +56,7 @@ export function DashboardTopBar({ title }: { title?: string }) {
 
   return (
     <>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, backgroundColor ? { backgroundColor } : undefined]}>
         <Pressable
           onPress={() => setDrawerOpen(true)}
           accessibilityLabel="Open navigation menu"
@@ -65,7 +65,7 @@ export function DashboardTopBar({ title }: { title?: string }) {
           <Icon name="menu" size={18} color={colors.foreground} />
         </Pressable>
 
-        <Pressable onPress={() => router.replace("/(dashboard)")} style={styles.brandCenter}>
+        {showBrand ? <Pressable onPress={() => router.replace("/(dashboard)")} style={styles.brandCenter}>
           <Image
             source={require("../../assets/images/brief-ready-mark.png")}
             style={styles.brandMark}
@@ -74,7 +74,7 @@ export function DashboardTopBar({ title }: { title?: string }) {
           <Text style={styles.brandWord} numberOfLines={1}>
             {title ?? "BriefReady"}
           </Text>
-        </Pressable>
+        </Pressable> : null}
 
         <Pressable
           onPress={() => router.push("/(dashboard)/search")}

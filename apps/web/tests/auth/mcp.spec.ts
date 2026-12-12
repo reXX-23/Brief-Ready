@@ -34,7 +34,10 @@ test("official MCP client initializes, lists tools, and isolates user identities
     });
     try {
       await client.connect(transport);
-      expect((await client.listTools()).tools.map((tool) => tool.name).sort()).toEqual(["list_briefs", "read_brief", "whoami"]);
+      const tools = (await client.listTools()).tools;
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["create_brief", "get_brief_rules", "list_briefs", "list_workspaces", "read_brief", "update_brief", "whoami"]);
+      expect(tools.find((tool) => tool.name === "create_brief")?.annotations?.readOnlyHint).toBe(false);
+      expect(tools.find((tool) => tool.name === "update_brief")?.annotations?.readOnlyHint).toBe(false);
       const result = await client.callTool({ name: "whoami", arguments: {} });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toEqual({ user_id: index === 1
