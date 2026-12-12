@@ -61,11 +61,13 @@ class WorkspaceService:
         }
 
     async def save(self, workspace_id: UUID, payload: BriefDocument, version: int | None):
-        # Check membership before sending any file to storage.
-        await self.repository.require_write_access(
-            workspace_id, payload.id if version is not None else None
-        )
         document = payload.model_dump(mode="json", exclude_none=True)
+        # The save RPC enforces write access. Only uploads need a separate check
+        # before storage is touched; metadata-only saves avoid that extra round trip.
+        if any(not file.get("storagePath") for file in attachments(document)):
+            await self.repository.require_write_access(
+                workspace_id, payload.id if version is not None else None
+            )
         uploaded = []
         try:
             for file in attachments(document):

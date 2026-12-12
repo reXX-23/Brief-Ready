@@ -442,6 +442,11 @@ def test_answers_custom_fields_planning_and_versions_survive_reload(workspace_cl
         questions=[question(pillLabel="Custom", statusLabel="Review", tone="purple")],
         answers={"question-1": "Independent makers"},
         members=["Display name"],
+        columnLabels={"detail": "Task", "notes": "Description", "category": "Team", "status": "Progress"},
+        statusOptions=[
+            {"label": "Draft", "status": "draft"},
+            {"label": "Review", "status": "in-progress"},
+        ],
         planning={"status": "ready", "plan": {"name": "Shop", "pages": []}},
     )
     created = client.post(f"{BASE}/briefs", json=payload).json()
@@ -457,7 +462,48 @@ def test_answers_custom_fields_planning_and_versions_survive_reload(workspace_cl
     assert saved["questions"][0]["pillLabel"] == "Custom"
     assert saved["members"] == ["Display name"]
     assert saved["planning"] == payload["planning"]
+    assert saved["statusOptions"] == payload["statusOptions"]
+    assert saved["columnLabels"] == payload["columnLabels"]
     assert [row["version"] for row in state["versions"]] == [1, 2]
+
+
+@pytest.mark.parametrize("labels", [{"detail": " "}, {"notes": "x" * 81}, {"unknown": "Name"}])
+def test_invalid_column_labels_are_rejected(workspace_client, labels):
+    client, state = workspace_client
+    response = client.post(f"{BASE}/briefs", json=brief(columnLabels=labels))
+    assert response.status_code == 422
+    assert not state["versions"]
+
+
+@pytest.mark.parametrize("options", [
+    [],
+    [{"label": "Review", "status": "review"}],
+    [{"label": "Review", "status": "draft"}, {"label": "review", "status": "ready"}],
+    [{"label": " ", "status": "draft"}],
+])
+def test_invalid_status_options_are_rejected(workspace_client, options):
+    client, state = workspace_client
+    response = client.post(f"{BASE}/briefs", json=brief(statusOptions=options))
+    assert response.status_code == 422
+    assert not state["versions"]
+
+
+def test_metadata_save_skips_redundant_permission_round_trip(workspace_client):
+    client, state = workspace_client
+    payload = brief(questions=[question(status="draft")])
+    created = client.post(f"{BASE}/briefs", json=payload).json()
+    created["questions"][0]["status"] = "ready"
+    state["calls"].clear()
+    response = client.put(
+        f"{BASE}/briefs/{payload['id']}",
+        json={"document": created, "expectedVersion": 1},
+    )
+    assert response.status_code == 200
+    assert response.json()["questions"][0]["status"] == "ready"
+    paths = [call.url.path.rsplit("/", 1)[-1] for call in state["calls"]]
+    assert "save_workspace_brief" in paths
+    assert "workspace_access" not in paths
+    assert "brief_access" not in paths
 
 
 def test_stale_save_and_delete_leave_newer_content_intact(workspace_client):
