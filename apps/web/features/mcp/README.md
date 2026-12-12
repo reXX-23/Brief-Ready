@@ -7,7 +7,8 @@ its edits are staged until **Save changes** is pressed.
 
 The client must support MCP Apps (`text/html;profile=mcp-app`). Unsupported
 clients receive the text draft and can use the normal tools after user approval.
-Claude's surrounding chat typography is unchanged; Geist is bundled into the
+Claude's surrounding chat typography is unchanged; local Dazzed regular, medium
+and semibold fonts from `app/fonts/` are bundled into the
 BriefReady panel, without external font requests.
 
 ## Implementation
@@ -21,7 +22,7 @@ BriefReady panel, without external font requests.
   constrained to the backend's supported values.
 - `editor/mcp-editor-entry.tsx` connects the panel to the host with the official
   MCP Apps SDK. It never receives OAuth tokens or makes direct API requests.
-- `scripts/build-mcp-editor.mjs` bundles the HTML, React, CSS, SDK and Geist into
+- `scripts/build-mcp-editor.mjs` bundles the HTML, React, CSS, SDK and Dazzed into
   `public/mcp/brief-editor.html`. Dev, build and browser test scripts generate it.
 - `next.config.js` includes the generated HTML in the MCP serverless function;
   `turbo.json` includes it in cached outputs so cache hits restore it too.

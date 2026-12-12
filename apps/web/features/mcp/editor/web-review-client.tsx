@@ -8,7 +8,7 @@ import {
   type ReviewSession,
 } from "../brief-contracts";
 import { BriefReviewEditor } from "./brief-review-editor";
-import "./geist.css";
+import "./dazzed.css";
 
 async function request(path: string, method = "GET", body?: unknown) {
   const response = await fetch(`/api/auth/brief-review/briefs${path}`, {

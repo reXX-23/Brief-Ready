@@ -2,7 +2,7 @@ import { App } from "@modelcontextprotocol/ext-apps";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
-import "./geist.css";
+import "./dazzed.css";
 import {
   createBriefInput,
   savedBriefOutput,

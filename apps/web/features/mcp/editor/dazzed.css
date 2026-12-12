@@ -1,0 +1,23 @@
+@font-face {
+  font-family: "BriefReady Dazzed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../../../app/fonts/dazzed-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "BriefReady Dazzed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../../../app/fonts/dazzed-medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "BriefReady Dazzed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../../../app/fonts/dazzed-semibold.woff2") format("woff2");
+}
