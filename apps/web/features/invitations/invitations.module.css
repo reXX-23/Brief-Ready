@@ -1,0 +1,53 @@
+.page { max-width: 760px; margin: 48px auto; padding: 24px; }
+.shareButton { background: #171717; border-color: #171717; min-height: 42px; padding: 10px 18px; font-size: 14px; border-radius: 999px; }
+.shareButton:hover { background: #303030; border-color: #303030; }
+.form { display: grid; gap: 16px; padding: 24px; }
+.form label { display: grid; gap: 7px; font-weight: 500; }
+.form input,.form select,.form textarea { width: 100%; padding: 11px 12px; border: 1px solid #ddd; border-radius: 7px; font: inherit; color: inherit; background: white; box-sizing: border-box; }
+.form p { margin: 0; line-height: 1.5; }
+.error { color: #a12b1b; background: #fff1ee; padding: 12px; border-radius: 6px; overflow-wrap: anywhere; }
+.result { padding: 16px; border: 1px solid #ddd; border-radius: 8px; display: grid; gap: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.list { padding: 0; list-style: none; display: grid; gap: 12px; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid #eee; overflow-wrap: anywhere; }
+.shareDialog[open] { display: flex; flex-direction: column; width: min(560px, calc(100vw - 32px)); max-height: min(820px, calc(100dvh - 40px)); padding: 0; overflow: hidden; border: 1px solid #e7e3de; border-radius: 20px; background: #fff; }
+.shareDialog > div:first-child { flex-shrink: 0; padding: 22px 24px; margin: 0; border-bottom: 1px solid #eeeae5; }
+.shareDialog > div:first-child h2 { font-size: 23px; font-weight: 600; letter-spacing: -.4px; }
+.shareBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px 24px; scrollbar-width: thin; scrollbar-color: #d2cec7 transparent; }
+.scopeNote { display: flex; align-items: flex-start; gap: 12px; padding: 14px; margin-bottom: 22px; border: 1px solid #eeeae5; border-radius: 12px; background: #faf9f7; }
+.scopeIcon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #eeece7; color: #635b51; }
+.scopeNote strong { font-size: 13px; font-weight: 600; }
+.scopeNote p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #736b62; }
+.shareForm { padding: 0; gap: 18px; font-size: 14px; }
+.shareForm label { gap: 8px; font-size: 13px; font-weight: 500; min-width: 0; }
+.shareForm select,.shareForm input { min-height: 44px; padding: 10px 12px; font-size: 14px; border-color: #e2ded8; border-radius: 9px; }
+.shareForm select:focus-visible,.shareForm input:focus-visible { outline: 2px solid #b1a79b; outline-offset: 2px; }
+.shareForm > button { width: 100%; margin-top: 2px; }
+.shareFields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shareResult { padding: 14px; border-color: #ddd8cf; border-radius: 12px; background: #fcfbf9; }
+.shareResult p { font-size: 12px; line-height: 1.5; color: #776f65; }
+.copyRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.copyRow input { min-width: 0; flex: 1; background: #fff; font-family: monospace; font-size: 12px; text-overflow: ellipsis; }
+.copyRow button { min-height: 40px; padding: 9px 14px; font-size: 13px; }
+.invitationHistory { margin-top: 26px; padding-top: 22px; border-top: 1px solid #eeeae5; }
+.historyHeading { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.historyHeading h3 { margin: 0; font-size: 16px; font-weight: 600; color: #171717; }
+.historyHeading > span { padding: 3px 7px; border-radius: 999px; background: #171717; color: #fff; font-size: 12px; }
+.historyHint { margin: 12px 0 0; color: #857b70; font-size: 13px; line-height: 1.5; }
+.invitationList { list-style: none; padding: 0; margin: 0; }
+.invitationList li { display: flex; align-items: center; gap: 11px; padding: 15px 0; border-bottom: 1px solid #f1eeea; }
+.invitationList li:last-child { border-bottom: 0; padding-bottom: 0; }
+.invitationIcon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid #e8e3dc; border-radius: 10px; background: #faf9f7; color: #171717; }
+.invitationInfo { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.invitationInfo strong { font-size: 14px; font-weight: 500; color: #171717; overflow-wrap: anywhere; }
+.invitationInfo > span { color: #171717; font-size: 13px; line-height: 1.5; }
+.invitationStatus { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; flex-shrink: 0; padding: 10px 18px; border-radius: 999px; background: #171717; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.accepted { background: #171717; color: #fff; }
+.revokeButton { flex-shrink: 0; min-height: 42px; border: 1px solid #171717; border-radius: 999px; padding: 10px 18px; background: #171717; color: #fff; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.revokeButton:hover { background: #303030; border-color: #303030; }
+.revokeButton:focus-visible { outline: 2px solid #746b62; outline-offset: 3px; }
+.revokeButton:disabled { opacity: .5; cursor: default; }
+.shareFooter { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 24px; flex-shrink: 0; border-top: 1px solid #eeeae5; background: #fff; }
+.shareFooter > span { display: flex; align-items: center; gap: 6px; color: #171717; font-size: 13px; }
+.shareFooter > button { min-height: 42px; padding: 10px 18px; font-size: 14px; }
+@media(max-width: 480px) { .shareDialog[open] { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 16px; } .shareDialog > div:first-child { padding: 18px; } .shareBody { padding: 18px; } .shareFooter { padding: 12px 18px; } .shareFields { gap: 10px; } .scopeNote { padding: 12px; margin-bottom: 18px; } .shareForm input,.shareForm select { font-size: 16px; } }

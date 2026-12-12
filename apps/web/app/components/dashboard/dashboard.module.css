@@ -37,7 +37,7 @@
 .navItem small { margin-left: auto; color: #65636a; font-size: 13px; }
 .navLabel { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; margin: 20px 0 10px; color: #65636a; font-size: 14px; }
 .sidebarUtilities { display: grid; gap: 3px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--silver-border); }
-.sidebarBottom { margin-top: auto; margin-inline: -7px; padding-top: 28px; padding-bottom: 8px; }
+.sidebarBottom { margin-top: auto; margin-inline: 0; padding-top: 28px; padding-bottom: 8px; }
 .workspaceButton { display: flex; align-items: center; width: calc(100% + 30px); gap: 11px; min-height: 84px; margin-inline: -15px; padding: 15px; border: 0; border-top: 1px solid var(--silver-border); background: transparent; color: var(--ink); text-align: left; }
 .workspaceButton:hover { background: var(--silver-inset); }
 .workspaceAvatar { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 8px; background: #e9e6e0; font-size: 14px; }
@@ -62,9 +62,9 @@
 .composer textarea::placeholder { color: #9a938d; opacity: 1; }
 .composerToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .composerLeft, .composerRight { display: flex; align-items: center; gap: 8px; }
-.attachButton, .referenceButton, .briefMode { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 10px; border: 1px solid #cec6bd; border-radius: 7px; background: #fff; color: #171717; font-size: 14px; font-weight: 600; }
+.attachButton, .briefMode { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 10px; border: 1px solid #cec6bd; border-radius: 7px; background: #fff; color: #171717; font-size: 14px; font-weight: 600; }
 .attachButton { width: 38px; padding: 0; }
-.attachButton:hover, .referenceButton:hover { background: var(--silver-surface); }
+.attachButton:hover { background: var(--silver-surface); }
 .submitButton { margin-left: 8px; }
 .library { width: 100%; margin-inline: auto; padding: 20px 48px 36px; background: var(--silver-background); flex: 1; }
 .libraryTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
@@ -177,8 +177,7 @@
   .composer textarea { min-height: 64px; font-size: 16px; padding-inline: 3px; }
   .composerToolbar { flex-wrap: wrap; gap: 10px; }
   .composerRight { margin-left: auto; gap: 6px; }
-  .referenceButton, .briefMode { padding: 6px 8px; font-size: 13px; }
-  .referenceButton > span { display: none; }
+  .briefMode { padding: 6px 8px; font-size: 13px; }
   .submitButton { margin-left: 0; }
   .library { padding: 20px 18px; }
   .libraryToolbar { flex-wrap: wrap; gap: 10px; }
@@ -225,7 +224,7 @@
 .briefsPage .searchField input { font-size: 13px; }
 .briefsPage .sort { min-height: 34px; font-size: 12px; }
 .briefsPage .filters { flex-basis: 100%; justify-content: space-between; }
-.briefsPage .viewControls { width: 100%; gap: 12px; justify-content: space-between; }
+.briefsPage .viewControls { width: 100%; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
 .briefsEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 380px; padding: 48px 24px; margin-top: 24px; border: 1px solid #e7e1da; border-radius: 14px; background: #fff; text-align: center; }
 .briefsEmptyIcon { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 4px; border: 1px solid #eee7df; border-radius: 20px; background: #faf7f3; color: #8b7968; }
 .briefsEmpty h3 { font-size: 20px; font-weight: 600; letter-spacing: -.4px; color: #171717; }
@@ -290,6 +289,8 @@
 .briefsPage .libraryDescription { color: #626262; }
 
 .briefsPage .libraryCreateButton { order: 1; }
+.libraryActions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.briefsPage .libraryActions { order: 1; }
 
 /* Quiet borders for rounded search and filter controls. */
 .searchField, .sort { border-color: transparent; }
@@ -332,13 +333,17 @@
 .workflowComingSoon a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #171717; color: #fff; font-size: 13px; }
 .workflowComingSoon a > svg { transform: rotate(90deg); }
 
-.projectCardFrame { position: relative; display: flex; min-width: 0; }
-.projectCardFrame > .projectCard { width: 100%; }
-.projectCardFrame > .cardActions { position: absolute; right: 18px; bottom: 16px; }
-.projectCardFrame .cardMeta { min-height: 36px; padding-right: 88px; }
-.listView .projectCardFrame > .projectCard { padding-right: 116px; }
-.listView .projectCardFrame > .cardActions { top: 50%; bottom: auto; transform: translateY(-50%); }
-.listView .projectCardFrame .cardMeta { padding-right: 0; }
+.projectCardFrame { display: flex; flex-direction: column; min-width: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 5px rgb(35 28 20 / 3%); overflow: hidden; }
+.projectCardFrame > .projectCard { width: 100%; flex: 1; min-height: 170px; padding-bottom: 18px; border-radius: 16px 16px 0 0; box-shadow: none; }
+.projectCardFrame > .projectCard:hover { box-shadow: none; background: #fdfcfb; }
+.cardFooter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 22px; padding: 14px 0 18px; border-top: 1px solid #f0ece7; }
+.cardFooter > time { flex-shrink: 0; color: #171717; font-size: 13px; font-weight: 500; }
+.cardControls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; min-width: 0; margin-left: auto; }
+.cardControls > .cardActions { position: static; transform: none; }
+.listView .projectCardFrame { flex-direction: row; align-items: stretch; }
+.listView .projectCardFrame > .projectCard { min-height: 100px; min-width: 0; padding: 18px 22px; border-radius: 16px 0 0 16px; }
+.listView .cardFooter { flex-shrink: 0; gap: 18px; margin: 14px 18px 14px 0; padding: 0 0 0 18px; border-top: 0; border-left: 1px solid #f0ece7; }
+@media(max-width: 760px) { .listView .projectCardFrame { flex-direction: column; } .listView .projectCardFrame > .projectCard { border-radius: 16px 16px 0 0; } .listView .cardFooter { flex-shrink: 1; margin: 0 22px; padding: 14px 0 18px; border-left: 0; border-top: 1px solid #f0ece7; } }
 
 .shell .categoryTabs button:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 3px; }
 
@@ -395,4 +400,12 @@
 }
 
 .collapsed .sidebarBottom { margin-inline: 0; }
-@media (max-width: 760px) { .sidebarBottom { margin-inline: 0; } .planningExpanded .sidebarBottom { margin-inline: -7px; } }
+@media (max-width: 760px) { .sidebarBottom { margin-inline: 0; } .planningExpanded .sidebarBottom { margin-inline: 0; } }
+
+.composerAttachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.composerAttachments li { display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 7px 10px; border: 1px solid #e7e2dd; border-radius: 9px; font-size: 13px; }
+.composerAttachments li > svg { flex-shrink: 0; }
+.composerAttachments li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composerAttachments button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 3px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.composerAttachments button:hover { background: var(--silver-surface); }
+.attachButton:disabled { opacity: .5; cursor: not-allowed; }

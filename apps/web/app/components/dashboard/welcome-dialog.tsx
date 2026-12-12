@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useWorkspaceRouter as useRouter } from "../../../features/workspaces/navigation";
 import { Button } from "../shared/button";
 import Confetti from "../shared/confetti";
 import DashboardDialog from "./dashboard-dialog";

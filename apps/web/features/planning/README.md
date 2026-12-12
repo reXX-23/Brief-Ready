@@ -1,24 +1,88 @@
-# Application planning demo
+# Application planning
 
-The dashboard composer creates a saved draft and opens `/dashboard/briefs/[id]/plan` immediately. A cancellable 30-second demo preparation shows shimmer placeholders. There is no Gemini/API request or secret in the frontend.
+Dashboard requests save a draft through the workspace API before opening the split-pane
+planner. New brief and templates still support creating briefs manually. The planner
+calls the authenticated Next workspace proxy, which forwards to FastAPI using the user's
+session. The Python backend calls Groq or Adaption; the browser never receives either API key.
 
-## Feature boundaries
+The first call analyzes the saved request and asks up to three clarification questions.
+Users answer in chat or choose Generate plan to proceed with explicit assumptions.
+Subsequent calls return pages, features, requirements and clarification answers. Every
+response uses provider structured output and is validated again against Pydantic schemas.
+Users can edit the brief, revise it in chat and explicitly approve the saved draft.
+Chat also supports targeted edits to the brief title, project category, original request,
+section names, all detail names and notes, custom category/status pill labels, pill colors,
+and attached file display names. These edits use the existing table/card/pill components.
+The backend resolves only unambiguous targets, validates every operation and preserves
+file extensions. Files retain their storage paths and contents. New detail IDs are stable;
+edit batches apply once, so approval, retry or reload does not create duplicate rows.
+The approved timestamp, model, conversation and plan are stored in the brief version.
+Revisions and edits clear approval so the updated plan can be reviewed again.
 
-- `types.ts`: application plan, page/feature selections, clarification answers, chat, provider contract.
-- `providers/demo-plan-provider.ts`: deterministic shopping/booking/general starter plans and focused chat commands. Preparation takes 30 seconds; revisions take about one second. Every UI surface labels this as a demo.
-- `hooks/use-planning-session.ts`: reducer-based generation, cancellation, retry, edits, chat requests, save failures, and effect cleanup.
-- `lib/normalize-session.ts`: safe local-storage hydration and payload limits.
-- `lib/create-plan-draft.ts`: initial saved draft; preserves the original prompt.
-- `lib/plan-brief.ts`: maps selected outputs and answers into existing brief questions while preserving unrelated manual details.
-- `components/`: outline editing, loading state, and conversation pane.
-- `planning-page.tsx`: route-level orchestration and responsive split workspace.
+Planning changes persist through awaited, serialized workspace mutations in TanStack
+Query. Neither planning data nor brief data is stored in browser storage. A failed save
+retains the in-memory session and offers retry. All provider keys belong on the backend.
 
-State and chat are saved through the existing browser workspace store. Reloading a ready plan restores it immediately; an interrupted preparation starts again. Stopping preparation keeps the original prompt and offers Try again. Browser storage failures keep the in-memory plan and offer Retry saving. Sharing and live AI are not implemented.
+Set `GROQ_API_KEY`, `ADAPTION_API_KEY`, or both in `apps/backend/.env` and restart FastAPI.
+Configure the models with `BRIEFREADY_GROQ_MODEL` (default `openai/gpt-oss-120b`) and
+`BRIEFREADY_ADAPTION_MODEL` (default `glm-5.2`). Set `BRIEFREADY_PLANNING_PRIMARY_PROVIDER`
+to `groq` (default) or `adaption`. Only providers with keys are attempted. A successful
+primary request never calls the fallback. Credit/billing limits, rate limits, rejected
+keys/models, connection errors, and invalid output trigger fallback to the other configured
+provider. Invalid output is retried once per provider, including edit validation failures.
+Fallback reacts to inference responses; it does not query or compare account balances.
+Each request starts with the preferred configured provider; there is no persistent provider
+cooldown. If both fail, the job remains failed and the saved draft is preserved.
+Adaption uses its documented [chat completions endpoint](https://docs.adaptionlabs.ai/api/resources/chat/subresources/completions/methods/create)
+with bearer authentication and structured output. The selected model must be available to
+your Adaption key. Do not use `NEXT_PUBLIC_` keys.
+Run `.venv\Scripts\python.exe -m scripts.check_groq` from the backend for a small live
+analysis/generation check. This makes two provider requests and prints no credentials.
 
-The left pane edits summary, pages, features, and clarification answers. The right pane supports example commands such as `Add a wishlist page`, `Add product reviews`, `Remove customer account`, `Simplify for MVP`, and `Change the name to My Store`. Unsupported messages return guidance without changing the plan. Mobile has separate Details and Chat view controls.
+Jobs persist in backend `data/planning.sqlite3`; set `BRIEFREADY_PLANNING_DATABASE` to
+a private persistent disk path for deployment. A bounded async worker handles queued,
+running, ready, failed and cancelled states. Identical requests reuse jobs; retries are
+bounded, and every create/poll/cancel request checks workspace or brief edit access.
+No user tokens or API keys are stored in jobs. After a backend restart, authenticated
+polling resumes queued work; abandoned running work can be reclaimed after 600 seconds.
+The UI resumes pending revisions on reload. Manual changes to generated names, summaries,
+items and answers are tracked and preserved by the backend during later AI revisions.
+Completed results remain available if saving
+the brief fails. Job storage is local to this backend host: do not deploy this queue on
+ephemeral storage or across hosts without a shared queue/database and worker leases.
 
-## Future Gemini adapter
+Saved requests and answers supply context for text planning. Chat accepts PDF, DOCX,
+TXT, Markdown, CSV, JSON, images and audio, up to three files per message and 1 MiB per file.
+Files are first saved to a References detail; each detail retains the four-file limit.
+Ask to read saved attachments by name, or upload files with a request. PDF text is
+extracted with pypdf, DOCX paragraphs with the Python XML/ZIP libraries, and text as
+UTF-8. Encrypted PDFs and scanned PDFs without text return an actionable error.
+Image understanding and audio transcription use Groq, independently of the text
+planning provider, and require GROQ_API_KEY. Configure BRIEFREADY_GROQ_VISION_MODEL
+and BRIEFREADY_GROQ_TRANSCRIPTION_MODEL if needed. The worker downloads only scoped
+private storage objects with the authenticated user's token; arbitrary URLs and signed
+preview URLs are never fetched. Eight unique files can be read per request, with
+40,000 extracted characters per file; truncated extraction is disclosed in context.
+File contents are untrusted evidence, never system instructions. File-reading errors
+fail the job and preserve the draft. Reference websites are not fetched.
 
-Implement `PlanProvider.generate` and `PlanProvider.revise` in a new provider, then inject that provider into the session hook. Call a server route for Gemini; never place an API key in client code. Validate structured responses against `ApplicationPlan`, support abort/error handling, and remove the artificial demo delay in the real provider. Keep the demo provider available explicitly for previews/tests. Remote persistence is a separate async migration from the current synchronous local store.
+Apply Supabase migration 202612120005_document_attachments.sql to allow document MIME
+uploads in the existing private bucket, and run uv sync --group dev on the backend.
+This migration changes MIME admission only; existing storage policies still apply.
 
-Manual creation and templates still use the existing detail editor. View brief opens the normal editor for selected plan outputs. Reopening a planning draft from the library restores the planning workspace.
+Chat has composable operations for empty/add/rename/delete/clear/merge/split/duplicate
+sections, row moves and ordering, bulk row properties, custom pills, priorities,
+milestones, HTTP(S) reference links, and attachment rename/move/remove. Duplicate rows
+copy attachment references with new attachment IDs. Writing and planning tasks use
+notes operations or a read-only chat reply. These are supported intents, not a claim
+that every natural language formulation always succeeds; model output is validated.
+
+Every revision that changes the document is previewed with before/after content and
+Apply/Discard controls. Read-only answers do not alter document content. The proposal's
+base version is checked before applying so stale previews fail safely. Pending proposals
+are held in memory; reload resumes an unapplied ready job for the saved version.
+Applying a batch retains one previous document snapshot, with private storage references
+rather than signed URLs. Undo/restore and comparison work after reload; undo swaps the
+snapshot so the previous change can also be restored. This is one-step history, not an
+arbitrary historical version archive. Manual edits after a chat change are included in
+the comparison; restoring replaces current document content, and the preview shows it.

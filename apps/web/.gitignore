@@ -8,9 +8,13 @@
 
 # testing
 /coverage
+/test-results/
+/test-results-live/
+/playwright-report/
 
 # next.js
 /.next/
+/.next-auth-tests/
 /out/
 
 # production
@@ -27,6 +31,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

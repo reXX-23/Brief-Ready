@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import Providers from "./providers";
 
 const dazzed = localFont({
   src: [
@@ -25,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={dazzed.variable}>
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

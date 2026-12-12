@@ -18,5 +18,13 @@
 .summary dt { margin-bottom: 4px; color: #aaa2b3; font-size: 11px; }
 .summary dd { color: #343240; font-size: 14px; overflow-wrap: anywhere; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.loading { display: grid; place-items: center; min-height: 100dvh; padding: 32px; color: #343240; background: #fff; text-align: center; }
+.loading section { display: grid; gap: 18px; max-width: 360px; }
+.loading h1 { font-size: 23px; }
+.loading p { font-size: 14px; line-height: 1.5; }
+.loading button { padding: 12px 24px; border: 0; border-radius: 999px; background: #343240; color: #fff; cursor: pointer; }
+.loading button:focus-visible { outline: 2px solid #343240; outline-offset: 4px; }
+.form > input:disabled, .roleFieldset:disabled { opacity: .65; }
+.back:disabled { background: transparent; border: 0; }
 @media (max-width: 380px) { .heading { font-size: 25px; } }
 @media (max-height: 620px) { .heading { margin-top: 24px; } .form { margin-top: 22px; } }
