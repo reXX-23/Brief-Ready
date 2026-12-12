@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { columnUpdateRequiredMessage, rejectsColumnLabels, rejectsStatusOptions, statusUpdateRequiredMessage } from "../../../../../features/workspaces/status-errors";
 import { AuthProxyError, authError, authResponse, backendApiUrl, clearSession, hasAllowedOrigin, readUser, setSession } from "../../../../../features/auth/server";
 
 const uuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
@@ -53,6 +54,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
     } catch { throw new AuthProxyError(503, "Unable to reach workspace storage. Please try again."); }
     if (!upstream.ok) {
       const failure = await upstream.json().catch(() => null);
+      if (upstream.status === 422 && rejectsColumnLabels(failure)) throw new AuthProxyError(503, columnUpdateRequiredMessage);
+      if (upstream.status === 422 && rejectsStatusOptions(failure)) throw new AuthProxyError(503, statusUpdateRequiredMessage);
       const storageMessages: Record<string, string> = {
         workspace_schema_missing: "Workspace storage needs a database update. Contact your workspace administrator.",
         workspace_file_policy_denied: "Attachments could not be uploaded because workspace storage permissions need an update. Your edits are still here; contact your workspace administrator.",

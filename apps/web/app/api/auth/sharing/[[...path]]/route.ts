@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { columnUpdateRequiredMessage, rejectsColumnLabels, rejectsStatusOptions, statusUpdateRequiredMessage } from "../../../../../features/workspaces/status-errors";
 import { AuthProxyError, authError, authResponse, backendApiUrl, clearSession, hasAllowedOrigin, readUser, setSession } from "../../../../../features/auth/server";
 
 const uuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
@@ -49,6 +50,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
     } catch { throw new AuthProxyError(503, "Unable to reach the sharing service."); }
     if (!upstream.ok) {
       const failure = await upstream.json().catch(() => null);
+      if (upstream.status === 422 && rejectsColumnLabels(failure)) throw new AuthProxyError(503, columnUpdateRequiredMessage);
+      if (upstream.status === 422 && rejectsStatusOptions(failure)) throw new AuthProxyError(503, statusUpdateRequiredMessage);
       const messages: Record<number, string> = {
         400: "Invitation is invalid, expired, revoked, or already used.",
         401: "Sign in to continue.", 403: "You do not have permission to share or edit this content.",
