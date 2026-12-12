@@ -39,7 +39,7 @@ export default function LeaveBriefDialog({ brief, scope, onClose }: { brief: Bri
       <p>{scope === "workspace" ? "You will lose access to this workspace and all of its briefs, including any individual brief invitations you accepted there." : `You will lose access to “${brief.title}” and its files. You will need a new invitation to rejoin.`}</p>
       <p>The brief and other members remain.</p>
       {leave.error && <p role="alert" className={styles.error}>{leave.error.message}</p>}
-      <div className={styles.actions}><Button variant="secondary" disabled={leave.isPending} onClick={onClose}>Cancel</Button><Button type="submit" disabled={leave.isPending}>{leave.isPending ? "Leaving…" : scope === "workspace" ? "Leave workspace" : "Leave brief"}</Button></div>
+      <div className={styles.actions}><Button variant="secondary" disabled={leave.isPending} onClick={onClose}>Cancel</Button><Button type="submit" aria-busy={leave.isPending} disabled={leave.isPending}>{leave.isPending ? "Leaving…" : scope === "workspace" ? "Leave workspace" : "Leave brief"}</Button></div>
     </AsyncForm>
   </DashboardDialog>;
 }

@@ -2,7 +2,7 @@
 
 import { AsyncForm } from "../shared/async-form";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useWorkspaceRouter as useRouter } from "../../../features/workspaces/navigation";
@@ -28,6 +28,8 @@ import { useWorkspace } from "./workspace-store";
 import type { Brief, BriefAttachment } from "./workspace-store";
 import styles from "./dashboard.module.css";
 import { SharedBriefsError, useGuestBriefs, sharedCatalogBrief } from "../../../features/invitations/shared-briefs-section";
+import { PlanGate } from "../../../features/plans/plan-gate";
+import { useAccountPlan } from "../../../features/plans/hooks";
 
 const categories = ["Website", "App", "Design", "Campaign"];
 
@@ -43,6 +45,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   const active = pathname === "/dashboard/sources" ? "Sources" : pathname === "/dashboard/templates" ? "Templates" : "Briefs";
   const LibraryHeading = isHome ? "h2" : "h1";
   const { workspace, createBrief, updateBrief, deleteBrief, createSource, isSaving } = useWorkspace();
+  const account = useAccountPlan();
   const showBriefLibrary = !isWorkflows && !isBriefDetail && !isSettingsArea && active === "Briefs";
   const guestQuery = useGuestBriefs(showBriefLibrary);
   const guestBriefs = (guestQuery.data ?? []).filter((brief) => !workspace.briefs.some((own) => own.id === brief.id));
@@ -105,6 +108,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   async function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (readingAttachments || isSaving) return;
+    if (!account.allow("prompts")) return;
     const text = request.trim() || (attachments.length ? "Help me plan a project using the attached files." : "");
     if (!text) return;
     const brief = createPlanDraft(text, category);
@@ -114,6 +118,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   }
 
   async function attachFiles(event: ChangeEvent<HTMLInputElement>) {
+    if (!account.allow("files")) { event.target.value = ""; return; }
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!selected.length || readingAttachments || isSaving) return;
@@ -128,6 +133,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   }
 
   async function uploadSource(event: ChangeEvent<HTMLInputElement>) {
+    if (!account.allow("files")) { event.target.value = ""; return; }
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -141,6 +147,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
   }
 
   async function applyTemplate(template: Template) {
+    if (!account.allow("templates", template.name)) return;
     const brief = createTemplateBrief(template, crypto.randomUUID(), new Date().toISOString());
     if (!await createBrief(brief)) { setError("Your template could not be saved. Please try again."); return; }
     setError("");
@@ -160,14 +167,16 @@ export default function Dashboard({ children }: { children: ReactNode }) {
           {isHome && <section className={styles.hero} aria-labelledby="dashboard-heading">
             <h1 id="dashboard-heading"><span>Hi there<span className={styles.greetingDot}>.</span></span>What do you want to build?</h1>
             <AsyncForm className={styles.composer} onSubmit={createPlan}>
+              {(pending) => <>
               <label className={styles.srOnly} htmlFor="dashboard-request">Describe your project</label>
               <textarea id="dashboard-request" ref={composerRef} placeholder="I want a shopping website for handmade clothes..." value={request} onChange={(event) => setRequest(event.target.value)} maxLength={10000} required={!attachments.length} />
               {!!attachments.length && <ul className={styles.composerAttachments} aria-label="Project attachments">{attachments.map((file) => <li key={file.id}><Icon name="attachment" size={16} /><span title={file.name}>{file.name}</span><button type="button" aria-label={`Remove attachment ${file.name}`} disabled={readingAttachments || isSaving} onClick={() => setAttachments((current) => current.filter((entry) => entry.id !== file.id))}><Icon name="close" size={14} /></button></li>)}</ul>}
               <input ref={attachmentRef} type="file" hidden multiple accept={attachmentAccept} aria-label="Attach project files" disabled={readingAttachments || isSaving} onChange={(event) => void attachFiles(event)} />
               <div className={styles.composerToolbar}>
-                <div className={styles.composerLeft}><button className={styles.attachButton} type="button" aria-label="Attach files" title="Attach PDF, DOCX, text, image or audio files (1 MB each)" disabled={readingAttachments || isSaving || attachments.length >= 4} onClick={() => attachmentRef.current?.click()}><Icon name="attachment" size={18} /></button>{readingAttachments && <span role="status">Reading files...</span>}</div>
-                <div className={styles.composerRight}><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><Button shape="pill" className={styles.createPlanButton} type="submit" disabled={(!request.trim() && !attachments.length) || readingAttachments || isSaving}>Create brief<Icon name="arrow" size={17} /></Button></div>
+                <div className={styles.composerLeft}><button className={styles.attachButton} type="button" aria-label="Attach files" title="Attach PDF, DOCX, text, image or audio files (1 MB each)" disabled={readingAttachments || isSaving || attachments.length >= 4} onClick={() => { if (account.allow("files")) attachmentRef.current?.click(); }}><Icon name="attachment" size={18} /></button>{readingAttachments && <span role="status">Reading files...</span>}</div>
+                <div className={styles.composerRight}><span className={styles.briefMode}><Icon name="brief" size={17} />Brief<Icon name="chevron" size={14} /></span><Button shape="pill" className={styles.createPlanButton} type="submit" aria-busy={pending} disabled={pending || (!request.trim() && !attachments.length) || readingAttachments || isSaving}>{pending ? "Creating…" : "Create brief"}<Icon name="arrow" size={17} /></Button></div>
               </div>
+              </>}
             </AsyncForm>
             <div className={styles.categoryTabs} role="group" aria-label="Project type">{categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}><Icon name={item === "Website" ? "globe" : item === "App" ? "grid" : item === "Design" ? "templates" : "brief"} size={19} />{item}</button>)}</div>
 
@@ -180,9 +189,9 @@ export default function Dashboard({ children }: { children: ReactNode }) {
           {!isWorkflows && !isBriefDetail && !isSettingsArea && <section id="brief-library" className={`${styles.library} ${!isHome ? styles.libraryPage : ""} ${!isHome && active === "Briefs" ? styles.briefsPage : ""}`} aria-label={`Your ${active.toLowerCase()}`}>
             <div className={styles.libraryTitle}><LibraryHeading>{active === "Briefs" ? (isHome ? "Recent briefs" : "Briefs") : active === "Sources" ? "Sources" : "Templates"}</LibraryHeading><Pill>{active === "Briefs" ? `${briefCount} ${briefCount === 1 ? "brief" : "briefs"}` : active === "Sources" ? `${workspace.sources.length} sources` : "Made for your next project"}</Pill></div>
             {!isHome && <p className={styles.libraryDescription}>{active === "Briefs" ? "Create, organize, and revisit your project briefs." : active === "Sources" ? "Keep your client requests, notes, and project context in one place." : "Start with a little direction. Make a template your own."}</p>}
-            <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}>{active === "Sources" ? <Button className={styles.sourceAction} onClick={() => fileRef.current?.click()}><Icon name="plus" size={17} />Add source</Button> : <div className={styles.libraryActions}>{active === "Briefs" && <JoinInvitationButton />}<NewBriefButton className={styles.libraryCreateButton} onClick={newBrief} /></div>}<SegmentedControl label="Library view">{active === "Briefs" && <SegmentedControlItem iconOnly label="Table view" icon="table" active={currentView === "table"} onClick={() => setView("table")} />}<SegmentedControlItem iconOnly label="Grid view" icon="grid" active={currentView === "grid"} onClick={() => setView("grid")} /><SegmentedControlItem iconOnly label="List view" icon="list" active={currentView === "list"} onClick={() => setView("list")} /></SegmentedControl></div></div>
+            <div className={styles.libraryToolbar}><div className={styles.filters}><div className={styles.searchField}><Icon name="search" size={17} /><input ref={searchRef} type="search" aria-label={`Search ${active.toLowerCase()}`} placeholder={`Search ${active.toLowerCase()}…`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>{active === "Briefs" && <select className={styles.sort} aria-label="Sort briefs" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Last edited</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>}</div><div className={styles.viewControls}>{active === "Sources" ? <Button className={styles.sourceAction} onClick={() => { if (account.allow("files")) fileRef.current?.click(); }}><Icon name="plus" size={17} />Add source</Button> : <div className={styles.libraryActions}>{active === "Briefs" && <JoinInvitationButton />}<NewBriefButton className={styles.libraryCreateButton} onClick={newBrief} /></div>}<SegmentedControl label="Library view">{active === "Briefs" && <SegmentedControlItem iconOnly label="Table view" icon="table" active={currentView === "table"} onClick={() => setView("table")} />}<SegmentedControlItem iconOnly label="Grid view" icon="grid" active={currentView === "grid"} onClick={() => setView("grid")} /><SegmentedControlItem iconOnly label="List view" icon="list" active={currentView === "list"} onClick={() => setView("list")} /></SegmentedControl></div></div>
 
-            <DashboardLibrary hasSharedBriefs={showBriefLibrary && guestQuery.isPending} onRename={(id, title) => updateBrief(id, (brief) => ({ ...brief, title, ...(brief.planning?.plan ? { planning: { ...brief.planning, plan: { ...brief.planning.plan, name: title } } } : {}), updatedAt: new Date().toISOString() }))} onDelete={deleteBrief} onNew={newBrief} onMembersChange={(id, members) => updateBrief(id, (brief) => ({ ...brief, members, updatedAt: new Date().toISOString() }))} active={active} briefs={libraryBriefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(briefHref(brief))} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => fileRef.current?.click()} />
+            <DashboardLibrary hasSharedBriefs={showBriefLibrary && guestQuery.isPending} onRename={(id, title) => updateBrief(id, (brief) => ({ ...brief, title, ...(brief.planning?.plan ? { planning: { ...brief.planning, plan: { ...brief.planning.plan, name: title } } } : {}), updatedAt: new Date().toISOString() }))} onDelete={deleteBrief} onNew={newBrief} onMembersChange={(id, members) => updateBrief(id, (brief) => ({ ...brief, members, updatedAt: new Date().toISOString() }))} active={active} briefs={libraryBriefs} sources={workspace.sources} search={search} sort={sort} view={currentView} onSelect={(brief) => router.push(briefHref(brief))} onTemplate={applyTemplate} onSource={(source) => { setRequest(source.text.slice(0, 10000)); focusComposer(); }} onFocusComposer={newBrief} onBrowseTemplates={() => { setSearch(""); router.push("/dashboard/templates"); }} onUpload={() => { if (account.allow("files")) fileRef.current?.click(); }} />
 
             {showBriefLibrary && guestQuery.isPending && <p role="status">Loading shared briefs…</p>}
             {showBriefLibrary && guestQuery.isError && <SharedBriefsError onRetry={() => { void guestQuery.refetch(); }} />}
@@ -200,6 +209,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
         return true;
       }} />}
       {modal === "help" && <Help onClose={() => setModal(null)} />}
+      <Suspense fallback={null}><PlanGate /></Suspense>
     </div>
   );
 }

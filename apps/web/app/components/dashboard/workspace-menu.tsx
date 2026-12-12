@@ -7,6 +7,7 @@ import { useWorkspace } from "./workspace-store";
 import { useLogout } from "../../../features/auth/hooks";
 import styles from "./dashboard.module.css";
 import { JoinInvitationDialog } from "../../../features/invitations/join-page";
+import { usePlanDialog } from "../../../features/plans/store";
 
 export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
       { label: "Members", icon: "person", onSelect: () => router.push("/settings/members") },
       { label: "Join with link or code", icon: "plus", onSelect: () => { if (!isSaving) setJoining(true); } },
       { label: "Settings", icon: "settings", onSelect: () => router.push("/settings") },
+      { label: "Plans", icon: "grid", onSelect: () => usePlanDialog.getState().show() },
       { label: logout.isPending ? "Logging out…" : "Log out", icon: "logout", onSelect: () => { if (!logout.isPending && !isSaving) logout.mutate(); } },
     ]} />
     {logout.isError && <p role="alert">{logout.error.message}</p>}

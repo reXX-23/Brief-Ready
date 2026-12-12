@@ -3,6 +3,8 @@
 import asyncio
 import hashlib
 import json
+import logging
+import secrets
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -14,6 +16,7 @@ from fastapi import HTTPException
 
 from app.core.config import Settings
 from app.repositories.workspaces import WorkspaceRepository
+from app.services.account_plans import AccountPlans
 from app.services.attachment_reader import read_attachments
 from app.services.groq_planning import generate
 
@@ -30,6 +33,16 @@ class PlanningJobs:
                 brief text not null, fingerprint text unique not null, status text not null,
                 payload text not null, result text, error text, created real not null,
                 updated real not null, attempts integer not null default 0)""")
+            columns = {row[1] for row in db.execute("pragma table_info(planning_jobs)")}
+            if "reservation_secret" not in columns:
+                db.execute("alter table planning_jobs add column reservation_secret text")
+            for row in db.execute(
+                "select id from planning_jobs where reservation_secret is null"
+            ).fetchall():
+                db.execute(
+                    "update planning_jobs set reservation_secret=? where id=?",
+                    (secrets.token_urlsafe(32), row[0]),
+                )
 
     @contextmanager
     def connect(self):
@@ -89,8 +102,19 @@ class PlanningJobs:
                 identifier = str(uuid4())
                 db.execute(
                     "insert into planning_jobs (id,owner,workspace,brief,fingerprint,status,"
-                    "payload,created,updated) values (?,?,?,?,?,'queued',?,?,?)",
-                    (identifier, owner, workspace, brief, fingerprint, encoded, now, now),
+                    "payload,created,updated,reservation_secret) "
+                    "values (?,?,?,?,?,'queued',?,?,?,?)",
+                    (
+                        identifier,
+                        owner,
+                        workspace,
+                        brief,
+                        fingerprint,
+                        encoded,
+                        now,
+                        now,
+                        secrets.token_urlsafe(32),
+                    ),
                 )
         return self.get(identifier, owner, workspace, brief)
 
@@ -142,17 +166,35 @@ class PlanningJobs:
                     repository = WorkspaceRepository(client)
                     from uuid import UUID
 
-                    await repository.require_write_access(
-                        UUID(row["workspace"]), UUID(row["brief"])
-                    )
-                    payload = await read_attachments(
-                        self.settings,
-                        json.loads(row["payload"]),
-                        UUID(row["workspace"]),
-                        UUID(row["brief"]),
-                        token,
-                    )
-                    result = await generate(self.settings, payload)
+                    account = AccountPlans(repository)
+                    key = f"planning:{identifier}"
+                    try:
+                        await repository.require_write_access(
+                            UUID(row["workspace"]), UUID(row["brief"])
+                        )
+                        await account.reserve(key, row["reservation_secret"])
+                        raw = json.loads(row["payload"])
+                        if any(
+                            q.get("attachments")
+                            for q in raw.get("context", {}).get("questions", [])
+                        ):
+                            await account.require("files")
+                        payload = await read_attachments(
+                            self.settings,
+                            raw,
+                            UUID(row["workspace"]),
+                            UUID(row["brief"]),
+                            token,
+                        )
+                        result = await generate(self.settings, payload)
+                    except Exception:
+                        try:
+                            await account.refund(key, row["reservation_secret"])
+                        except Exception:
+                            logging.getLogger(__name__).warning(
+                                "Could not release a failed AI prompt reservation"
+                            )
+                        raise
                 with self.connect() as db:
                     db.execute(
                         "update planning_jobs set status='ready',result=?,updated=? "
@@ -182,13 +224,14 @@ class PlanningJobs:
 
     def cancel(self, identifier: str):
         with self.connect() as db:
-            db.execute(
+            changed = db.execute(
                 "update planning_jobs set status='cancelled',updated=? "
                 "where id=? and status in ('queued','running')",
                 (time.time(), identifier),
-            )
-        if identifier in self.tasks:
+            ).rowcount
+        if changed and identifier in self.tasks:
             self.tasks[identifier].cancel()
+        return bool(changed)
 
     async def close(self):
         tasks = list(self.tasks.values())

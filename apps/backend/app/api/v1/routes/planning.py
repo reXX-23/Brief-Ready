@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.api.dependencies import AccessToken, CurrentUser, WorkspaceServiceDependency
 from app.schemas.planning import PlanningRequest
+from app.services.account_plans import AccountPlans
 from app.services.planning_jobs import PlanningJobs
 
 router = APIRouter(
@@ -51,6 +52,9 @@ async def start_job(
     if row["version"] != payload.expectedVersion:
         raise HTTPException(409, "This brief changed. Reload before generating a new plan.")
     document = row["document"]
+    account = AccountPlans(service.repository)
+    if any(q.get("attachments") for q in document.get("questions") or []):
+        await account.require("files")
     # Persist references only. The worker reads private bytes with the user's RLS token.
     context = {
         "title": document.get("title", ""),
@@ -58,15 +62,17 @@ async def start_job(
         "category": document.get("category", ""),
         "sections": document.get("sections", []),
         "hiddenDetailIds": (document.get("planning") or {}).get("hiddenDetailIds", []),
-        "answers": {
-            key: value[:20_000] for key, value in document.get("answers", {}).items()
-        },
+        "answers": {key: value[:20_000] for key, value in document.get("answers", {}).items()},
         "questions": [
             {
                 **{key: value for key, value in q.items() if key != "attachments"},
                 "attachments": [
-                    {key: file[key] for key in ("id", "name", "kind", "mimeType", "storagePath")
-                     if key in file} for file in q.get("attachments", [])
+                    {
+                        key: file[key]
+                        for key in ("id", "name", "kind", "mimeType", "storagePath")
+                        if key in file
+                    }
+                    for file in q.get("attachments", [])
                 ],
             }
             for q in document.get("questions") or []
@@ -80,6 +86,11 @@ async def start_job(
     }
     queue = jobs(request)
     job = queue.enqueue(str(user.id), str(workspace_id), str(brief_id), data)
+    try:
+        await account.reserve(f"planning:{job['id']}", job["reservation_secret"])
+    except Exception:
+        queue.cancel(job["id"])
+        raise
     queue.resume(job, token)
     return queue.present(job)
 
@@ -131,5 +142,9 @@ async def cancel_job(
     await authorized_brief(service, workspace_id, brief_id)
     queue = jobs(request)
     row = queue.get(str(job_id), str(user.id), str(workspace_id), str(brief_id))
-    queue.cancel(row["id"])
-    return {"status": "cancelled"}
+    cancelled = queue.cancel(row["id"])
+    if cancelled:
+        await AccountPlans(service.repository).refund(
+            f"planning:{row['id']}", row["reservation_secret"]
+        )
+    return {"status": "cancelled" if cancelled else row["status"]}

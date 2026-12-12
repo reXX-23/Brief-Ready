@@ -25,6 +25,9 @@ import { invitationApi } from "../../../features/invitations/api";
 import BriefReadOnlyDetails from "./brief-read-only-details";
 import { detailStatus, getStatusOptions } from "./brief-detail-options";
 import type { BriefColumnLabels, BriefStatusOption } from "./workspace-types";
+import { searchBriefDetails } from "./brief-detail-search";
+import { useAccountPlan } from "../../../features/plans/hooks";
+import { plansApi } from "../../../features/plans/api";
 
 type Mode = "edit" | "preview";
 
@@ -56,6 +59,7 @@ function ScopedBriefDocument({ briefId, mode, detailId }: { briefId: string; mod
 }
 
 export function BriefDocument({ brief, mode, onSave, detailId, embedded = false, readOnly = false, shared = false }: { brief: Brief; mode: Mode; onSave: (brief: Brief) => Promise<Brief | null>; detailId?: string; embedded?: boolean; readOnly?: boolean; shared?: boolean }) {
+  const account = useAccountPlan();
   const latestBrief = useRef(brief);
   const updateQueue = useRef(Promise.resolve(true));
   const { workspace } = useWorkspace();
@@ -64,6 +68,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   const router = useRouter();
   const [version, setVersion] = useState(brief.version);
   const [columnLabels, setColumnLabels] = useState<BriefColumnLabels | undefined>(brief.columnLabels);
+  const [searchQuery, setSearchQuery] = useState("");
   const [title, setTitle] = useState(brief.title);
   const [request, setRequest] = useState(brief.request);
   const [answers, setAnswers] = useState(brief.answers ?? {});
@@ -77,6 +82,8 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   const viewingDetails = readOnly && !embeddedPreview;
   const draft = { ...brief, version, title: title.trim(), request: request.trim(), answers, questions, columnLabels };
   const statusChoices = getStatusOptions(questions, brief.statusOptions);
+  const matchingQuestions = searchBriefDetails(questions, answers, searchQuery);
+  const searching = !!searchQuery.trim();
   const completed = answeredCount(draft);
   const detailHref = `/dashboard/briefs/${encodeURIComponent(brief.id)}`;
   const modified = title !== brief.title || request !== brief.request || questions.some((question) => (answers[question.id] ?? "") !== (brief.answers?.[question.id] ?? "")) || JSON.stringify(questions) !== JSON.stringify(getBriefQuestions(brief));
@@ -84,6 +91,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (submitter instanceof HTMLButtonElement && submitter.value === "preview" && !account.allow("preview")) return;
     if (!modified && submitter instanceof HTMLButtonElement && submitter.value === "preview") { if (embedded) setEmbeddedPreview(true); else router.push(`${detailHref}/preview`); return; }
     if (!draft.title) { setError("Give your brief a title before saving."); return; }
     if (!await persist({ ...draft, questions: questions.filter((question) => question.label.trim()), updatedAt: new Date().toISOString() })) { setError("Your changes could not be saved. Please try again."); return; }
@@ -157,7 +165,9 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
     return operation;
   }
 
-  function exportDocument() {
+  async function exportDocument() {
+    if (!account.allow("export")) return;
+    try { await plansApi.require("export"); } catch { return; }
     const url = URL.createObjectURL(new Blob([briefMarkdown(draft)], { type: "text/markdown;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -182,17 +192,25 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
       <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1>{(editing || viewingDetails) && <Pill tone={readOnly ? "neutral" : "green"} dot>{readOnly ? "View only" : shared ? "Shared brief · Editor" : "Editable brief"}</Pill>}</div><p>{readOnly ? "Open a detail to view its notes and attachments. You have read-only access." : editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
       <div className={styles.actions}>{!editing && <>{!readOnly && (embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>)}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>
     </header>
+    <div className={styles.detailNavigation}>
     <SegmentedControl label="Brief view" className={styles.tabs}>{embedded || readOnly ? <SegmentedControlItem active={editing || viewingDetails} label="Details" icon="table" onClick={() => setEmbeddedPreview(false)} /> : <SegmentedControlItem href={detailHref} active={editing || viewingDetails} label="Details" icon="table" />}{editing ? <SegmentedControlItem type="submit" form="brief-editor" name="intent" value="preview" label="Preview" icon="brief" /> : embedded || readOnly ? <SegmentedControlItem active={embeddedPreview} label="Preview" icon="brief" onClick={() => setEmbeddedPreview(true)} /> : <SegmentedControlItem href={`${detailHref}/preview`} active={mode === "preview"} label="Preview" icon="brief" />}</SegmentedControl>
+    {(editing || viewingDetails) && <div className={styles.detailSearchToolbar}>
+      <label className={styles.detailSearch}><Icon name="search" size={18} /><input type="search" aria-label="Search brief details" placeholder="Search titles, notes, categories…" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />{searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear detail search">Clear</button>}</label>
+      {searching && <span className={styles.detailSearchCount} role="status">{matchingQuestions.length} of {questions.length} details</span>}
+    </div>}
+    </div>
     {(editing || viewingDetails) && <div className={styles.documentMeta}><Pill tone="blue">{brief.category}</Pill>{brief.templateName && <Pill tone="purple">Built-in template</Pill>}<Pill tone={editing && modified ? "amber" : "neutral"}>{editing && modified ? "Unsaved changes" : "Saved"}</Pill><span>{completed} details added</span></div>}
 
+
+    {(editing || viewingDetails) && searching && !matchingQuestions.length && <p className={styles.detailSearchEmpty}>No details match “{searchQuery.trim()}”. Try another search.</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     <p className={styles.saveMessage} role="status">{!modified && message}</p>
     {viewingDetails ? <>
       {request.trim() && <section className={styles.context}><h2>Project overview</h2><p className={styles.readOnlyNotes}>{request}</p></section>}
-      <BriefReadOnlyDetails columnLabels={columnLabels} sectionNames={brief.sections} questions={questions} answers={answers} />
+      <BriefReadOnlyDetails columnLabels={columnLabels} sectionNames={searching ? [...new Set(matchingQuestions.map((question) => question.section))] : brief.sections} questions={matchingQuestions} answers={answers} searching={searching} />
     </> : editing ? <AsyncForm id="brief-editor" onSubmit={submit}>
-      <BriefScopeOverview questions={questions} answers={answers} onOpen={openDetailPage} />
-      <BriefDetailTable columnLabels={columnLabels} onRenameColumn={renameColumn} onRenameGroup={(section, name) => persist({ ...draft, sections: [...new Set([...(brief.sections ?? []).map((entry) => entry === section ? name : entry), ...questions.map((q) => q.section === section ? name : q.section)])], questions: questions.map((question) => question.section === section ? { ...question, section: name, pillLabel: !question.pillLabel || question.pillLabel === section ? name : question.pillLabel } : question) })} onRemoveGroup={(section) => {
+      <BriefScopeOverview questions={matchingQuestions} answers={answers} onOpen={openDetailPage} />
+      <BriefDetailTable searchQuery={searchQuery} columnLabels={columnLabels} onRenameColumn={renameColumn} onRenameGroup={(section, name) => persist({ ...draft, sections: [...new Set([...(brief.sections ?? []).map((entry) => entry === section ? name : entry), ...questions.map((q) => q.section === section ? name : q.section)])], questions: questions.map((question) => question.section === section ? { ...question, section: name, pillLabel: !question.pillLabel || question.pillLabel === section ? name : question.pillLabel } : question) })} onRemoveGroup={(section) => {
         const removed = new Set(questions.filter((question) => question.section === section).map((question) => question.id));
         return persist({ ...draft, sections: (brief.sections ?? []).filter((entry) => entry !== section), questions: questions.filter((question) => !removed.has(question.id)), answers: Object.fromEntries(Object.entries(answers).filter(([id]) => !removed.has(id))) });
       }} statusOptions={statusChoices} onCreateStatus={createStatus} onRemoveStatus={removeStatus} sectionNames={brief.sections} questions={questions} answers={answers} updatedAt={brief.updatedAt ?? brief.createdAt} onUpdate={updateDetail} onOpen={openDetailPage} onAdd={(section) => setOpenDetail({ question: { id: crypto.randomUUID(), section, label: "", hint: "" }, isNew: true })} />

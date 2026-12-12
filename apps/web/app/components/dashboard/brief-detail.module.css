@@ -24,6 +24,18 @@
 .summary progress::-moz-progress-bar { background: #8a9c86; }
 .saveMessage { min-height: 22px; padding: 6px 0; color: #5e785b; font-size: 12px; }
 .error { margin-top: 12px; color: #a44431; font-size: 13px; }
+.detailNavigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 24px; }
+.detailNavigation .tabs { margin: 0; }
+.detailSearchToolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 16px; flex: 1 1 320px; max-width: 560px; margin-left: auto; }
+.detailSearch { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: min(100%, 440px); min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #77716a; }
+.detailSearch > svg { flex-shrink: 0; }
+.detailSearch input { width: 100%; min-width: 0; padding: 12px 0; border: 0; outline: none; background: transparent; color: #171717; font: inherit; font-size: 14px; }
+.detailSearch input::-webkit-search-cancel-button { display: none; }
+.detailSearch input:focus, .detailSearch input:focus-visible { border: 0; outline: none; box-shadow: none; }
+.detailSearch button { flex-shrink: 0; padding: 6px 0; border: 0; background: transparent; color: #635c53; font: inherit; font-size: 12px; cursor: pointer; }
+.detailSearchCount, .detailSearchEmpty { color: #77716a; font-size: 13px; line-height: 1.5; }
+.detailSearchEmpty { margin: 20px 0; }
+@media (max-width: 600px) { .detailSearchToolbar { flex-basis: 100%; max-width: none; } .detailSearch { width: 100%; } }
 .context { display: grid; gap: 10px; padding: 24px; margin: 8px 0 32px; border: 1px solid #e5ddd5; border-radius: 14px; background: #fff; }
 .context h2, .sectionHeading h2 { font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
 .context h2 { margin-bottom: 6px; }

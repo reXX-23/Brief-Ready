@@ -54,7 +54,7 @@ export function BriefWritingDialog({ question, answer, isNew, layout = "dialog",
     <div className={styles.editorActions}>
       {layout === "page" && <span className={styles.documentSaveState} role="status" aria-live="polite">{pending ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}</span>}
       {!isNew && <button type="button" className={styles.editorDelete} aria-label="Delete detail" disabled={mediaBusy} onClick={() => setConfirmation("delete")}><Icon name="trash" size={16} /><span>Delete detail</span></button>}
-      <div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={close}>Cancel</button><button type="submit" className={styles.primary} disabled={mediaBusy || pending}><Icon name="check" size={16} />{pending ? "Saving…" : mediaBusy ? "Finishing attachment..." : isNew ? "Add detail" : "Save changes"}</button></div>
+      <div className={styles.editorSaveActions}><button type="button" className={styles.secondary} disabled={pending} onClick={close}>Cancel</button><button type="submit" className={styles.primary} disabled={mediaBusy || pending} aria-busy={pending}><Icon name="check" size={16} />{pending ? isNew ? "Creating…" : "Saving…" : mediaBusy ? "Finishing attachment..." : isNew ? "Add detail" : "Save changes"}</button></div>
     </div>
   </footer>;
 
@@ -97,9 +97,11 @@ export function BriefWritingDialog({ question, answer, isNew, layout = "dialog",
         if (await onRemove()) onClose();
         else setConfirmationError("This detail could not be deleted. Please try again.");
       }}>
+        {(pending) => <>
         <p className={styles.confirmationDescription}>{confirmation === "delete" ? "Its notes and attachments will also be removed." : "Your edits have not been saved."}</p>
         {confirmationError && <p className={styles.editorError} role="alert">{confirmationError}</p>}
-        <div className={styles.confirmationButtons}><button type="button" className={styles.secondary} onClick={() => { setConfirmation(null); setConfirmationError(""); }}>Keep editing</button><button type="submit" className={styles.deleteDetail}>{confirmation === "delete" ? "Delete detail" : "Discard changes"}</button></div>
+        <div className={styles.confirmationButtons}><button type="button" className={styles.secondary} disabled={pending} onClick={() => { setConfirmation(null); setConfirmationError(""); }}>Keep editing</button><button type="submit" className={styles.deleteDetail} disabled={pending} aria-busy={pending}>{pending ? confirmation === "delete" ? "Deleting…" : "Discarding…" : confirmation === "delete" ? "Delete detail" : "Discard changes"}</button></div>
+        </>}
       </AsyncForm>
     </DashboardDialog>}
   </DetailEditorFrame>;
@@ -128,6 +130,7 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
       if (!name.trim()) { setError("Give your brief a title."); return; }
       if (await onSave(name.trim(), context.trim())) onClose(); else setError("Your project could not be saved. Please try again.");
     }}>
+      {(pending) => <>
       <div className={styles.editorBody}>
         <p className={styles.editorIntro}>Give your project a clear name and the context your team needs.</p>
         <div className={styles.editorField}><label htmlFor="project-name">Project name <span>Required</span></label><input id="project-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Website redesign" required maxLength={120} /></div>
@@ -135,8 +138,9 @@ export function ProjectWritingDialog({ title, request, onSave, onClose }: { titl
       </div>
       <footer className={styles.editorFooter}>
         {(storageError || error) && <p className={styles.editorError} role="alert">{storageError || error}</p>}
-        {discarding ? <div className={styles.editorConfirm} role="alert"><div><strong>Discard your changes?</strong><p>Your edits have not been saved.</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setDiscarding(false)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={onClose}>Discard changes</button></div></div> : <div className={styles.editorActions}><div className={styles.editorSaveActions}><button type="button" className={styles.secondary} onClick={close}>Cancel</button><button type="submit" className={styles.primary}><Icon name="check" size={16} />Save project</button></div></div>}
+        {discarding ? <div className={styles.editorConfirm} role="alert"><div><strong>Discard your changes?</strong><p>Your edits have not been saved.</p></div><div className={styles.editorConfirmActions}><button type="button" className={styles.secondary} onClick={() => setDiscarding(false)}>Keep editing</button><button type="button" className={styles.deleteDetail} onClick={onClose}>Discard changes</button></div></div> : <div className={styles.editorActions}><div className={styles.editorSaveActions}><button type="button" className={styles.secondary} disabled={pending} onClick={close}>Cancel</button><button type="submit" className={styles.primary} disabled={pending} aria-busy={pending}><Icon name="check" size={16} />{pending ? "Saving…" : "Save project"}</button></div></div>}
       </footer>
+      </>}
     </AsyncForm>
   </DashboardDialog>;
 }

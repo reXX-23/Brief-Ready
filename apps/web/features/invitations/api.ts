@@ -1,4 +1,5 @@
 import { AuthError } from "../auth/api";
+import { reportPlanError } from "../plans/store";
 import type { Brief } from "../../app/components/dashboard/workspace-types";
 
 export type Invitation = { id: string; brief_id: string | null; scope: "workspace" | "brief"; role: string; email: string | null; method: string; expires_at: string; accepted_at: string | null; revoked_at: string | null };
@@ -15,6 +16,7 @@ export async function sharingRequest<T>(path: string, method = "GET", body?: unk
   });
   if (!response.ok) {
     const value = await response.json().catch(() => null);
+    reportPlanError(value);
     throw new AuthError(response.status, value?.message || "Sharing request failed.");
   }
   return response.status === 204 ? undefined as T : response.json();

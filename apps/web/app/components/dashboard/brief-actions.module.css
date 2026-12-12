@@ -7,4 +7,5 @@
 .actions > button { min-height: 40px; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; }
 .actions .deleteButton { background: #a33d32; border-color: transparent; color: #fff; }
 .actions .deleteButton:hover { background: #8d2d24; }
+.actions .deleteButton[aria-busy="true"] { background: #a33d32; border-color: transparent; color: #fff; cursor: wait; }
 .form .error { color: #a33d32; font-size: 13px; }

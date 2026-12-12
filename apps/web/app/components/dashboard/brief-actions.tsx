@@ -40,10 +40,10 @@ function SharedBriefActions({ brief, className, leaveScope = "brief" }: { brief:
 function BriefActionDialog({ brief, action, onSave, onClose }: { brief: Brief; action: "rename" | "delete"; onSave: (title: string) => Promise<boolean>; onClose: () => void }) {
   const [title, setTitle] = useState(brief.title);
   const [error, setError] = useState("");
-  return <DashboardDialog title={action === "rename" ? "Rename brief" : "Delete brief?"} onClose={onClose}><AsyncForm className={styles.form} onSubmit={async (event) => {
+  return <DashboardDialog title={action === "rename" ? "Rename brief" : "Delete brief?"} onClose={onClose}><AsyncForm className={styles.form} showPendingStatus={false} onSubmit={async (event) => {
     event.preventDefault();
     if (action === "rename" && !title.trim()) { setError("Give your brief a name."); return; }
     if (!await onSave(title.trim())) { setError("Your change could not be saved. Please try again."); return; }
     onClose();
-  }}>{action === "rename" ? <><label htmlFor="rename-brief-title">Brief name</label><input id="rename-brief-title" value={title} onChange={(event) => { setTitle(event.target.value); setError(""); }} required maxLength={120} /></> : <p>Delete <strong>{brief.title}</strong>? Its details, notes, attachments, and saved member names will also be removed.</p>}{error && <p className={styles.error} role="alert">{error}</p>}<div className={styles.actions}><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" className={action === "delete" ? styles.deleteButton : undefined}>{action === "rename" ? "Save name" : "Delete brief"}</Button></div></AsyncForm></DashboardDialog>;
+  }}>{(pending) => <>{action === "rename" ? <><label htmlFor="rename-brief-title">Brief name</label><input id="rename-brief-title" value={title} onChange={(event) => { setTitle(event.target.value); setError(""); }} required maxLength={120} /></> : <p>Delete <strong>{brief.title}</strong>? Its details, notes, attachments, and saved member names will also be removed.</p>}{error && <p className={styles.error} role="alert">{error}</p>}<div className={styles.actions}><Button variant="secondary" disabled={pending} onClick={onClose}>Cancel</Button><Button type="submit" disabled={pending} aria-busy={pending} className={action === "delete" ? styles.deleteButton : undefined}>{pending ? action === "delete" ? "Deleting…" : "Saving…" : action === "rename" ? "Save name" : "Delete brief"}</Button></div></>}</AsyncForm></DashboardDialog>;
 }
