@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useCompleteSetup, useSaveSetupStep } from "../../../features/setup/hooks";
+import { useSaveSetupStep } from "../../../features/setup/hooks";
 import { profileDraft } from "../../../features/setup/types";
 import { LoginButton } from "../shared";
 import SetupStep from "./setup-step";
@@ -18,8 +18,7 @@ export default function TextStep({ field, title, label, placeholder, backHref, n
   const { data, update } = useSetup();
   const router = useRouter();
   const save = useSaveSetupStep();
-  const complete = useCompleteSetup();
-  const mutation = field === "workspace" ? complete : save;
+  const mutation = save;
   const [validationError, setValidationError] = useState("");
   const error = validationError || mutation.error?.message;
 
@@ -29,7 +28,7 @@ export default function TextStep({ field, title, label, placeholder, backHref, n
     const value = data[field].trim();
     if (!value) { setValidationError(`Enter ${field === "name" ? "your name" : "a workspace name"}.`); return; }
     if (field === "workspace") {
-      complete.mutate({ ...data, workspace: value }, {
+      save.mutate({ ...data, workspace: value }, {
         onSuccess: (profile) => { update(profileDraft(profile)); router.push(nextHref); },
       });
     } else {

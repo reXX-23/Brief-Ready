@@ -12,13 +12,12 @@ import styles from "../../app/components/setup/setup.module.css";
 function SetupRouteGuard({ children }: { children: ReactNode }) {
   const data = useSetupStore((state) => state.data);
   const completedOnEntry = useSetupStore((state) => state.completedOnEntry);
-  const profile = useSetupProfile();
   const path = usePathname();
   const router = useRouter();
   const missing = setupSteps.findIndex((step) => !data[step.field].trim());
   const current = setupSteps.findIndex((step) => step.path === path);
-  const redirect = completedOnEntry && path !== "/setup/complete" ? "/dashboard"
-    : path === "/setup/complete" && !profile.data?.completed_at ? nextSetupStep(data)
+  const redirect = completedOnEntry ? "/dashboard"
+    : (path === "/setup/complete" || path === "/setup/plans") && missing >= 0 ? nextSetupStep(data)
     : missing >= 0 && current > missing ? setupSteps[missing]!.path : null;
   useEffect(() => {
     if (redirect) router.replace(redirect);

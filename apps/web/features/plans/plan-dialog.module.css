@@ -32,6 +32,10 @@
 .notice button, .continueButton { min-height: 40px; padding: 10px 16px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .continueButton { display: block; margin: 22px auto 0; }
 .planError { color: #a33d32; font-size: 13px; line-height: 1.7; }
+.selected { border: 2px solid #51445e; box-shadow: 0 0 0 4px #51445e0a; }
+.selectPlan { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 43px; margin: 18px 0 20px; padding: 10px 12px; border-radius: 7px; background: #342d3e; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.selectPlan input { appearance: none; flex-shrink: 0; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #342d3e; }
+.selectPlan:has(input:focus-visible) { outline: 3px solid #9d8caf; outline-offset: 4px; }
 .lockedFeature { display: grid; justify-items: start; gap: 14px; margin: 24px 0; padding: 30px; border: 1px solid #e6e0da; border-radius: 12px; background: #fff; }
 .lockedFeature h2 { margin: 0; color: #171717; font-size: 20px; font-weight: 600; }
 .lockedFeature p { margin: 0; color: #736c65; font-size: 14px; line-height: 1.7; }

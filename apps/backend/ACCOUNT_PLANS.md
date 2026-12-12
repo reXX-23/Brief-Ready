@@ -2,8 +2,9 @@
 
 Apply `supabase/migrations/202612130002_account_plans.sql` to the configured
 Supabase project, then deploy the backend and frontend together. Apply the existing
-workspace migrations first. The separate welcome-guide migration
-`202612130001_workspace_welcome_brief.sql` can be applied before this one.
+workspace migrations first. Apply the welcome-guide migration
+`202612130001_workspace_welcome_brief.sql` and then
+`202612130003_brief_limits.sql` after the account-plans migration.
 The files in the repository do not apply themselves to the hosted database.
 
 ## Account policy
@@ -16,8 +17,9 @@ still apply: a plan never grants access to another account's private workspace.
 | --- | --- |
 | Built-in AI planning and refinement | 2 prompts total; no automatic daily/monthly reset |
 | Extra prompts | Claim 2 more once after exhaustion, for a lifetime total of 4 |
-| Manual brief creation and editing | Unlimited |
-| MCP brief creation and text edits | Unlimited; external assistant requests do not consume the built-in AI allowance |
+| Briefs | 5 saved briefs across all workspaces; the welcome guide does not count |
+| Manual and MCP creation | Share the account's brief limit; no built-in AI prompts consumed |
+| Manual and MCP editing | Unlimited edits to saved briefs; external assistant requests do not consume the built-in AI allowance |
 | Templates | Fashion shopping app starter template, reusable |
 | Tables, cards, search, sharing | Included |
 | File uploads, file reads, file-based sources | Unavailable |
@@ -64,13 +66,25 @@ the template-application workflow; independently authored manual briefs remain f
 
 ## First login and locked actions
 
-The existing welcome modal remains first for newly completed setup. When it closes,
-the account's plan introduction opens and explains Free, its limits, the one-time
-bonus, and the coming-soon paid offers. Closing or continuing acknowledges it on the
-server. The introduction is shown once per account, including existing accounts
-being notified of the new policy. Welcome-brief deletion is independent of this flag.
+The workspace step saves setup progress without completing onboarding. Its loader
+leads to `/setup/plans`, where Free is selected and clickable. Continuing with Free
+completes setup, opens the dashboard, and shows the existing welcome modal. No plan
+introduction repeats after welcome. Refreshing or returning to an unfinished account
+resumes plan selection; dashboard and settings routes require completed setup.
+Premium, Pro, and Team stay disabled as coming-soon offers.
 
-Locked file, template, preview, export, and exhausted-prompt actions open the same
+Brief limits are 5 for Free, 20 for Premium, and unlimited for Pro and Team. They
+count retained briefs by their creator across all workspaces, including manual,
+template, built-in AI drafts, and MCP creation. Deleting a brief frees a slot.
+Invited/shared briefs created by someone else do not consume the recipient's slots.
+Existing accounts above their cap retain their briefs and can keep editing or
+deleting them, but cannot create another until below the cap. Database row locking
+serializes creations per account; retries of an existing MCP create do not consume
+another slot. Private workspace seeds mark welcome guides exempt; copying welcome
+text through a normal create does not. The migration updates future welcome-guide
+instructions without replacing existing guide edits.
+
+Locked file, template, preview, export, brief-limit, and exhausted-prompt actions open the same
 plan modal with an explanation. Failed/blocked requests keep the editor draft.
 The prompt-limit modal offers the one-time bonus only when the database says it is
 available. Claiming it updates the account cache; the user can retry their request.
@@ -81,7 +95,7 @@ available. Claiming it updates the account cache; the user can retry their reque
 PostgreSQL, with only Supabase's auth/storage primitives stubbed. It tests Free
 defaults, account RLS, blocked self-upgrades, private reservations, duplicate
 requests, authorized refunds, bonus idempotency, feature checks, template limits,
-unlimited manual/MCP creation, and direct Storage RLS. Use the optional temporary
+manual/MCP creation, account-wide brief limits, and direct Storage RLS. Use the optional temporary
 PGlite runtime described in `WELCOME_BRIEF.md`, then run:
 
 ```powershell

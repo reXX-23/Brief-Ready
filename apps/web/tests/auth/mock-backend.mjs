@@ -10,14 +10,16 @@ const accountPlans = new Map();
 function plan(email) {
   if (!accountPlans.has(email)) {
     // Existing scenarios use file-enabled fixtures; Free policy tests opt in by name.
-    const free = email.includes("free-plan");
+    const free = email.includes("free-plan") || email.startsWith("setup-");
     accountPlans.set(email, { plan: free ? "free" : "premium", promptLimit: 2,
       promptsUsed: email.includes("exhausted") ? 2 : 0, bonusClaimed: false,
       introSeen: !email.includes("free-intro"), files: !free, preview: !free, export: !free,
       freeTemplate: "Fashion shopping app" });
   }
   const account = accountPlans.get(email);
-  return { ...account, promptsRemaining: Math.max(0, account.promptLimit-account.promptsUsed),
+  const briefLimit = account.plan === "free" ? 5 : account.plan === "premium" ? 20 : null;
+  const briefsUsed = [...workspaces.values()].filter((workspace) => workspace.owner === users.get(email)?.id).reduce((total, workspace) => total + workspace.briefs.length, 0);
+  return { ...account, briefLimit, briefsUsed, briefsRemaining: briefLimit === null ? null : Math.max(0, briefLimit-briefsUsed), promptsRemaining: Math.max(0, account.promptLimit-account.promptsUsed),
     bonusAvailable: account.plan === "free" && !account.bonusClaimed && account.promptsUsed >= account.promptLimit };
 }
 const failedSaves = new Set();
@@ -40,6 +42,10 @@ function user(email) {
       email_confirmed_at: "2026-12-11T12:00:00Z", created_at: "2026-12-11T12:00:00Z" });
     profiles.set(email, { user_id: users.get(email).id, name: "", dob: null, role: null,
       workspace: null, completed_at: null, updated_at: new Date().toISOString() });
+    // Dashboard scenarios begin with an already onboarded test account.
+    if (/^(workspace-|plans-|free-plan-|preview-layout-|welcome-|brief-review-|cards-|share-ui-|owner-|invite-|guest-|read-|leave-|join-|project-files-|planning-|queued-|attachments-|logout@)/.test(email)) {
+      Object.assign(profiles.get(email), { name: "Test member", dob: "1997-03-01", role: "Developer", workspace: "My workspace", completed_at: new Date().toISOString() });
+    }
   }
   return users.get(email);
 }
@@ -265,6 +271,7 @@ createServer(async (request, response) => {
       }
       const document = request.method === "POST" ? body : body.document;
       const previous = workspace.briefs.find((item) => item.id === document.id);
+      if (!previous && account.briefLimit !== null && account.briefsRemaining === 0) return reply(402, { detail: { code: "plan_required", feature: "briefs", message: `Your plan includes ${account.briefLimit} briefs across your account. Delete a brief to free a slot.` } });
       if ((previous && (request.method === "POST" || previous.version !== body.expectedVersion)) || (!previous && request.method === "PUT")) return reply(409, {});
       const saved = { ...document, version: (previous?.version || 0) + 1, updatedAt: new Date().toISOString() };
       for (const question of saved.questions || []) {

@@ -6,6 +6,7 @@ import { authUserKey, useAuthUser } from "../auth/hooks";
 import type { Brief, Source } from "../../app/components/dashboard/workspace-types";
 import { workspaceApi, type CloudWorkspace } from "./api";
 import { useWorkspaceUi } from "./ui-store";
+import { accountPlanKey } from "../plans/hooks";
 
 const empty: CloudWorkspace = { id: "", name: "Workspace", briefs: [], sources: [], accessMembers: [] };
 const bootstrapKey = (user: string) => ["workspaces", user, "list"] as const;
@@ -77,6 +78,7 @@ export function useCloudWorkspace() {
     },
     onSuccess: (result) => {
       if (client.getQueryData<{ id: string }>(authUserKey)?.id !== userId) return;
+      void client.invalidateQueries({ queryKey: accountPlanKey(userId) });
       setError("");
       if (result.kind === "workspace") {
         client.setQueryData<CloudWorkspace>(workspaceKey(userId, result.summary.id), {

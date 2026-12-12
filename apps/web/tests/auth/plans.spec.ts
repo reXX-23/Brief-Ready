@@ -24,7 +24,9 @@ for (const width of [1280, 900, 375]) {
     const premium = dialog.getByRole("article", { name: "Premium plan", exact: true });
     await expect(free).toContainText("2 prompts");
     await expect(free).toContainText("1 template");
-    await expect(free).toContainText("MCP server — unlimited briefs");
+    await expect(free).toContainText("Manual and MCP editing");
+    await expect(free).toContainText("5 briefs");
+    await expect(premium).toContainText("20 briefs");
     await expect(free).toContainText("No file access");
     await expect(free).toContainText("₹0");
     await expect(free.getByRole("heading", { name: "Free", exact: true })).toHaveCSS("font-weight", "600");

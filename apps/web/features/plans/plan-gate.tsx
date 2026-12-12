@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useAuthUser } from "../auth/hooks";
@@ -17,30 +17,23 @@ export function PlanGate() {
   const client = useQueryClient();
   const params = useSearchParams();
   const dialog = usePlanDialog();
-  const [intro, setIntro] = useState(false);
+  const close = dialog.close;
   const previousUser = useRef(user?.id);
   const key = accountPlanKey(user?.id ?? "");
-  const acknowledge = useMutation({ mutationFn: plansApi.intro, retry: false,
-    onSuccess: (data) => { client.setQueryData(key, data); setIntro(false); dialog.close(); } });
   const bonus = useMutation({ mutationFn: plansApi.bonus, retry: false,
     onSuccess: (data) => { client.setQueryData(key, data); dialog.close(); } });
   useEffect(() => { void client.invalidateQueries({ queryKey: accountPlanKey(user?.id ?? "") }); }, [client, user?.id, dialog.revision]);
   useEffect(() => {
-    if (previousUser.current !== user?.id) { dialog.close(); setIntro(false); previousUser.current = user?.id; }
-  }, [user?.id, dialog.close]);
-  useEffect(() => {
-    if (account.data && !account.data.introSeen && params.get("welcome") !== "1") {
-      setIntro(true); dialog.show();
-    }
-  }, [account.data?.introSeen, params, dialog.show]);
+    if (previousUser.current !== user?.id) { close(); previousUser.current = user?.id; }
+  }, [user?.id, close]);
   if (!user || !dialog.open || params.get("welcome") === "1") return null;
-  return <PlanDialog account={account.data} feature={dialog.feature} intro={intro}
+  return <PlanDialog account={account.data} feature={dialog.feature}
     reason={account.error ? undefined : dialog.reason}
-    error={acknowledge.error?.message || bonus.error?.message || account.error?.message}
-    busy={acknowledge.isPending || bonus.isPending}
+    error={bonus.error?.message || account.error?.message}
+    busy={bonus.isPending}
     onBonus={() => bonus.mutate()} onClose={() => {
-      if (acknowledge.isPending || bonus.isPending) return;
-      if (intro) acknowledge.mutate(); else { acknowledge.reset(); bonus.reset(); dialog.close(); }
+      if (bonus.isPending) return;
+      bonus.reset(); dialog.close();
     }} />;
 }
 

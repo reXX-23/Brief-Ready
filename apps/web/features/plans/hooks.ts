@@ -12,8 +12,10 @@ export function useAccountPlan() {
     queryFn: plansApi.get, retry: false, staleTime: 15_000, refetchOnWindowFocus: true });
   function allow(feature: PlanFeature, template?: string) {
     const account = query.data;
-    const allowed = account && (account.plan !== "free" || (feature === "prompts"
-      ? account.promptsRemaining > 0 : feature === "templates" ? template === account.freeTemplate : account[feature]));
+    const allowed = account && (feature === "briefs"
+      ? account.briefLimit === null || (account.briefsRemaining ?? 0) > 0
+      : account.plan !== "free" || (feature === "prompts"
+        ? account.promptsRemaining > 0 : feature === "templates" ? template === account.freeTemplate : account[feature]));
     if (!allowed) usePlanDialog.getState().show(feature, query.error?.message);
     return !!allowed;
   }

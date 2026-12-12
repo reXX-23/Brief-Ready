@@ -6,6 +6,7 @@ export type AccountPlan = {
   promptLimit: number; promptsUsed: number; promptsRemaining: number;
   bonusAvailable: boolean; bonusClaimed: boolean; introSeen: boolean;
   files: boolean; preview: boolean; export: boolean; freeTemplate: string;
+  briefLimit: number | null; briefsUsed: number; briefsRemaining: number | null;
 };
 
 async function request<T>(path = "", method = "GET"): Promise<T> {
@@ -25,5 +26,5 @@ export const plansApi = {
   get: () => request<AccountPlan>(),
   intro: () => request<AccountPlan>("/intro", "POST"),
   bonus: () => request<AccountPlan>("/bonus", "POST"),
-  require: (feature: Exclude<PlanFeature, "prompts">) => request<{ allowed: true }>(`/features/${feature}`, "POST"),
+  require: (feature: Exclude<PlanFeature, "prompts" | "briefs">) => request<{ allowed: true }>(`/features/${feature}`, "POST"),
 };

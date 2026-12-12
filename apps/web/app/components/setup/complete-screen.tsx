@@ -8,6 +8,6 @@ import { useSetupProfile } from "../../../features/setup/hooks";
 export default function CompleteScreen() {
   const { data: profile } = useSetupProfile();
   const router = useRouter();
-  const openDashboard = useCallback(() => router.replace("/dashboard?welcome=1"), [router]);
-  return profile?.completed_at ? <ProfileSetupLoader onComplete={openDashboard} /> : null;
+  const openPlans = useCallback(() => router.replace("/setup/plans"), [router]);
+  return profile ? <ProfileSetupLoader onComplete={openPlans} /> : null;
 }

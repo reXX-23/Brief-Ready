@@ -104,7 +104,7 @@ try {
   await denied(query("select public.add_workspace_source($1,$2,'file.txt','Secret text')", [workspace, randomUUID()]));
   const withFile = document({ questions: [{ id: "file", section: "Files", label: "Reference", attachments: [{ id: "f1", storagePath: "saved-file", name: "Reference.png" }] }] });
   await denied(create(withFile));
-  pass("manual and MCP creation remain unlimited while locked templates and file writes fail");
+  pass("manual and MCP creation do not consume AI prompts; locked templates and file writes fail");
 
   await query("update public.account_plans set plan='premium' where user_id=$1", [owner]);
   const saved = await create(withFile);
@@ -120,4 +120,60 @@ try {
   await denied(query("insert into storage.objects(bucket_id,name) values('workspace-files',$1)", [objectPath + "-new"]), "42501");
   await db.exec("reset role");
   pass("storage RLS blocks direct Free file access while existing references survive text edits");
+
+  // Apply the new cap after legacy accounts already have briefs above their limit.
+  await user("");
+  await db.exec(await readFile(new URL("202612130001_workspace_welcome_brief.sql", migrations), "utf8"));
+  await db.exec(await readFile(new URL("202612130003_brief_limits.sql", migrations), "utf8"));
+  assert.doesNotMatch(await scalar("select pg_get_functiondef('public.seed_workspace_welcome_brief(uuid)'::regprocedure)"), /unlimited manual and MCP briefs|MCP brief editing remain unlimited/);
+  await user(owner);
+  assert.ok((await account()).briefsUsed > 5);
+  await query("select public.save_workspace_brief($1,$2,$3::jsonb,2)", [workspace, withFile.id, JSON.stringify({ ...saved.document, title: "Edit over the cap" })]);
+  await denied(create(document()));
+  pass("existing over-limit briefs remain editable, but additional creation is blocked");
+
+  const limitedUser = randomUUID();
+  await query("insert into auth.users(id) values($1)", [limitedUser]);
+  await user(limitedUser);
+  const limitedWorkspace = (await scalar("select public.create_workspace('Limited workspace')")).id;
+  const secondWorkspace = (await scalar("select public.create_workspace('Another workspace')")).id;
+  assert.equal((await account()).briefLimit, 5);
+  assert.equal((await account()).briefsUsed, 0);
+  assert.equal(await scalar("select count(*)::int from public.briefs where created_by=$1 and is_welcome", [limitedUser]), 2);
+  const limitedCreate = async (draft, target = limitedWorkspace) => scalar("select public.save_workspace_brief($1,$2,$3::jsonb)", [target, draft.id, JSON.stringify(draft)]);
+  const firstDraft = document();
+  await limitedCreate(firstDraft);
+  await limitedCreate(document());
+  const mcpDraft = document();
+  const mcpArgs = [limitedWorkspace, "limited-mcp", "b".repeat(64), JSON.stringify(mcpDraft)];
+  await query("select public.create_mcp_brief($1,$2,$3,$4::jsonb)", mcpArgs);
+  await query("select public.create_mcp_brief($1,$2,$3,$4::jsonb)", mcpArgs);
+  await limitedCreate(document(), secondWorkspace);
+  // Copying the welcome text through an ordinary create does not grant an exemption.
+  await limitedCreate(document({ title: "Welcome to BriefReady", questions: [{ id: "welcome-request" }, { id: "welcome-delete" }] }));
+  assert.equal((await account()).briefsUsed, 5);
+  await denied(limitedCreate(document(), secondWorkspace));
+  const blockedMcp = document();
+  await denied(query("select public.create_mcp_brief($1,$2,$3,$4::jsonb)", [secondWorkspace, "blocked-mcp", "c".repeat(64), JSON.stringify(blockedMcp)]));
+  await query("select public.save_workspace_brief($1,$2,$3::jsonb,1)", [limitedWorkspace, firstDraft.id, JSON.stringify({ ...firstDraft, title: "Still editable" })]);
+  await query("select public.delete_workspace_brief($1,$2,2)", [limitedWorkspace, firstDraft.id]);
+  assert.equal((await account()).briefsRemaining, 1);
+  await limitedCreate(document());
+  assert.equal((await account()).briefsUsed, 5);
+  pass("Free has 5 slots across workspaces and MCP; deletion frees a slot and welcome guides are exempt");
+
+  await query("update public.account_plans set plan='premium' where user_id=$1", [limitedUser]);
+  for (let index = 5; index < 20; index++) await limitedCreate(document());
+  assert.equal((await account()).briefLimit, 20);
+  assert.equal((await account()).briefsUsed, 20);
+  await denied(limitedCreate(document()));
+  for (const paid of ["pro", "team"]) {
+    await query("update public.account_plans set plan=$1 where user_id=$2", [paid, limitedUser]);
+    assert.equal((await account()).briefLimit, null);
+    for (let index = 0; index < 5; index++) await limitedCreate(document());
+    assert.equal((await account()).briefsRemaining, null);
+  }
+  await user(other);
+  assert.equal((await account()).briefsUsed, 0);
+  pass("Premium stops at 20, Pro and Team are unlimited, and account counts are isolated");
 } finally { await db.close(); }
