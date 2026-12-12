@@ -35,6 +35,13 @@ class FileReference(BaseModel):
         return self
 
 
+class BriefPill(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    id: str = Field(min_length=1, max_length=160, pattern=r"^[a-zA-Z0-9_-]+$")
+    label: str = Field(min_length=1, max_length=40)
+    tone: Literal["neutral", "green", "blue", "amber", "purple"] = "neutral"
+
+
 class BriefQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(min_length=1, max_length=160)
@@ -45,10 +52,24 @@ class BriefQuestion(BaseModel):
     status: Literal["draft", "in-progress", "ready"] | None = None
     pillLabel: str | None = Field(default=None, max_length=40)
     statusLabel: str | None = Field(default=None, max_length=40)
+    priorityLabel: str | None = Field(default=None, max_length=40)
+    pills: list[BriefPill] = Field(default_factory=list, max_length=20)
+    hiddenPills: list[Literal["category", "priority", "status"]] = Field(
+        default_factory=list, max_length=3
+    )
+
     priority: Literal["Must-have", "Should-have", "Later"] | None = None
     milestone: str | None = Field(default=None, max_length=80)
     links: list[str] = Field(default_factory=list, max_length=20)
     attachments: list[FileReference] = Field(default_factory=list, max_length=4)
+
+    @field_validator("pills")
+    @classmethod
+    def unique_pills(cls, value):
+        if len({pill.id for pill in value}) != len(value):
+            raise ValueError("Pill IDs must be unique inside a detail")
+        return value
+
 
 
 class BriefDocument(BaseModel):

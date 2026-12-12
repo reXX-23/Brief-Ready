@@ -412,3 +412,46 @@ def test_editor_read_exposes_permission_without_granting_viewers_write_access(wo
         path, headers=viewer, json={"expected_version": 1, "remove_detail_ids": ["cart"]}
     )
     assert write.status_code == 403
+
+
+
+def test_custom_pills_and_hidden_builtin_pills_round_trip(workspace_client):
+    client, _ = workspace_client
+    content = draft()
+    content["details"][0].update({
+        "pills": [{"id": "frontend", "label": "Frontend", "tone": "green"}],
+        "priorityLabel": "Essential",
+        "hiddenPills": ["status"],
+    })
+    saved = create(client, details=content["details"])
+    row = saved["document"]["questions"][0]
+    assert row["pills"] == content["details"][0]["pills"]
+    assert row["priorityLabel"] == "Essential"
+    assert row["hiddenPills"] == ["status"]
+    result = patch(client, saved, {"pills": [{"id": "frontend", "label": "Backend", "tone": "amber"}]})
+    assert result.status_code == 200, result.text
+    renamed = result.json()
+    row = renamed["document"]["questions"][0]
+    assert row["pills"][0]["label"] == "Backend"
+    assert row["hiddenPills"] == ["status"]
+    assert row["priority"] == "Should-have"
+    result = patch(client, renamed, {"pills": [], "hiddenPills": []})
+    assert result.status_code == 200, result.text
+    row = result.json()["document"]["questions"][0]
+    assert row["pills"] == []
+    assert row["hiddenPills"] == []
+    assert result.json()["document"]["answers"]["cart"] == "Keep items across sessions"
+
+
+@pytest.mark.parametrize("changes", [
+    {"pills": [{"id": "x", "label": " ", "tone": "blue"}]},
+    {"pills": [{"id": "x", "label": "Tag", "tone": "red"}]},
+    {"pills": [{"id": "x", "label": "One"}, {"id": "x", "label": "Two"}]},
+    {"pills": [{"id": str(index), "label": "Tag"} for index in range(21)]},
+    {"pills": None},
+    {"hiddenPills": ["unknown"]},
+])
+def test_invalid_custom_pills_are_rejected(workspace_client, changes):
+    client, _ = workspace_client
+    saved = create(client)
+    assert patch(client, saved, changes).status_code == 422

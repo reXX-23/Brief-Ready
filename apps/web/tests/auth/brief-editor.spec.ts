@@ -213,27 +213,69 @@ test("draft panel edits notes and pill labels before explicit save, then opens t
       await frame
         .locator("main")
         .evaluate((element) => getComputedStyle(element).fontFamily),
-    ).toContain("Geist");
+    ).toContain("Dazzed");
+    await frame
+      .getByRole("button", { name: "Edit notes for Shopping cart" })
+      .click();
+    await frame
+      .getByRole("textbox", { name: "Edit notes for Shopping cart" })
+      .fill("Keep cart items after closing the app.");
+    await frame
+      .getByRole("textbox", { name: "Edit notes for Shopping cart" })
+      .press("Control+Enter");
     await frame
       .getByRole("button", { name: "Edit status for Shopping cart" })
       .click();
     await frame
-      .getByLabel("Notes", { exact: true })
-      .fill("Keep cart items after closing the app.");
+      .locator(":popover-open")
+      .getByLabel("Pill name", { exact: true })
+      .fill("To do");
+    await frame
+      .locator(":popover-open")
+      .getByLabel("Status value", { exact: true })
+      .selectOption("in-progress");
+    await frame
+      .getByRole("button", { name: "Apply pill", exact: true })
+      .click();
+    await frame
+      .getByRole("button", { name: "Edit category pill for Shopping cart" })
+      .click();
+    await frame
+      .locator(":popover-open")
+      .getByLabel("Pill name", { exact: true })
+      .fill("Core feature");
+    await frame
+      .locator(":popover-open")
+      .getByLabel("Pill color", { exact: true })
+      .selectOption("purple");
+    await frame
+      .getByRole("button", { name: "Apply pill", exact: true })
+      .click();
+    await frame
+      .getByRole("button", { name: "Edit Shopping cart", exact: true })
+      .click();
     await frame
       .getByLabel("Priority", { exact: true })
       .selectOption("Must-have");
     await frame.getByLabel("Milestone", { exact: true }).fill("Phase 1");
-    await frame.getByLabel("Status pill name", { exact: false }).fill("To do");
-    await frame
-      .getByLabel("Category pill name", { exact: false })
-      .fill("Core feature");
     await frame
       .getByRole("button", { name: "Apply changes", exact: true })
       .click();
     await expect(
       frame.getByRole("button", { name: "Edit status for Shopping cart" }),
     ).toContainText("To do");
+    await frame
+      .getByRole("button", { name: "Add custom pill for Shopping cart" })
+      .click();
+    await frame
+      .locator(":popover-open")
+      .getByLabel("Pill name", { exact: true })
+      .fill("Frontend");
+    await frame
+      .locator(":popover-open")
+      .getByLabel("Pill color", { exact: true })
+      .selectOption("green");
+    await frame.getByRole("button", { name: "Add pill", exact: true }).click();
     expect(calls).toHaveLength(0);
     await frame
       .getByRole("button", { name: "Save to BriefReady", exact: false })
@@ -253,6 +295,7 @@ test("draft panel edits notes and pill labels before explicit save, then opens t
       pillLabel: "Core feature",
       priority: "Must-have",
       milestone: "Phase 1",
+      pills: [{ label: "Frontend", tone: "green" }],
     });
     await page.screenshot({
       path: "test-results/brief-review-editor.png",
@@ -269,6 +312,71 @@ test("draft panel edits notes and pill labels before explicit save, then opens t
     await expect(
       page.getByRole("heading", { name: "Handmade clothing app", exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Edit status for Shopping cart" }),
+    ).toContainText("To do");
+    await expect(
+      page.getByRole("button", {
+        name: "Edit pill Frontend for Shopping cart",
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Edit pill Frontend for Shopping cart" })
+      .click();
+    await page
+      .locator(":popover-open")
+      .getByLabel("Pill name", { exact: true })
+      .fill("Backend");
+    await page
+      .locator(":popover-open")
+      .getByLabel("Pill color", { exact: true })
+      .selectOption("amber");
+    await page.getByRole("button", { name: "Apply pill", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Edit priority for Shopping cart" })
+      .click();
+    await page
+      .locator(":popover-open")
+      .getByLabel("Pill name", { exact: true })
+      .fill("Essential");
+    await page.getByRole("button", { name: "Apply pill", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save changes", exact: false })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Saved to BriefReady");
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Edit pill Backend for Shopping cart" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Edit priority for Shopping cart" }),
+    ).toContainText("Essential");
+    await page
+      .getByRole("button", { name: "Edit pill Backend for Shopping cart" })
+      .click();
+    await page
+      .getByRole("button", { name: "Remove pill", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Edit status for Shopping cart" })
+      .click();
+    await page
+      .getByRole("button", { name: "Remove pill", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Save changes", exact: false })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Saved to BriefReady");
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Edit pill Backend for Shopping cart" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Add status pill for Shopping cart" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Add status pill for Shopping cart" })
+      .click();
     await expect(
       page.getByRole("button", { name: "Edit status for Shopping cart" }),
     ).toContainText("To do");

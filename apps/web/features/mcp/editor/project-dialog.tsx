@@ -14,8 +14,8 @@ export function ProjectDialog({
   const [title, setTitle] = useState(draft.title);
   const [request, setRequest] = useState(draft.request);
   const [category, setCategory] = useState(draft.category);
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
     if (title.trim()) onSave({ title: title.trim(), request, category });
   }
   return (
@@ -54,7 +54,13 @@ export function ProjectDialog({
           <ReviewButton secondary onClick={onClose}>
             Cancel
           </ReviewButton>
-          <ReviewButton type="submit">Apply changes</ReviewButton>
+          <ReviewButton
+            onClick={(event) => {
+              if (event.currentTarget.form?.reportValidity()) submit();
+            }}
+          >
+            Apply changes
+          </ReviewButton>
         </div>
       </form>
     </ReviewDialog>
@@ -74,8 +80,8 @@ export function SectionDialog({
 }) {
   const [name, setName] = useState(original ?? "");
   const [error, setError] = useState("");
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
     const value = name.trim();
     if (sections.some((section) => section === value && section !== original)) {
       setError("A table with that name already exists.");
@@ -108,7 +114,11 @@ export function SectionDialog({
           <ReviewButton secondary onClick={onClose}>
             Cancel
           </ReviewButton>
-          <ReviewButton type="submit">
+          <ReviewButton
+            onClick={(event) => {
+              if (event.currentTarget.form?.reportValidity()) submit();
+            }}
+          >
             {original ? "Rename table" : "Create table"}
           </ReviewButton>
         </div>

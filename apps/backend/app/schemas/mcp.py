@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.workspace import BriefDocument
+from app.schemas.workspace import BriefDocument, BriefPill
 
 
 class BriefSummary(BaseModel):
@@ -44,6 +44,11 @@ class DetailChanges(BaseModel):
     tone: Literal["neutral", "green", "blue", "amber", "purple"] | None = None
     pillLabel: str | None = Field(default=None, max_length=40)
     statusLabel: str | None = Field(default=None, max_length=40)
+    priorityLabel: str | None = Field(default=None, max_length=40)
+    pills: list[BriefPill] | None = Field(default=None, max_length=20)
+    hiddenPills: list[Literal["category", "priority", "status"]] | None = Field(
+        default=None, max_length=3
+    )
     links: list[str] | None = Field(default=None, max_length=20)
 
     @model_validator(mode="after")
@@ -54,6 +59,12 @@ class DetailChanges(BaseModel):
                 raise ValueError(f"{name} cannot be null")
             if name in {"label", "section"} and not value.strip():
                 raise ValueError(f"{name} cannot be blank")
+        if "pills" in self.model_fields_set and self.pills is None:
+            raise ValueError("Use [] to remove all custom pills")
+        if "hiddenPills" in self.model_fields_set and self.hiddenPills is None:
+            raise ValueError("Use [] to show all built-in pills")
+        if len({pill.id for pill in self.pills or []}) != len(self.pills or []):
+            raise ValueError("Pill IDs must be unique inside a detail")
         for link in self.links or []:
             if len(link) > 2000 or not link.startswith(("http://", "https://")):
                 raise ValueError("Reference links must be HTTP or HTTPS URLs")

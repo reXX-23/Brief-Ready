@@ -10,6 +10,8 @@ import {
   type SavedBrief,
 } from "../brief-contracts";
 import { DetailDialog } from "./detail-dialog";
+import { InlineText } from "./inline-text";
+import { DetailPills } from "./inline-pills";
 import { ProjectDialog, SectionDialog } from "./project-dialog";
 import { ReviewButton, ReviewDialog, ReviewPill } from "./review-controls";
 import "./brief-review-editor.css";
@@ -26,18 +28,6 @@ type DialogState =
   | { kind: "project" }
   | { kind: "section"; original?: string }
   | { kind: "reload" };
-const defaultStatus = (detail: DraftDetail) =>
-  detail.status === "ready"
-    ? "Ready"
-    : detail.status === "in-progress"
-      ? "In progress"
-      : "Draft";
-const statusTone = (detail: DraftDetail) =>
-  detail.status === "ready"
-    ? "green"
-    : detail.status === "in-progress"
-      ? "blue"
-      : "neutral";
 
 export function BriefReviewEditor({
   session,
@@ -104,6 +94,15 @@ export function BriefReviewEditor({
           : draft.details.map((row) => (row.id === detail.id ? detail : row)),
     });
     setDialog(null);
+  }
+  function updateDetail(detail: DraftDetail) {
+    if (disabled) return;
+    change({
+      ...draft,
+      details: draft.details.map((row) =>
+        row.id === detail.id ? detail : row,
+      ),
+    });
   }
   async function save() {
     if (lock.current || !canEdit) return;
@@ -369,19 +368,17 @@ export function BriefReviewEditor({
                       {details.map((detail) => (
                         <tr key={detail.id}>
                           <th scope="row">
-                            <button
+                            <InlineText
                               className="br-detail-name"
-                              type="button"
-                              onClick={() => edit(detail)}
-                            >
-                              <span
-                                className="br-document-icon"
-                                aria-hidden="true"
-                              >
-                                ▤
-                              </span>
-                              {detail.label}
-                            </button>
+                              value={detail.label}
+                              label={`Rename ${detail.label}`}
+                              placeholder="Detail name"
+                              maxLength={300}
+                              required
+                              onChange={(label) =>
+                                updateDetail({ ...detail, label })
+                              }
+                            />
                             {detail.milestone && (
                               <span className="br-milestone">
                                 {detail.milestone}
@@ -392,51 +389,44 @@ export function BriefReviewEditor({
                                 {attachmentNames[detail.id]!.length} attached
                               </span>
                             )}
+                            <DetailPills
+                              detail={detail}
+                              onChange={updateDetail}
+                            />
                           </th>
                           <td>
-                            <button
-                              type="button"
+                            <InlineText
                               className="br-notes"
-                              onClick={() => edit(detail)}
-                              aria-label={`Edit notes for ${detail.label}`}
-                            >
-                              {detail.notes || "Add notes..."}
-                            </button>
-                          </td>
-                          <td>
-                            <ReviewPill
-                              tone={detail.tone ?? "blue"}
-                              label={`Edit category pill for ${detail.label}`}
-                              onClick={() => edit(detail)}
-                            >
-                              {detail.pillLabel?.trim() || detail.section}
-                            </ReviewPill>
-                          </td>
-                          <td>
-                            <ReviewPill
-                              tone={
-                                detail.priority === "Must-have"
-                                  ? "purple"
-                                  : detail.priority === "Should-have"
-                                    ? "blue"
-                                    : "neutral"
+                              value={detail.notes ?? ""}
+                              label={`Edit notes for ${detail.label}`}
+                              placeholder="Add notes..."
+                              maxLength={100000}
+                              multiline
+                              onChange={(notes) =>
+                                updateDetail({ ...detail, notes })
                               }
-                              label={`Edit priority for ${detail.label}`}
-                              onClick={() => edit(detail)}
-                            >
-                              {detail.priority || "Not set"}
-                            </ReviewPill>
+                            />
                           </td>
                           <td>
-                            <ReviewPill
-                              tone={statusTone(detail)}
-                              label={`Edit status for ${detail.label}`}
-                              onClick={() => edit(detail)}
-                            >
-                              <span className="br-status-dot" />
-                              {detail.statusLabel?.trim() ||
-                                defaultStatus(detail)}
-                            </ReviewPill>
+                            <DetailPills
+                              detail={detail}
+                              kind="category"
+                              onChange={updateDetail}
+                            />
+                          </td>
+                          <td>
+                            <DetailPills
+                              detail={detail}
+                              kind="priority"
+                              onChange={updateDetail}
+                            />
+                          </td>
+                          <td>
+                            <DetailPills
+                              detail={detail}
+                              kind="status"
+                              onChange={updateDetail}
+                            />
                           </td>
                           <td>
                             <button
@@ -457,36 +447,51 @@ export function BriefReviewEditor({
                 <div className="br-cards">
                   {details.map((detail) => (
                     <article key={detail.id} className="br-card">
-                      <button
+                      <InlineText
                         className="br-detail-name"
-                        type="button"
-                        onClick={() => edit(detail)}
-                      >
-                        {detail.label}
-                      </button>
-                      <p>{detail.notes || "Add notes..."}</p>
+                        value={detail.label}
+                        label={`Rename ${detail.label}`}
+                        placeholder="Detail name"
+                        maxLength={300}
+                        required
+                        onChange={(label) => updateDetail({ ...detail, label })}
+                      />
+                      <InlineText
+                        value={detail.notes ?? ""}
+                        label={`Edit notes for ${detail.label}`}
+                        placeholder="Add notes..."
+                        className="br-notes"
+                        multiline
+                        maxLength={100000}
+                        onChange={(notes) => updateDetail({ ...detail, notes })}
+                      />
                       <div>
-                        <ReviewPill
-                          tone={detail.tone ?? "blue"}
-                          onClick={() => edit(detail)}
-                          label={`Edit category pill for ${detail.label}`}
-                        >
-                          {detail.pillLabel?.trim() || detail.section}
-                        </ReviewPill>
-                        <ReviewPill
-                          tone={statusTone(detail)}
-                          onClick={() => edit(detail)}
-                          label={`Edit status for ${detail.label}`}
-                        >
-                          {detail.statusLabel?.trim() || defaultStatus(detail)}
-                        </ReviewPill>
+                        <DetailPills
+                          detail={detail}
+                          kind="category"
+                          onChange={updateDetail}
+                        />
+                        <DetailPills
+                          detail={detail}
+                          kind="priority"
+                          onChange={updateDetail}
+                        />
+                        <DetailPills
+                          detail={detail}
+                          kind="status"
+                          onChange={updateDetail}
+                        />
                       </div>
-                      {detail.priority && (
-                        <small>
-                          {detail.priority}
-                          {detail.milestone ? ` · ${detail.milestone}` : ""}
-                        </small>
-                      )}
+                      <DetailPills detail={detail} onChange={updateDetail} />
+                      {detail.milestone && <small>{detail.milestone}</small>}
+                      <button
+                        type="button"
+                        className="br-add-detail"
+                        onClick={() => edit(detail)}
+                        aria-label={`Edit ${detail.label}`}
+                      >
+                        More details
+                      </button>
                     </article>
                   ))}
                 </div>

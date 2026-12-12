@@ -5,6 +5,13 @@ tables, rows, notes, priorities, milestones, links and pill display names, then
 press **Save to BriefReady**. `open_brief_editor` opens an existing saved brief;
 its edits are staged until **Save changes** is pressed.
 
+Click detail names and notes to edit them inline. Enter applies a name;
+Ctrl/Cmd+Enter applies notes, and Escape cancels. Clicking away also applies text.
+Click a pill to rename it or change its value/color in a small popover. **Add pill**
+creates a custom tag (up to 20 per detail); **Remove pill** removes a custom tag
+or hides a built-in pill. The small **+ category/priority/status** control restores
+a hidden built-in pill without losing its value. All changes wait for Save.
+
 The client must support MCP Apps (`text/html;profile=mcp-app`). Unsupported
 clients receive the text draft and can use the normal tools after user approval.
 Claude's surrounding chat typography is unchanged; local Dazzed regular, medium
@@ -17,9 +24,10 @@ BriefReady panel, without external font requests.
 - `brief-contracts.ts` shares validation and targeted change generation.
 - `editor/brief-review-editor.tsx` is the reusable editor, also used by the website
   at `/dashboard/briefs/[id]/review?workspace=<workspace-id>`.
-- `editor/detail-dialog.tsx` edits row properties, including `pillLabel` and
-  `statusLabel`. These are display labels; canonical statuses and priorities stay
-  constrained to the backend's supported values.
+- `editor/inline-text.tsx` edits names and notes directly in tables and cards.
+- `editor/inline-pills.tsx` edits display labels, colors, custom tags and hidden
+  built-in pills. Canonical statuses and priorities retain their supported values.
+- `editor/detail-dialog.tsx` provides additional row properties and row removal.
 - `editor/mcp-editor-entry.tsx` connects the panel to the host with the official
   MCP Apps SDK. It never receives OAuth tokens or makes direct API requests.
 - `scripts/build-mcp-editor.mjs` bundles the HTML, React, CSS, SDK and Dazzed into

@@ -31,8 +31,8 @@ export function DetailDialog({
         (key === "status" || key === "priority" || key === "tone" ? null : ""),
     }));
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
     const parsed = newDetail.safeParse({
       ...value,
       links: links
@@ -208,7 +208,11 @@ export function DetailDialog({
             <ReviewButton secondary onClick={onClose}>
               Cancel
             </ReviewButton>
-            <ReviewButton type="submit">
+            <ReviewButton
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity()) submit();
+              }}
+            >
               {isNew ? "Add detail" : "Apply changes"}
             </ReviewButton>
           </div>

@@ -21,7 +21,7 @@ def drafting_rules():
         "statuses": ["draft", "in-progress", "ready"],
         "priorities": ["Must-have", "Should-have", "Later"],
         "detail_fields": list(NewDetail.model_fields),
-        "limits": {"details": 200, "sections": 200, "links_per_detail": 20},
+        "limits": {"details": 200, "sections": 200, "links_per_detail": 20, "pills_per_detail": 20},
         "storage": {
             "details": "questions, identified by stable id",
             "notes": "answers[detail.id]",
@@ -47,7 +47,8 @@ def drafting_rules():
             "column customization",
         ],
         "clearing_properties": (
-            "Use null for optional status, priority, milestone, tone or labels; [] for links."
+            "Use null for optional status, priority, milestone, tone or labels; [] for links or pills. "
+            "hiddenPills hides built-in pills without clearing their values; [] shows them again."
         ),
     }
 

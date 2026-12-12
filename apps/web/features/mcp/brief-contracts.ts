@@ -2,6 +2,16 @@ import { z } from "zod";
 import { briefQuestions } from "../../app/components/dashboard/brief-fields";
 
 export const briefCategory = z.enum(["Website", "App", "Design", "Campaign"]);
+export const pillTone = z.enum(["neutral", "green", "blue", "amber", "purple"]);
+export const customPill = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(160)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  label: z.string().trim().min(1).max(40),
+  tone: pillTone,
+});
 export const detailProperties = {
   label: z.string().trim().min(1).max(300).optional(),
   section: z.string().trim().min(1).max(80).optional(),
@@ -16,6 +26,19 @@ export const detailProperties = {
     .optional(),
   pillLabel: z.string().max(40).nullable().optional(),
   statusLabel: z.string().max(40).nullable().optional(),
+  priorityLabel: z.string().max(40).nullable().optional(),
+  pills: z
+    .array(customPill)
+    .max(20)
+    .refine(
+      (pills) => new Set(pills.map((pill) => pill.id)).size === pills.length,
+      "Pill IDs must be unique inside a detail",
+    )
+    .optional(),
+  hiddenPills: z
+    .array(z.enum(["category", "priority", "status"]))
+    .max(3)
+    .optional(),
   links: z
     .array(
       z
