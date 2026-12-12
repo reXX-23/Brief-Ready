@@ -7,6 +7,7 @@ const refreshTokens = new Map();
 const users = new Map();
 const profiles = new Map();
 const failedSaves = new Set();
+const failedRefreshes = new Set();
 const workspaces = new Map();
 const oauthRequests = new Map();
 const oauthCodes = new Map();
@@ -276,11 +277,16 @@ createServer(async (request, response) => {
     case "/api/v1/auth/refresh": {
       const email = refreshTokens.get(body.refresh_token);
       if (!email) return reply(401, {});
+      if (email === "flaky-session@gmail.com" && !failedRefreshes.has(body.refresh_token)) {
+        failedRefreshes.add(body.refresh_token);
+        return reply(503, {});
+      }
       refreshTokens.delete(body.refresh_token);
       return reply(200, session(email));
     }
     case "/api/v1/auth/logout":
       if (!accessTokens.has(token)) return reply(401, {});
+      if (accessTokens.get(token) === "logout-outage@gmail.com") return reply(503, {});
       for (const [refresh, email] of refreshTokens) {
         if (email === accessTokens.get(token)) refreshTokens.delete(refresh);
       }

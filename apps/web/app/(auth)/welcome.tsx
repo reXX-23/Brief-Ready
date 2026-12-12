@@ -1,5 +1,10 @@
 import WelcomeScreen from "../components/auth/welcome-screen";
+import { GuestGate } from "../../features/auth/guest-gate";
 
 export default function Welcome() {
-  return <WelcomeScreen />;
+  return (
+    <GuestGate>
+      <WelcomeScreen />
+    </GuestGate>
+  );
 }

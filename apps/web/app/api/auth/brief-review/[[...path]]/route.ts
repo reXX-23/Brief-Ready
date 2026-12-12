@@ -7,11 +7,13 @@ import {
   hasAllowedOrigin,
   readUser,
   setSession,
+  clearSession,
 } from "../../../../../features/auth/server";
 import { z } from "zod";
 
 type Context = { params: Promise<{ path?: string[] }> };
 async function proxy(request: NextRequest, context: Context) {
+  let refreshed: Awaited<ReturnType<typeof readUser>>["session"] = null;
   try {
     const segments = (await context.params).path ?? [];
     const method = request.method;
@@ -40,6 +42,7 @@ async function proxy(request: NextRequest, context: Context) {
       JSON.parse(body);
     }
     const { token, session } = await readUser(request);
+    refreshed = session;
     const upstream = await fetch(backendApiUrl(`mcp/${segments.join("/")}`), {
       method,
       body,
@@ -53,19 +56,25 @@ async function proxy(request: NextRequest, context: Context) {
     });
     const data = await upstream.json();
     const response = authResponse(data, upstream.status);
-    if (session) setSession(response, session);
+    if (upstream.status === 401) clearSession(response);
+    else if (session) setSession(response, session);
     return response;
   } catch (cause) {
-    if (cause instanceof SyntaxError)
-      return authResponse({ message: "Invalid JSON request." }, 400);
-    return authError(
-      cause instanceof AuthProxyError
-        ? cause
-        : new AuthProxyError(
-            503,
-            "The brief editor is temporarily unavailable.",
-          ),
-    );
+    const response =
+      cause instanceof SyntaxError
+        ? authResponse({ message: "Invalid JSON request." }, 400)
+        : authError(
+            cause instanceof AuthProxyError
+              ? cause
+              : new AuthProxyError(
+                  503,
+                  "The brief editor is temporarily unavailable.",
+                ),
+          );
+    if (cause instanceof AuthProxyError && cause.status === 401)
+      clearSession(response);
+    else if (refreshed) setSession(response, refreshed);
+    return response;
   }
 }
 export { proxy as GET, proxy as POST, proxy as PATCH };
