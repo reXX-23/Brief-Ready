@@ -148,6 +148,8 @@ def workspace_client():
             row = state["briefs"].get(body["p_brief"])
             member_role = role(actor, row["workspace_id"]) if row else None
             guest_role = state["brief_guests"].get((body["p_brief"], actor))
+            if not body["p_write"]:
+                return httpx.Response(200, json=bool(member_role or guest_role))
             return httpx.Response(
                 200, json=bool((member_role and member_role != "viewer") or guest_role == "editor")
             )

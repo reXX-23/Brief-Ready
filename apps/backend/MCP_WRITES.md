@@ -80,8 +80,19 @@ content with an already used key returns 409; a deleted original returns 410.
 Updates use the existing atomic versioned save RPC, so conflicting writes return
 409. Reread and review before retrying; never blindly change the version number.
 
-This first release excludes adding/removing rows through updates, attachment
-writes, permission changes, arbitrary property types and column customization.
+Updates also accept explicit `add_details`, `remove_detail_ids` and `sections`.
+Each row can be targeted only once per request; all operations save atomically
+against `expected_version`. Removing generated plan rows also updates their plan
+entries and hidden-row IDs so a later plan reconciliation does not restore them.
+Reads now include `can_edit` so the interactive editor can disable viewer writes.
+
+The interactive review panel is documented in
+[the web MCP guide](../web/features/mcp/README.md). It opens unsaved drafts with
+`prepare_brief` and saved documents with `open_brief_editor`; writes happen only
+when the user presses the panel's Save button.
+
+This release excludes attachment writes, permission changes, arbitrary property
+types and column customization.
 The mobile app's existing local workspace store is not connected to cloud MCP data.
 
 ## Verification

@@ -16,6 +16,7 @@
 /.next/
 /.next-auth-tests/
 /out/
+/public/mcp/brief-editor.html
 
 # production
 /build

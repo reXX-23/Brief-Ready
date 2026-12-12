@@ -62,7 +62,7 @@ createServer(async (request, response) => {
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
   if (request.url.startsWith("/api/v1/mcp/")) {
-    const actor = token === "test-oauth-1" ? mcpUser1 : token === "test-oauth-2" ? mcpUser2 : issuedOAuthTokens.get(token);
+    const actor = token === "test-oauth-1" ? mcpUser1 : token === "test-oauth-2" ? mcpUser2 : issuedOAuthTokens.get(token) ?? (accessTokens.has(token) ? user(accessTokens.get(token)).id : undefined);
     if (!actor) return reply(401, {});
     const url = new URL(request.url, "http://localhost");
     const workspaceId = "44444444-4444-4444-8444-444444444444";
@@ -74,7 +74,7 @@ createServer(async (request, response) => {
       limits: { details: 200 }, storage: { notes: "answers[detail.id]" }, workflow: ["Review before saving"],
       unsupported: ["column customization"], clearing_properties: "null clears optional properties",
     });
-    const savedResult = (workspace, document) => ({ brief_id: document.id, workspace_id: workspace.id, version: document.version, document,
+    const savedResult = (workspace, document) => ({ brief_id: document.id, workspace_id: workspace.id, version: document.version, can_edit: true, document,
       editor_url: `http://127.0.0.1:3100/dashboard/briefs/${document.id}?workspace=${workspace.id}`,
       preview_url: `http://127.0.0.1:3100/dashboard/briefs/${document.id}/preview?workspace=${workspace.id}` });
     if (request.method === "POST" && url.pathname === "/api/v1/mcp/briefs") {
@@ -110,6 +110,16 @@ createServer(async (request, response) => {
             else detail[field] = value;
           }
         }
+        for (const detail of body.add_details ?? []) {
+          const { notes = "", ...row } = detail;
+          document.questions.push({ hint: "", ...row });
+          document.answers[row.id] = notes;
+        }
+        for (const identifier of body.remove_detail_ids ?? []) {
+          document.questions = document.questions.filter((detail) => detail.id !== identifier);
+          delete document.answers[identifier];
+        }
+        if (body.sections) document.sections = body.sections;
         document.version++;
         document.updatedAt = new Date().toISOString();
       }

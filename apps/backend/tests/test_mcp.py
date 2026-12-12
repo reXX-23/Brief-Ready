@@ -76,7 +76,6 @@ def mcp_client():
             return httpx.Response(200, json={"id": actor})
         if request.url.path.endswith("/rpc/brief_access"):
             body = json.loads(request.content)
-            assert body["p_write"] is False
             return httpx.Response(200, json=allowed(actor, body["p_brief"]))
         assert request.url.path.endswith("/briefs")
         params = request.url.params

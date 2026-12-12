@@ -311,3 +311,104 @@ def test_mcp_writes_require_authentication_and_current_version(workspace_client)
         ).status_code
         == 401
     )
+
+
+def test_editor_can_add_remove_and_rename_tables_atomically(workspace_client):
+    client, state = workspace_client
+    saved = create(client)
+    path = f"/api/v1/mcp/briefs/{saved['brief_id']}"
+    result = client.patch(
+        path,
+        json={
+            "expected_version": 1,
+            "sections": ["Core features", "Questions"],
+            "details": [
+                {
+                    "detail_id": "cart",
+                    "changes": {
+                        "section": "Core features",
+                        "pillLabel": "Core",
+                        "statusLabel": "To do",
+                    },
+                }
+            ],
+            "add_details": [
+                {
+                    "id": "returns",
+                    "label": "Returns",
+                    "section": "Core features",
+                    "notes": "30-day returns",
+                }
+            ],
+            "remove_detail_ids": ["launch"],
+        },
+    )
+    assert result.status_code == 200, result.text
+    data = result.json()
+    assert data["can_edit"] is True and data["version"] == 2
+    assert [row["id"] for row in data["document"]["questions"]] == ["cart", "returns"]
+    assert data["document"]["sections"] == ["Core features", "Questions"]
+    assert data["document"]["questions"][0]["statusLabel"] == "To do"
+    assert data["document"]["answers"] == {
+        "cart": "Keep items across sessions",
+        "returns": "30-day returns",
+    }
+    assert len(state["versions"]) == 2
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"add_details": [{"id": "cart", "label": "Duplicate", "section": "Features"}]},
+        {"remove_detail_ids": ["missing"]},
+        {"remove_detail_ids": ["cart", "cart"]},
+        {
+            "remove_detail_ids": ["cart"],
+            "details": [{"detail_id": "cart", "changes": {"notes": "Conflicting"}}],
+        },
+        {"sections": [" "]},
+        {"sections": None},
+    ],
+)
+def test_invalid_editor_row_operations_never_partially_save(workspace_client, extra):
+    client, state = workspace_client
+    saved = create(client)
+    previous = deepcopy(state["briefs"])
+    result = client.patch(
+        f"/api/v1/mcp/briefs/{saved['brief_id']}", json={"expected_version": 1, **extra}
+    )
+    assert result.status_code == 422, result.text
+    assert state["briefs"] == previous and len(state["versions"]) == 1
+
+
+def test_removing_generated_row_does_not_restore_it_from_plan(workspace_client):
+    client, state = workspace_client
+    saved = create(client)
+    row = state["briefs"][saved["brief_id"]]["document"]
+    row["questions"][0]["id"] = "plan-feature-cart"
+    row["answers"]["plan-feature-cart"] = row["answers"].pop("cart")
+    row["planning"] = {
+        "plan": {"features": [{"id": "cart", "name": "Cart", "purpose": "Keep", "selected": True}]}
+    }
+    result = client.patch(
+        f"/api/v1/mcp/briefs/{saved['brief_id']}",
+        json={"expected_version": 1, "remove_detail_ids": ["plan-feature-cart"]},
+    )
+    assert result.status_code == 200
+    planning = result.json()["document"]["planning"]
+    assert planning["plan"]["features"] == []
+    assert "plan-feature-cart" in planning["hiddenDetailIds"]
+
+
+def test_editor_read_exposes_permission_without_granting_viewers_write_access(workspace_client):
+    client, _ = workspace_client
+    saved = create(client)
+    path = f"/api/v1/mcp/briefs/{saved['brief_id']}"
+    assert client.get(path).json()["can_edit"] is True
+    viewer = {"Authorization": "Bearer viewer-token"}
+    read = client.get(path, headers=viewer)
+    assert read.status_code == 200 and read.json()["can_edit"] is False
+    write = client.patch(
+        path, headers=viewer, json={"expected_version": 1, "remove_detail_ids": ["cart"]}
+    )
+    assert write.status_code == 403

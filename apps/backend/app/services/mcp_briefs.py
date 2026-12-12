@@ -31,10 +31,12 @@ def drafting_rules():
             "List workspaces and choose one with can_create=true. Ask if the choice is ambiguous.",
             "Ask only essential missing questions; record unknowns without inventing commitments.",
             "Draft grouped requirements, screens, features and open questions in conversation.",
+            "Use prepare_brief for an unsaved draft; let the user press Save to BriefReady.",
             "Show the proposed content or change summary and obtain user approval before writing.",
             "Use a unique idempotency_key per approved creation; reuse it for exact retries.",
             "Read the current brief before edits. Use its version as expected_version.",
             "Target detail_id; send only changed fields. Omitted fields and files are preserved.",
+            "Use add_details for new rows and remove_detail_ids only for explicit removals.",
             "On version conflict, read again and review the revised changes before retrying.",
             "Return the saved version, editor_url and preview_url after a successful write.",
         ],
@@ -109,7 +111,12 @@ class McpBriefService:
         result = public_brief(row)
         path = f"{self.app_url}/dashboard/briefs/{row['id']}"
         query = f"?workspace={row['workspace_id']}"
-        return {**result, "editor_url": path + query, "preview_url": path + "/preview" + query}
+        return {
+            **result,
+            "can_edit": True,
+            "editor_url": path + query,
+            "preview_url": path + "/preview" + query,
+        }
 
     async def create(self, payload: CreateBrief):
         await self.repository.require_write_access(payload.workspace_id)
@@ -181,6 +188,45 @@ class McpBriefService:
 
             document["questions"] = deepcopy(DEFAULT_QUESTIONS)
         questions = {question["id"]: question for question in document["questions"]}
+        for detail in payload.add_details:
+            if detail.id in questions:
+                raise HTTPException(422, "A detail with that ID already exists")
+            question = detail.model_dump(mode="json", exclude_none=True)
+            document.setdefault("answers", {})[detail.id] = question.pop("notes")
+            document["questions"].append(question)
+            questions[detail.id] = question
+            if (document.get("planning") or {}).get("hiddenDetailIds"):
+                document["planning"]["hiddenDetailIds"] = [
+                    identifier for identifier in document["planning"]["hiddenDetailIds"]
+                    if identifier != detail.id
+                ]
+        removed = set(payload.remove_detail_ids)
+        if removed - questions.keys():
+            raise HTTPException(422, "A detail selected for removal does not exist")
+        if removed:
+            document["questions"] = [
+                question for question in document["questions"] if question["id"] not in removed
+            ]
+            for identifier in removed:
+                document.setdefault("answers", {}).pop(identifier, None)
+                questions.pop(identifier)
+            planning = document.get("planning")
+            if planning:
+                planning["hiddenDetailIds"] = list(
+                    dict.fromkeys([*planning.get("hiddenDetailIds", []), *sorted(removed)])
+                )
+                for group, prefix in (
+                    ("pages", "plan-page-"),
+                    ("features", "plan-feature-"),
+                    ("questions", "plan-question-"),
+                ):
+                    plan = planning.get("plan") or {}
+                    if group in plan:
+                        plan[group] = [
+                            item for item in plan[group] if prefix + item["id"] not in removed
+                        ]
+        if payload.sections is not None:
+            document["sections"] = payload.sections
         for field in payload.model_fields_set & {"title", "request", "category"}:
             document[field] = getattr(payload, field)
         for detail in payload.details:

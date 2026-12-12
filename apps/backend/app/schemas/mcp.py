@@ -27,6 +27,7 @@ class BriefRead(BaseModel):
     workspace_id: UUID
     version: int
     document: BriefDocument
+    can_edit: bool | None = None
 
 
 class DetailChanges(BaseModel):
@@ -98,17 +99,34 @@ class UpdateBrief(BaseModel):
     request: str | None = Field(default=None, max_length=50_000)
     category: Literal["Website", "App", "Design", "Campaign"] | None = None
     details: list[DetailUpdate] = Field(default_factory=list, max_length=200)
+    sections: list[str] | None = Field(default=None, max_length=200)
+    add_details: list[NewDetail] = Field(default_factory=list, max_length=200)
+    remove_detail_ids: list[str] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def valid_update(self):
         supplied = self.model_fields_set & {"title", "request", "category"}
         if any(getattr(self, name) is None for name in supplied):
             raise ValueError("Brief properties cannot be null")
-        if not supplied and not self.details:
+        if "sections" in self.model_fields_set and self.sections is None:
+            raise ValueError("Sections cannot be null")
+        if (
+            not supplied
+            and not self.details
+            and not self.add_details
+            and not self.remove_detail_ids
+            and self.sections is None
+        ):
             raise ValueError("At least one change is required")
-        ids = [detail.detail_id for detail in self.details]
+        ids = (
+            [detail.detail_id for detail in self.details]
+            + [detail.id for detail in self.add_details]
+            + self.remove_detail_ids
+        )
         if len(ids) != len(set(ids)):
-            raise ValueError("Each detail may be updated only once per request")
+            raise ValueError("Each detail may be targeted only once per request")
+        if any(not identifier or len(identifier) > 160 for identifier in self.remove_detail_ids):
+            raise ValueError("Invalid detail ID")
         return self
 
 

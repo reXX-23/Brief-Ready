@@ -121,4 +121,7 @@ async def read_brief(brief_id: UUID, user: CurrentUser, service: WorkspaceServic
     )
     if not rows:
         raise HTTPException(404, "Brief not found or access is denied")
-    return public_brief(rows[0])
+    can_edit = await service.repository.request(
+        "POST", "rpc/brief_access", body={"p_brief": str(brief_id), "p_write": True}
+    )
+    return {**public_brief(rows[0]), "can_edit": can_edit is True}
