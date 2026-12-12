@@ -275,7 +275,7 @@
 .editorFooter { flex-shrink: 0; padding: 16px 28px; border-top: 1px solid #eee; background: #fff; }
 .editorActions, .editorSaveActions, .editorConfirmActions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .editorSaveActions { margin-left: auto; }
-.editorFooter :is(.primary, .secondary, .deleteDetail) { min-height: 42px; border-radius: 5px; font-family: inherit; }
+.editorFooter :is(.primary, .secondary, .deleteDetail) { min-height: 42px; border-radius: 999px; font-family: inherit; }
 .editorFooter .primary:disabled { opacity: .5; cursor: wait; }
 .editorDelete { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 0; border: 0; background: transparent; color: #a33d32; font: inherit; font-size: 12px; cursor: pointer; }
 .editorDelete:hover { color: #751e15; }
@@ -291,6 +291,36 @@
 .editorBody .attachmentTools button:hover { background: #f7f7f7; }
 .editorBody .attachmentCard { border: 0; border-radius: 5px; background: #f7f7f7; }
 .editorForm :is(button, summary):focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+.projectDialog[open] { color: #000; border-radius: 16px; }
+.projectDialog[open] h2 { color: #000; font-size: 26px; font-weight: 600; letter-spacing: -.7px; line-height: 1.25; }
+.projectDialog .editorBody { gap: 24px; padding-block: 26px 30px; }
+.projectDialog .editorIntro { color: #000; font-size: 15px; line-height: 1.65; }
+.projectDialog .editorField label { color: #000; font-size: 15px; font-weight: 600; }
+.projectDialog .editorField label > span, .projectDialog .editorLabelRow > span { color: #000; font-size: 12px; }
+.projectDialog .editorField :is(input, textarea) { padding: 12px 14px; border-color: #e4dfd9; border-radius: 8px; background: var(--workspace-background, #f8f6f4); color: #000; font-size: 16px; line-height: 1.7; }
+.projectDialog .editorField textarea { font-size: 17px; min-height: 200px; }
+.projectDialog .editorFooter :is(.primary, .secondary) { min-height: 44px; padding: 11px 20px; font-size: 15px; font-weight: 600; }
+.projectDialog .secondary { color: #000; }
+.detailEditorDialog[open] { width: min(760px, calc(100% - 32px)); border: 1px solid #e6e1db; border-radius: 16px; color: #000; }
+.detailEditorDialog[open] h2 { color: #000; font-size: 26px; font-weight: 600; letter-spacing: -.7px; }
+.detailEditorDialog .editorBody { gap: 22px; padding: 24px 28px 28px; scrollbar-width: thin; scrollbar-color: #d5cfc7 transparent; }
+.detailEditorDialog .editorIntro { color: #000; font-size: 15px; line-height: 1.65; }
+.detailEditorDialog .editorField label, .detailEditorDialog .editorColors legend { color: #000; font-size: 15px; font-weight: 600; }
+.detailEditorDialog .editorField label > span, .detailEditorDialog .editorLabelRow > span { color: #000; font-size: 12px; font-weight: 400; }
+.detailEditorDialog .editorField small { color: #000; font-size: 13px; line-height: 1.6; }
+.detailEditorDialog .editorField :is(input, textarea, select) { min-height: 46px; padding: 11px 13px; border-color: #e4dfd9; border-radius: 8px; background: var(--workspace-background, #f8f6f4); color: #000; font-size: 16px; line-height: 1.6; }
+.detailEditorDialog .editorField :is(input, textarea)::placeholder { color: #5e5952; }
+.detailEditorDialog .modalNotes { padding: 16px; border: 1px solid #e4dfd9; border-radius: 10px; background: var(--workspace-background, #f8f6f4); }
+.detailEditorDialog .modalNotes textarea { min-height: 150px; padding: 4px 0; border: 0; border-radius: 0; background: transparent; font-size: 17px; line-height: 1.75; resize: none; }
+.detailEditorDialog .modalNotes textarea:focus { outline: none; box-shadow: none; }
+.detailEditorDialog .modalNotes:focus-within { border-color: #b8b0a5; }
+.detailEditorDialog .attachmentHeading { color: #000; font-size: 15px; font-weight: 600; }
+.detailEditorDialog .attachmentHeading small, .detailEditorDialog .attachmentHint { color: #000; font-size: 12px; }
+.detailEditorDialog .attachmentTools button { min-height: 36px; border-radius: 999px; color: #000; font-size: 13px; }
+.detailEditorDialog .editorCustomize summary { color: #000; font-size: 14px; font-weight: 600; }
+.detailEditorDialog .editorFooter :is(.primary, .secondary) { min-height: 44px; padding: 11px 20px; font-size: 15px; font-weight: 600; }
+.detailEditorDialog .editorFooter .primary:disabled { background: #171717; color: #fff; opacity: 1; }
+.detailEditorDialog .secondary { color: #000; }
 @media (max-width: 600px) {
   .editorDialog[open] { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: 10px; }
   .editorDialog > div:first-child { padding: 18px; }
@@ -302,6 +332,9 @@
   .editorDelete span { display: none; }
   .editorDelete { width: 36px; justify-content: center; }
   .editorConfirmActions { display: grid; grid-template-columns: 1fr 1fr; }
+  .detailEditorDialog .editorBody { padding: 18px; gap: 20px; }
+  .detailEditorDialog[open] h2 { font-size: 24px; }
+  .detailEditorDialog .modalNotes { padding: 14px; }
 }
 
 .kebabTrigger { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; gap: 0; border-radius: 50%; }
@@ -324,9 +357,10 @@
 /* Compact rows without losing readable text or comfortable controls. */
 .detailGroups > section { min-width: 0; }
 .simpleTable.simpleTable thead th { padding: 9px 12px; }
-.simpleTable.simpleTable tbody tr { height: 52px; }
-.simpleTable.simpleTable tbody :is(th, td) { padding: 0; vertical-align: middle; }
-.simpleTable.simpleTable tbody .pillCell { padding: 6px 10px; }
+.simpleTable.simpleTable tbody tr { height: 44px; }
+.simpleTable.simpleTable tbody tr, .simpleTable.simpleTable tbody tr:hover { background: #fff; }
+.simpleTable.simpleTable tbody :is(th, td) { padding: 0; vertical-align: middle; background: #fff; }
+.simpleTable.simpleTable tbody .pillCell { padding: 6px 10px; vertical-align: top; }
 .simpleTable .openDetail, .simpleTable .notePreview { min-height: 40px; padding: 8px 12px; }
 .simpleTable .openDetail small { font-size: 8px; }
 .simpleTable.simpleTable tfoot td { padding: 6px 12px; }
@@ -372,13 +406,117 @@
   .embedded .header .headerTitle h1 { font-size: 28px; }
 }
 
-/* Keep long content inside its column; resize from the header dividers. */
+/* Resize from table edges; keep native textarea handles out of the cells. */
 .detailTableContainer { max-width: 100%; min-width: 0; }
 .simpleTable thead th { position: relative; }
-.simpleTable.simpleTable thead th { padding-right: 20px; }
+.simpleTable.simpleTable thead th { padding-right: 22px; }
+.simpleTable .columnHeadingInput { box-sizing: border-box; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: transparent; color: inherit; font: inherit; }
+.simpleTable .columnHeadingInput:focus, .simpleTable .columnHeadingInput:focus-visible { outline: none; box-shadow: none; }
+.simpleTable tbody :is(th, td) { position: relative; }
+.simpleTable.simpleTable tbody th { vertical-align: top; }
+.columnResizeHandle, .rowResizeHandle { position: absolute; z-index: 2; display: block; touch-action: none; user-select: none; }
+.columnResizeHandle { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.columnResizeHandle::after { content: ""; position: absolute; top: 8px; bottom: 8px; left: 4px; width: 2px; border-radius: 2px; background: #d6d0c8; }
+.simpleTable tbody .columnResizeHandle { right: 0; bottom: 8px; }
+.simpleTable tbody .columnResizeHandle::after { left: auto; right: 0; top: 0; bottom: 0; opacity: 0; }
+.simpleTable tbody .columnResizeHandle:hover::after, .simpleTable tbody .columnResizeHandle[data-dragging]::after { opacity: 1; }
+.rowResizeHandle { left: 0; right: 0; bottom: 0; height: 8px; cursor: row-resize; }
+.rowResizeHandle::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #635c53; opacity: 0; }
+.simpleTable tr:has(.rowResizeHandle:hover, .rowResizeHandle:focus-visible, .rowResizeHandle[data-dragging]) .rowResizeHandle::after { opacity: 1; }
+.rowResizeHandle:hover::after, .rowResizeHandle:focus-visible::after, .rowResizeHandle[data-dragging]::after { opacity: 1; }
+.columnResizeHandle:hover::after, .rowResizeHandle:hover::after, .columnResizeHandle[data-dragging]::after, .rowResizeHandle[data-dragging]::after { background: #635c53; }
+.columnResizeHandle:focus-visible, .rowResizeHandle:focus-visible { outline: 2px solid #a99f92; outline-offset: -2px; }
 .simpleTable .openDetail, .simpleTable .notePreview { box-sizing: border-box; min-width: 0; }
 .simpleTable .pillCell { overflow: hidden; }
-.columnResizeHandle { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 12px; cursor: col-resize; touch-action: none; user-select: none; }
-.columnResizeHandle::after { content: ""; position: absolute; top: 7px; bottom: 7px; right: 3px; width: 2px; border-radius: 2px; background: #d6d3ce; }
-.columnResizeHandle:hover::after, .columnResizeHandle:focus-visible::after, .columnResizeHandle:active::after { background: #171717; }
-.columnResizeHandle:focus-visible { outline: 2px solid #171717; outline-offset: -2px; }
+
+.inlineDetailCell { padding: 4px 10px; }
+.inlineDetailEditor { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.inlineDetailEditor > svg { flex-shrink: 0; margin-top: 7px; }
+.simpleTable .inlineDetailInput { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 6px; border: 0; border-radius: 0; background: transparent; color: #171717; font: inherit; font-weight: 600; line-height: 1.5; }
+.simpleTable textarea.inlineDetailInput { resize: none; height: calc(var(--detail-row-height, 44px) - 12px); min-height: 32px; padding-block: 4px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.simpleTable .inlineDetailInput:not([readonly]) { background: transparent; }
+.simpleTable .inlineDetailInput:focus-visible { outline: none; box-shadow: none; }
+.simpleTable textarea.inlineDetailInput[readonly] { resize: none; }
+.inlineDetailInput::placeholder { color: #77716a; opacity: 1; }
+.expandDetail { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: #77716a; cursor: pointer; }
+.expandDetail:hover, .expandDetail:focus-visible { background: #eeeae5; color: #171717; }
+.expandDetail:focus-visible { outline: 2px solid #171717; outline-offset: 1px; }
+.inlineDetailError { display: block; margin-top: 4px; color: #b42318; font-size: 12px; font-weight: 400; }
+.tableSaveStatus { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; color: #000; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.tableSaveStatus > span { width: 6px; height: 6px; border-radius: 50%; background: #aaa29a; }
+.tableSaveStatus[data-state="saved"] > span { background: #43815a; }
+.tableSaveStatus[data-state="saving"] > span, .tableSaveStatus[data-state="dirty"] > span { background: #b88b33; }
+.tableSaveStatus[data-state="error"] > span { background: #b42318; }
+.headingDialog[open] { background: #fff; color: #000; }
+.headingDialog .writingActions { background: #fff; }
+.headingDialog .writingActions .primary:disabled { border-color: #171717; background: #171717; color: #fff; opacity: 1; cursor: wait; }
+.headingDialog .writingForm select { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #e3dacf; border-radius: 10px; background: #fff; color: #000; font: inherit; font-size: 14px; }
+.detailViewToolbar:has(+ .detailEditHint) { margin-bottom: 10px; }
+.detailEditHint { margin: 0 0 24px; color: #77716a; font-size: 13px; line-height: 1.5; }
+
+.detailConfirmationDialog[open] { width: min(440px, calc(100% - 32px)); padding: 26px; border: 1px solid #e6e1db; border-radius: 16px; background: #fff; color: #000; box-shadow: 0 18px 64px rgb(0 0 0 / 14%); }
+.detailConfirmationDialog > div:first-child { margin-bottom: 12px; }
+.detailConfirmationDialog > div:first-child h2 { color: #000; font-size: 21px; font-weight: 600; }
+.confirmationDescription { margin: 0 0 24px; color: #000; font-size: 15px; line-height: 1.6; }
+.confirmationButtons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.confirmationButtons :is(.secondary, .deleteDetail) { min-height: 44px; margin: 0; padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.confirmationButtons .secondary { color: #000; }
+.confirmationButtons .deleteDetail { border-color: #e3b9b2; color: #a33d32; }
+.confirmationButtons button:focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+@media (max-width: 600px) { .detailConfirmationDialog[open] { padding: 22px; } .confirmationButtons > button { flex: 1; } }
+
+/* Expanded details are documents within the dashboard, with their own URL. */
+.detailDocument { min-width: 0; min-height: calc(100dvh - 64px); padding-bottom: 32px; background: var(--workspace-background, #f8f6f4); color: #000; font-size: 16px; }
+.documentBreadcrumb { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 12px 32px; border-bottom: 1px solid #e4dfd9; color: #000; font-size: 14px; }
+.documentBreadcrumb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.documentBreadcrumb > span[aria-hidden] { flex-shrink: 0; color: #d3cec7; }
+.documentBreadcrumb > span[aria-current] { color: #000; font-weight: 600; }
+.documentBreadcrumb button { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 40%; padding: 5px 0; border: 0; background: transparent; color: #000; font: inherit; cursor: pointer; }
+.documentBreadcrumb button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.documentBreadcrumb button > svg { flex-shrink: 0; transform: rotate(-90deg); }
+.documentBreadcrumb button:hover { color: #171717; }
+.detailDocument .editorForm { width: min(1100px, calc(100% - 64px)); margin: 24px auto 0; overflow: visible; border: 1px solid #e6e1db; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 2%); }
+.detailDocument .editorFooter { position: sticky; top: 0; z-index: 5; padding: 16px 28px; border-top: 0; border-bottom: 1px solid #f0eeeb; border-radius: 12px 12px 0 0; }
+.documentSaveState { margin-right: auto; color: #000; font-size: 14px; font-weight: 500; }
+.detailDocument .editorBody { width: min(100%, 920px); box-sizing: border-box; margin: 0 auto; padding: 48px 40px 72px; gap: 28px; overflow: visible; scrollbar-gutter: auto; }
+.documentPills { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.documentPills > span { font-size: 14px; font-weight: 600; min-height: 32px; padding: 6px 12px; }
+.documentTitle { margin: 0; font-size: clamp(34px, 4vw, 48px); font-weight: 600; letter-spacing: -1.5px; line-height: 1.2; }
+.detailDocument .documentTitle input { padding: 0; min-height: 58px; border: 0; border-radius: 0; font: inherit; letter-spacing: inherit; }
+.detailDocument .editorField :is(input, textarea, select) { color: #000; font-size: 16px; }
+.detailDocument .editorField :is(input, textarea)::placeholder { color: #000; opacity: 1; }
+.detailDocument .documentTitle input { font-size: inherit; }
+.detailDocument .documentTitle input:focus { outline: none; box-shadow: none; }
+.detailDocument .editorField label, .detailDocument .editorColors legend { color: #000; font-size: 15px; font-weight: 600; }
+.detailDocument .editorField small, .detailDocument .editorField label > span { color: #000; font-size: 13px; line-height: 1.6; }
+.detailDocument .editorLabelRow > span { color: #000; font-size: 13px; }
+.detailDocument .editorCustomize summary { color: #000; font-size: 15px; font-weight: 600; }
+.detailDocument .editorPreview > span:first-child { color: #000; font-size: 14px; }
+.detailDocument .editorDelete { color: #000; font-size: 14px; font-weight: 500; }
+.detailDocument .editorDelete:hover { color: #a33d32; }
+.detailDocument .editorFooter :is(.primary, .secondary) { min-height: 44px; padding: 10px 18px; font-size: 14px; font-weight: 600; }
+.detailDocument .secondary { color: #000; }
+.detailDocument .attachmentHeading { color: #000; font-size: 15px; font-weight: 600; }
+.detailDocument .attachmentHeading small, .detailDocument .attachmentHint { color: #000; font-size: 13px; line-height: 1.6; }
+.detailDocument .attachmentTools button { color: #000; min-height: 38px; font-size: 14px; }
+.detailDocument .editorField:has(.documentTitle) > label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.detailDocument .editorMetadata { padding-bottom: 22px; border-bottom: 1px solid #eee; }
+.detailDocument .editorMetadata input, .detailDocument .editorMetadata select { border-color: #e9e5df; background: #faf9f7; font-weight: 500; }
+.detailDocument .documentNotes { padding: 20px; border: 1px solid #e6e1db; border-radius: 10px; background: var(--workspace-background, #f8f6f4); }
+.detailDocument .documentNotes textarea { min-height: 340px; max-height: none; padding: 8px 0; border: 0; border-radius: 0; background: transparent; font-size: 18px; line-height: 1.85; resize: none; }
+.detailDocument .documentNotes textarea:focus { outline: none; box-shadow: none; }
+.detailDocument .documentNotes:focus-within { border-color: #b8b0a5; }
+.detailDocument .documentNotes .editorLabelRow label { font-weight: 600; }
+.detailDocument .editorCustomize { border-top: 1px solid #eee; }
+.detailDocument .editorCustomizeBody { padding-bottom: 22px; }
+@media (max-width: 600px) {
+  .documentBreadcrumb { gap: 8px; padding: 12px 18px; font-size: 13px; }
+  .detailDocument .editorForm { width: calc(100% - 24px); margin-top: 12px; border-radius: 10px; }
+  .detailDocument .editorFooter { padding: 12px; border-radius: 10px 10px 0 0; }
+  .detailDocument .editorBody { padding: 28px 18px 48px; gap: 22px; }
+  .documentSaveState { width: 100%; }
+  .detailDocument .documentNotes { padding: 16px; }
+  .detailDocument .documentNotes textarea { min-height: 280px; font-size: 17px; }
+  .detailDocument .editorFooter :is(.primary, .secondary) { padding-inline: 12px; }
+  .detailDocument .editorSaveActions { gap: 6px; }
+}

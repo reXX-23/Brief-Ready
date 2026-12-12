@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 
 /** Await remote saves and prevent duplicate submissions without changing form layout. */
-export function AsyncForm({ onSubmit, children, ...props }: Omit<ComponentProps<"form">, "onSubmit"> & { onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void> }) {
+export function AsyncForm({ onSubmit, children, showPendingStatus = true, ...props }: Omit<ComponentProps<"form">, "onSubmit" | "children"> & { onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>; children?: ReactNode | ((pending: boolean) => ReactNode); showPendingStatus?: boolean }) {
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -14,5 +14,5 @@ export function AsyncForm({ onSubmit, children, ...props }: Omit<ComponentProps<
     try { await onSubmit(event); }
     catch { setError("Your changes could not be saved. Please try again."); }
     finally { lock.current = false; setPending(false); }
-  }}>{children}{pending && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
+  }}>{typeof children === "function" ? children(pending) : children}{pending && showPendingStatus && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
 }

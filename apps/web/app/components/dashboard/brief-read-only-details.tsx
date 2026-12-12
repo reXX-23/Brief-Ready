@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BriefQuestion } from "./workspace-types";
+import type { BriefColumnLabels, BriefQuestion } from "./workspace-types";
 import { Pill } from "../shared/pill";
 import { Table } from "../shared/table";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
@@ -12,7 +12,7 @@ import DashboardDialog from "./dashboard-dialog";
 import Icon from "./icons";
 import styles from "./brief-detail.module.css";
 
-export default function BriefReadOnlyDetails({ questions, answers, sectionNames = [] }: { questions: BriefQuestion[]; sectionNames?: string[]; answers: Record<string, string> }) {
+export default function BriefReadOnlyDetails({ questions, answers, sectionNames = [], columnLabels = {} }: { questions: BriefQuestion[]; sectionNames?: string[]; answers: Record<string, string>; columnLabels?: BriefColumnLabels }) {
   const [view, setView] = useState<"table" | "cards">("table");
   const [selected, setSelected] = useState<BriefQuestion | null>(null);
   const groups = [...new Set([...sectionNames, ...questions.map((question) => question.section)])];
@@ -25,7 +25,7 @@ export default function BriefReadOnlyDetails({ questions, answers, sectionNames 
     <div className={styles.detailGroups}>{groups.map((group) => <section key={group} aria-label={`${group} details`}>
       <div className={styles.groupHeading}><Icon name="brief" size={19} /><h2>{group}</h2><Pill>{questions.filter((question) => question.section === group).length} {questions.filter((question) => question.section === group).length === 1 ? "detail" : "details"}</Pill></div>
       {view === "table" ? <Table caption={`${group} details. Open a detail to read its notes.`} className={styles.simpleTable}>
-        <thead><tr><th>Detail</th><th>Notes</th><th>Category</th><th>Status</th></tr></thead>
+        <thead><tr><th>{columnLabels.detail ?? "Detail"}</th><th>{columnLabels.notes ?? "Notes"}</th><th>{columnLabels.category ?? "Category"}</th><th>{columnLabels.status ?? "Status"}</th></tr></thead>
         <tbody>{questions.filter((question) => question.section === group).map((question) => <tr key={question.id}>
           <th scope="row"><button type="button" className={styles.openDetail} onClick={() => setSelected(question)} aria-label={`View ${question.label}`}><Icon name="brief" size={17} /><span>{question.label}</span></button></th>
           <td><button type="button" className={styles.notePreview} onClick={() => setSelected(question)} aria-label={`View notes for ${question.label}`}><span>{answers[question.id]?.trim() || (question.attachments?.length ? `${question.attachments.length} attachments` : "No notes yet")}</span>{!!question.attachments?.length && <small className={styles.inlineFiles}><Icon name="attachment" size={12} />{question.attachments.length} files</small>}</button></td>
