@@ -2,11 +2,9 @@ import { SetupContext } from "@repo/core";
 import type { SetupData } from "@repo/core";
 import { Stack } from "expo-router";
 import { useMemo, useState } from "react";
-import { useTheme } from "@/theme/ThemeProvider";
 
 export default function SetupLayout() {
   const [data, setData] = useState<SetupData>({ name: "", dob: "", role: "", workspace: "" });
-  const { colors } = useTheme();
 
   const value = useMemo(
     () => ({
@@ -21,7 +19,7 @@ export default function SetupLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: "#ffffff" },
           animation: "slide_from_right",
         }}
       />

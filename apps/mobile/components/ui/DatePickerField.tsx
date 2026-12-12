@@ -5,7 +5,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icons/Icon";
 import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
-import { fonts, radii } from "@/theme/tokens";
+import { fonts, lightColors, radii } from "@/theme/tokens";
 import type { ThemeColors } from "@/theme/tokens";
 
 function parseIsoDate(iso: string): Date {
@@ -38,6 +38,7 @@ export function DatePickerField({
   maximumDate = new Date(),
   minimumDate = new Date(1900, 0, 1),
   placeholder = "Select date of birth",
+  appearance = "default",
 }: {
   label?: string;
   value: string;
@@ -46,10 +47,14 @@ export function DatePickerField({
   maximumDate?: Date;
   minimumDate?: Date;
   placeholder?: string;
+  appearance?: "default" | "setup";
 }) {
   const insets = useSafeAreaInsets();
-  const { colors, isDark } = useTheme();
-  const styles = useThemedStyles(createStyles);
+  const theme = useTheme();
+  const colors = appearance === "setup" ? lightColors : theme.colors;
+  const isDark = appearance === "setup" ? false : theme.isDark;
+  const themedStyles = useThemedStyles(createStyles);
+  const styles = appearance === "setup" ? setupStyles : themedStyles;
   const [iosOpen, setIosOpen] = useState(false);
   const [draftDate, setDraftDate] = useState<Date>(() => parseIsoDate(value));
 
@@ -219,3 +224,29 @@ const createStyles = (colors: ThemeColors) =>
     color: colors.accent,
   },
   });
+
+const lightStyles = createStyles(lightColors);
+const setupStyles = {
+  ...lightStyles,
+  ...StyleSheet.create({
+    label: {
+      ...lightStyles.label,
+      fontFamily: fonts.semibold,
+      fontSize: 14,
+      color: "#000000",
+    },
+    trigger: {
+      ...lightStyles.trigger,
+      minHeight: 52,
+      borderWidth: 2,
+      borderColor: "#000000",
+      borderRadius: 10,
+      backgroundColor: "#ffffff",
+      paddingVertical: 13,
+    },
+    valueText: {
+      ...lightStyles.valueText,
+      fontFamily: fonts.semibold,
+    },
+  }),
+};

@@ -1,5 +1,5 @@
-import { Stack } from "expo-router";
-import { useTheme } from "@/theme/ThemeProvider";
+import { Stack } from 'expo-router';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function DashboardLayout() {
   const { colors } = useTheme();
@@ -8,7 +8,7 @@ export default function DashboardLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
-        animation: "fade",
+        animation: 'fade',
       }}
     />
   );

@@ -15,11 +15,12 @@ export function SetupButton({ label, style, disabled, ...props }: SetupButtonPro
       disabled={disabled}
       style={(state) => [
         styles.button,
-        (state.pressed || disabled) && styles.dimmed,
+        state.pressed && !disabled && styles.dimmed,
+        disabled && styles.disabled,
         typeof style === "function" ? style(state) : style,
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, disabled && styles.disabledLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -43,5 +44,11 @@ const styles = StyleSheet.create({
   },
   dimmed: {
     opacity: 0.7,
+  },
+  disabled: {
+    backgroundColor: "#f4f4f2",
+  },
+  disabledLabel: {
+    color: "#a1a19a",
   },
 });

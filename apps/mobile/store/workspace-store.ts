@@ -1,28 +1,30 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { normalizePlanningSession } from "@repo/core";
-import type { Brief, BriefQuestion, SetupData, Source, Workspace } from "@repo/core";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { normalizePlanningSession } from '@repo/core';
+import type { Brief, BriefQuestion, SetupData, Source, Workspace } from '@repo/core';
 
-export type { BriefAttachment, BriefQuestion, Brief, Source, Workspace } from "@repo/core";
+export type { BriefAttachment, BriefQuestion, Brief, Source, Workspace } from '@repo/core';
 
-const WORKSPACE_KEY = "briefready-workspace-v1";
-const ONBOARDING_KEY = "briefready-onboarding-v1";
+const WORKSPACE_KEY = 'briefready-workspace-v1';
+const ONBOARDING_KEY = 'briefready-onboarding-v1';
 
-const EMPTY_WORKSPACE: Workspace = { name: "My workspace", briefs: [], sources: [] };
+const EMPTY_WORKSPACE: Workspace = { name: 'My workspace', briefs: [], sources: [] };
 
 type StoreState = {
   raw: string;
   hydrated: boolean;
   onboarded: boolean;
+  welcomePending: boolean;
   profile: SetupData;
 };
 
-const DEFAULT_PROFILE: SetupData = { name: "", dob: "", role: "", workspace: "" };
+const DEFAULT_PROFILE: SetupData = { name: '', dob: '', role: '', workspace: '' };
 
 let state: StoreState = {
-  raw: "",
+  raw: '',
   hydrated: false,
   onboarded: false,
+  welcomePending: false,
   profile: DEFAULT_PROFILE,
 };
 
@@ -47,19 +49,20 @@ function getSnapshot() {
 function normalizeQuestion(question: BriefQuestion): BriefQuestion {
   return {
     ...question,
-    pillLabel: typeof question.pillLabel === "string" ? question.pillLabel.slice(0, 40) : undefined,
-    statusLabel: typeof question.statusLabel === "string" ? question.statusLabel.slice(0, 40) : undefined,
+    pillLabel: typeof question.pillLabel === 'string' ? question.pillLabel.slice(0, 40) : undefined,
+    statusLabel:
+      typeof question.statusLabel === 'string' ? question.statusLabel.slice(0, 40) : undefined,
     attachments: Array.isArray(question.attachments)
       ? question.attachments
           .filter(
             (file) =>
               file &&
-              typeof file.id === "string" &&
-              typeof file.name === "string" &&
-              typeof file.mimeType === "string" &&
-              typeof file.dataUrl === "string" &&
+              typeof file.id === 'string' &&
+              typeof file.name === 'string' &&
+              typeof file.mimeType === 'string' &&
+              typeof file.dataUrl === 'string' &&
               file.dataUrl.length <= 2_500_000 &&
-              (file.kind === "image" || file.kind === "audio")
+              (file.kind === 'image' || file.kind === 'audio')
           )
           .slice(0, 4)
       : [],
@@ -71,14 +74,14 @@ function parseWorkspace(raw: string): Workspace {
   try {
     const value = JSON.parse(raw);
     return {
-      name: typeof value.name === "string" && value.name.trim() ? value.name : EMPTY_WORKSPACE.name,
+      name: typeof value.name === 'string' && value.name.trim() ? value.name : EMPTY_WORKSPACE.name,
       briefs: Array.isArray(value.briefs)
         ? value.briefs
             .filter(
               (brief: Brief) =>
                 brief &&
                 [brief.id, brief.title, brief.request, brief.category, brief.createdAt].every(
-                  (field) => typeof field === "string"
+                  (field) => typeof field === 'string'
                 )
             )
             .map((brief: Brief) => ({
@@ -88,33 +91,39 @@ function parseWorkspace(raw: string): Workspace {
                 ? [
                     ...new Set(
                       brief.members
-                        .filter((member): member is string => typeof member === "string" && !!member.trim())
+                        .filter(
+                          (member): member is string =>
+                            typeof member === 'string' && !!member.trim()
+                        )
                         .map((member) => member.trim().slice(0, 80))
                     ),
                   ].slice(0, 20)
                 : [],
-              templateName: typeof brief.templateName === "string" ? brief.templateName : undefined,
+              templateName: typeof brief.templateName === 'string' ? brief.templateName : undefined,
               questions: Array.isArray(brief.questions)
                 ? brief.questions
                     .filter(
                       (question: BriefQuestion) =>
                         question &&
                         [question.id, question.section, question.label, question.hint].every(
-                          (field) => typeof field === "string"
+                          (field) => typeof field === 'string'
                         )
                     )
                     .map(normalizeQuestion)
                 : undefined,
               answers:
-                brief.answers && typeof brief.answers === "object"
-                  ? Object.fromEntries(Object.entries(brief.answers).filter((entry) => typeof entry[1] === "string"))
+                brief.answers && typeof brief.answers === 'object'
+                  ? Object.fromEntries(
+                      Object.entries(brief.answers).filter((entry) => typeof entry[1] === 'string')
+                    )
                   : {},
             }))
         : [],
       sources: Array.isArray(value.sources)
         ? value.sources.filter(
             (source: Source) =>
-              source && [source.id, source.name, source.text].every((field) => typeof field === "string")
+              source &&
+              [source.id, source.name, source.text].every((field) => typeof field === 'string')
           )
         : [],
     };
@@ -132,17 +141,24 @@ export function hydrateWorkspaceStore(): Promise<void> {
   ])
     .then(([workspaceRaw, onboardingRaw]) => {
       let onboarded = false;
+      let welcomePending = false;
       let profile = DEFAULT_PROFILE;
       if (onboardingRaw) {
         try {
           const parsed = JSON.parse(onboardingRaw);
           onboarded = parsed?.onboarded === true;
-          if (parsed?.profile && typeof parsed.profile === "object") {
+          welcomePending =
+            parsed?.welcomePending === true ||
+            (parsed?.welcomePending === undefined &&
+              onboarded &&
+              parseWorkspace(workspaceRaw ?? '').briefs.length === 0);
+          if (parsed?.profile && typeof parsed.profile === 'object') {
             profile = {
-              name: typeof parsed.profile.name === "string" ? parsed.profile.name : "",
-              dob: typeof parsed.profile.dob === "string" ? parsed.profile.dob : "",
-              role: typeof parsed.profile.role === "string" ? parsed.profile.role : "",
-              workspace: typeof parsed.profile.workspace === "string" ? parsed.profile.workspace : "",
+              name: typeof parsed.profile.name === 'string' ? parsed.profile.name : '',
+              dob: typeof parsed.profile.dob === 'string' ? parsed.profile.dob : '',
+              role: typeof parsed.profile.role === 'string' ? parsed.profile.role : '',
+              workspace:
+                typeof parsed.profile.workspace === 'string' ? parsed.profile.workspace : '',
             };
           }
         } catch {
@@ -150,9 +166,10 @@ export function hydrateWorkspaceStore(): Promise<void> {
         }
       }
       state = {
-        raw: workspaceRaw ?? "",
+        raw: workspaceRaw ?? '',
         hydrated: true,
         onboarded,
+        welcomePending,
         profile,
       };
       emit();
@@ -191,22 +208,40 @@ export function useWorkspace() {
   function updateBrief(id: string, update: (brief: Brief) => Brief): boolean {
     const latest = parseWorkspace(state.raw);
     if (!latest.briefs.some((brief) => brief.id === id)) return false;
-    return save({ briefs: latest.briefs.map((brief) => (brief.id === id ? update(brief) : brief)) });
+    return save({
+      briefs: latest.briefs.map((brief) => (brief.id === id ? update(brief) : brief)),
+    });
   }
 
   function completeOnboarding(profile: SetupData): void {
-    const workspaceName = profile.workspace.trim() || state.profile.workspace || EMPTY_WORKSPACE.name;
-    state = { ...state, onboarded: true, profile };
+    const workspaceName =
+      profile.workspace.trim() || state.profile.workspace || EMPTY_WORKSPACE.name;
+    const welcomePending =
+      state.welcomePending || (!state.onboarded && parseWorkspace(state.raw).briefs.length === 0);
+    state = { ...state, onboarded: true, welcomePending, profile };
     save({ name: workspaceName });
-    void AsyncStorage.setItem(ONBOARDING_KEY, JSON.stringify({ onboarded: true, profile })).catch(() => {});
+    void AsyncStorage.setItem(
+      ONBOARDING_KEY,
+      JSON.stringify({ onboarded: true, welcomePending, profile })
+    ).catch(() => {});
+    emit();
+  }
+
+  function dismissWelcome(): void {
+    state = { ...state, welcomePending: false };
+    void AsyncStorage.setItem(
+      ONBOARDING_KEY,
+      JSON.stringify({ onboarded: state.onboarded, welcomePending: false, profile: state.profile })
+    ).catch(() => {});
     emit();
   }
 
   function resetOnboarding(): void {
-    state = { ...state, onboarded: false };
-    void AsyncStorage.setItem(ONBOARDING_KEY, JSON.stringify({ onboarded: false, profile: state.profile })).catch(
-      () => {}
-    );
+    state = { ...state, onboarded: false, welcomePending: false };
+    void AsyncStorage.setItem(
+      ONBOARDING_KEY,
+      JSON.stringify({ onboarded: false, profile: state.profile })
+    ).catch(() => {});
     emit();
   }
 
@@ -216,8 +251,10 @@ export function useWorkspace() {
     updateBrief,
     hydrated: snapshot.hydrated,
     onboarded: snapshot.onboarded,
+    welcomePending: snapshot.welcomePending,
     profile: snapshot.profile,
     completeOnboarding,
+    dismissWelcome,
     resetOnboarding,
   };
 }

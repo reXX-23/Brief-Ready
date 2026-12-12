@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SetupStep } from "@/components/setup/SetupStep";
-import { AppInput, Button } from "@/components/ui";
+import { SetupInput } from "@/components/setup/SetupInput";
+import { SetupButton } from "@/components/shared/setup-button";
 
 export default function NameScreen() {
   const { data, update } = useSetup();
@@ -24,7 +25,7 @@ export default function NameScreen() {
   return (
     <SetupStep title="What's your name?" step={1} backHref="/(auth)/welcome">
       <View style={styles.form}>
-        <AppInput
+        <SetupInput
           label="Full name"
           value={name}
           onChangeText={(value) => {
@@ -39,7 +40,7 @@ export default function NameScreen() {
           maxLength={80}
           error={error}
         />
-        <Button label="Continue" onPress={submit} />
+        <SetupButton label="Continue" onPress={submit} disabled={!name.trim()} />
       </View>
     </SetupStep>
   );
@@ -47,6 +48,6 @@ export default function NameScreen() {
 
 const styles = StyleSheet.create({
   form: {
-    gap: 16,
+    gap: 14,
   },
 });

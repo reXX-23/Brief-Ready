@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SetupStep } from "@/components/setup/SetupStep";
-import { AppInput, Button } from "@/components/ui";
+import { SetupInput } from "@/components/setup/SetupInput";
+import { SetupButton } from "@/components/shared/setup-button";
 
 export default function WorkspaceScreen() {
   const { data, update } = useSetup();
@@ -24,7 +25,7 @@ export default function WorkspaceScreen() {
   return (
     <SetupStep title="Name your workspace" step={4} backHref="/(setup)/role">
       <View style={styles.form}>
-        <AppInput
+        <SetupInput
           label="Workspace name"
           value={workspace}
           onChangeText={(value) => {
@@ -38,7 +39,7 @@ export default function WorkspaceScreen() {
           maxLength={80}
           error={error}
         />
-        <Button label="Finish setup" onPress={submit} />
+        <SetupButton label="Finish setup" onPress={submit} disabled={!workspace.trim()} />
       </View>
     </SetupStep>
   );
@@ -46,6 +47,6 @@ export default function WorkspaceScreen() {
 
 const styles = StyleSheet.create({
   form: {
-    gap: 16,
+    gap: 14,
   },
 });

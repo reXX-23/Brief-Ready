@@ -1,174 +1,150 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
-import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
-import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
+import { StatusBar } from "expo-status-bar";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
+import Svg, { ClipPath, Defs, LinearGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
+import { SafeScreen } from "@/components/layout/SafeScreen";
 import { fonts } from "@/theme/tokens";
-import type { ThemeColors } from "@/theme/tokens";
 
-function PulsingDot({ delay, reducedMotion }: { delay: number; reducedMotion: boolean }) {
-  const [anim] = useState(() => new Animated.Value(0));
-  const styles = useThemedStyles(createStyles);
+const messages = [
+  "Setting up your profile",
+  "Preparing your workspace",
+  "Getting everything ready",
+] as const;
 
-  useEffect(() => {
-    if (reducedMotion) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(anim, {
-          toValue: 1,
-          duration: 560,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(anim, {
-          toValue: 0,
-          duration: 560,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.delay(Math.max(0, 320 - delay)),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [anim, delay, reducedMotion]);
-
-  const opacity = reducedMotion ? 0.65 : anim.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] });
-  const translateY = reducedMotion ? 0 : anim.interpolate({ inputRange: [0, 1], outputRange: [0, -3] });
-
-  return <Animated.View style={[styles.dot, { opacity, transform: [{ translateY }] }]} />;
-}
+const MESSAGE_DURATION = 2800;
+export const PROFILE_SETUP_DURATION = messages.length * MESSAGE_DURATION;
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 export function ProfileSetupLoader() {
-  const [spin] = useState(() => new Animated.Value(0));
+  const [messageIndex, setMessageIndex] = useState(0);
+  const [width, setWidth] = useState(320);
+  const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
+  const [slide] = useState(() => new Animated.Value(0));
   const [shimmer] = useState(() => new Animated.Value(0));
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const { colors } = useTheme();
-  const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
+    let mounted = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted) setReducedMotion(enabled);
+    });
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReducedMotion);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    const spinLoop = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: 1600,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    );
-    const shimmerLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmer, {
-          toValue: 1,
-          duration: 1200,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmer, {
-          toValue: 0,
-          duration: 1200,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    spinLoop.start();
-    shimmerLoop.start();
-    return () => {
-      spinLoop.stop();
-      shimmerLoop.stop();
-    };
-  }, [reducedMotion, shimmer, spin]);
+    const timer = setInterval(() => {
+      setMessageIndex((index) => Math.min(index + 1, messages.length - 1));
+    }, MESSAGE_DURATION);
+    return () => clearInterval(timer);
+  }, []);
 
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const headingOpacity = reducedMotion ? 1 : shimmer.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] });
+  useEffect(() => {
+    slide.setValue(0);
+    shimmer.setValue(0);
+    if (reducedMotion !== false) return;
+
+    const movement = Animated.sequence([
+      Animated.timing(slide, {
+        toValue: 1,
+        duration: 850,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.delay(1450),
+      Animated.timing(slide, {
+        toValue: 2,
+        duration: 500,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]);
+    const highlight = Animated.sequence([
+      Animated.delay(650),
+      Animated.timing(shimmer, {
+        toValue: 1,
+        duration: 1750,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: false,
+      }),
+    ]);
+    movement.start();
+    highlight.start();
+    return () => {
+      movement.stop();
+      highlight.stop();
+    };
+  }, [messageIndex, reducedMotion, shimmer, slide]);
+
+  const textProps = {
+    x: width / 2,
+    y: 32,
+    textAnchor: "middle" as const,
+    fontFamily: fonts.semibold,
+    fontSize: 22,
+    letterSpacing: -0.4,
+  };
 
   return (
-    <AuthShell>
-      <AuthLogo />
-      <View style={styles.loader} accessibilityRole="progressbar" accessibilityLabel="Setting up your profile">
-        <View style={styles.orbit}>
-          <Animated.View style={[styles.ring, !reducedMotion && { transform: [{ rotate }] }]} />
-          <Svg width={30} height={30} viewBox="0 0 32 32" fill="none">
-            <Circle cx={16} cy={11} r={5} stroke={colors.foreground} strokeWidth={1.6} strokeLinecap="round" />
-            <Path d="M6 27v-2a10 10 0 0 1 20 0v2" stroke={colors.foreground} strokeWidth={1.6} strokeLinecap="round" />
+    <SafeScreen backgroundColor="#ffffff" maxWidth={400}>
+      <StatusBar style="dark" />
+      <View style={styles.center}>
+        <Animated.View
+          onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={messages[messageIndex]}
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.message,
+            reducedMotion === false && {
+              opacity: slide.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
+              transform: [{
+                translateY: slide.interpolate({ inputRange: [0, 1, 2], outputRange: [-18, 0, 14] }),
+              }],
+            },
+          ]}
+        >
+          <Svg width="100%" height={48} accessible={false}>
+            <Defs>
+              <ClipPath id="loaderText">
+                <SvgText {...textProps}>{messages[messageIndex]}</SvgText>
+              </ClipPath>
+              <LinearGradient id="loaderShimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />
+                <Stop offset="0.5" stopColor="#ffffff" stopOpacity={0.65} />
+                <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <SvgText {...textProps} fill="#141413">{messages[messageIndex]}</SvgText>
+            {reducedMotion === false && (
+              <AnimatedRect
+                x={shimmer.interpolate({ inputRange: [0, 1], outputRange: [-100, width] })}
+                y={0}
+                width={100}
+                height={48}
+                fill="url(#loaderShimmer)"
+                clipPath="url(#loaderText)"
+              />
+            )}
           </Svg>
-        </View>
-
-        <Animated.Text style={[styles.heading, { opacity: headingOpacity }]}>
-          Setting up your profile
-        </Animated.Text>
-        <Text style={styles.description}>Making room for your next big idea.</Text>
-
-        <View style={styles.dots}>
-          <PulsingDot delay={0} reducedMotion={reducedMotion} />
-          <PulsingDot delay={160} reducedMotion={reducedMotion} />
-          <PulsingDot delay={320} reducedMotion={reducedMotion} />
-        </View>
+        </Animated.View>
       </View>
-    </AuthShell>
+    </SafeScreen>
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
-  loader: {
-    marginTop: 18,
-    alignItems: "center",
-  },
-  orbit: {
-    position: "relative",
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: colors.surface,
-    alignItems: "center",
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
     justifyContent: "center",
-    marginBottom: 28,
+    alignItems: "center",
+    paddingHorizontal: 24,
   },
-  ring: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 38,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderTopColor: colors.accent,
-    borderRightColor: colors.foreground,
+  message: {
+    width: "100%",
+    height: 48,
   },
-  heading: {
-    fontFamily: fonts.heading,
-    fontSize: 25,
-    color: colors.foreground,
-    lineHeight: 32,
-    letterSpacing: -0.7,
-    textAlign: "center",
-  },
-  description: {
-    marginTop: 12,
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 22,
-    textAlign: "center",
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 26,
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.accent,
-  },
-  });
+});

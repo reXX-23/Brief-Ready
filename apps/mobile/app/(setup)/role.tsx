@@ -3,16 +3,13 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SetupStep } from "@/components/setup/SetupStep";
-import { Button } from "@/components/ui";
-import { useThemedStyles } from "@/theme/ThemeProvider";
+import { SetupButton } from "@/components/shared/setup-button";
 import { fonts, radii } from "@/theme/tokens";
-import type { ThemeColors } from "@/theme/tokens";
 
 export default function RoleScreen() {
   const { data, update } = useSetup();
   const [role, setRole] = useState(data.role);
   const router = useRouter();
-  const styles = useThemedStyles(createStyles);
 
   function submit() {
     if (!ROLES.some((option) => option.label === role)) return;
@@ -40,16 +37,15 @@ export default function RoleScreen() {
             );
           })}
         </ScrollView>
-        <Button label="Continue" onPress={submit} disabled={!role} />
+        <SetupButton label="Continue" onPress={submit} disabled={!role} />
       </View>
     </SetupStep>
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
-    gap: 20,
+    gap: 14,
     flexShrink: 1,
   },
   pills: {
@@ -64,24 +60,23 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: "#ffffff",
+    borderWidth: 2,
+    borderColor: "#000000",
   },
   pillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: "#000000",
+    borderColor: "#000000",
   },
   emoji: {
     fontSize: 16,
   },
   label: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.semibold,
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.foreground,
+    color: "#141413",
   },
   labelActive: {
-    color: colors.primaryText,
+    color: "#ffffff",
   },
   });

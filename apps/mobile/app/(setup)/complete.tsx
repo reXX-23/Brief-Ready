@@ -1,7 +1,7 @@
 import { useSetup } from "@repo/core";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ProfileSetupLoader } from "@/components/setup/ProfileSetupLoader";
+import { PROFILE_SETUP_DURATION, ProfileSetupLoader } from "@/components/setup/ProfileSetupLoader";
 import { useWorkspace } from "@/store/workspace-store";
 
 export default function CompleteScreen() {
@@ -19,7 +19,7 @@ export default function CompleteScreen() {
     const timeout = setTimeout(() => {
       completeOnboarding(data);
       router.replace("/(dashboard)");
-    }, 3000);
+    }, PROFILE_SETUP_DURATION);
 
     return () => clearTimeout(timeout);
   }, [complete, completeOnboarding, data, router]);

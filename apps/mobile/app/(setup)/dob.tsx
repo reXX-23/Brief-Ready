@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SetupStep } from "@/components/setup/SetupStep";
-import { Button } from "@/components/ui";
+import { SetupButton } from "@/components/shared/setup-button";
 import { DatePickerField } from "@/components/ui/DatePickerField";
 
 function isValidDob(dob: string): boolean {
@@ -40,6 +40,7 @@ export default function DobScreen() {
     <SetupStep title="When's your birthday?" step={2} backHref="/(setup)/name">
       <View style={styles.form}>
         <DatePickerField
+          appearance="setup"
           label="Date of birth"
           value={dob}
           onChange={(value) => {
@@ -48,7 +49,7 @@ export default function DobScreen() {
           }}
           error={error}
         />
-        <Button label="Continue" onPress={submit} />
+        <SetupButton label="Continue" onPress={submit} disabled={!isValidDob(dob)} />
       </View>
     </SetupStep>
   );
@@ -56,6 +57,6 @@ export default function DobScreen() {
 
 const styles = StyleSheet.create({
   form: {
-    gap: 16,
+    gap: 14,
   },
 });
