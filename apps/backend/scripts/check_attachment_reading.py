@@ -15,33 +15,49 @@ from app.services.groq_planning import generate
 async def main():
     writer = PdfWriter()
     page = writer.add_blank_page(width=600, height=800)
-    font = DictionaryObject({
-        NameObject("/Type"): NameObject("/Font"),
-        NameObject("/Subtype"): NameObject("/Type1"),
-        NameObject("/BaseFont"): NameObject("/Helvetica"),
-    })
-    page[NameObject("/Resources")] = DictionaryObject({
-        NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})
-    })
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
+    )
     stream = DecodedStreamObject()
-    stream.set_data(b"BT /F1 12 Tf 20 700 Td "
-                    b"(Project code: ORCHID-742. The delivery deadline is 17 August.) Tj ET")
+    stream.set_data(
+        b"BT /F1 12 Tf 20 700 Td "
+        b"(Project code: ORCHID-742. The delivery deadline is 17 August.) Tj ET"
+    )
     page[NameObject("/Contents")] = writer._add_object(stream)
     file = io.BytesIO()
     writer.write(file)
     text = document_text(file.getvalue(), "application/pdf")
     assert "ORCHID-742" in text
-    plan = {"name": "Attachment verification", "summary": "", "pages": [], "features": [],
-            "questions": [], "assumptions": [], "stage": "draft"}
+    plan = {
+        "name": "Attachment verification",
+        "summary": "",
+        "pages": [],
+        "features": [],
+        "questions": [],
+        "assumptions": [],
+        "stage": "draft",
+    }
     try:
-        result = await generate(get_settings(), {
-            "operation": "revise", "plan": plan,
-            "instruction": "Read the attached PDF. Reply with its exact project code and "
-            "delivery deadline, citing the file name. Do not change the plan or brief.",
-            "context": {"questions": [], "answers": {}},
-            "attachmentContents": [{"id": "verification", "name": "verification.pdf",
-                                    "content": text}],
-        })
+        result = await generate(
+            get_settings(),
+            {
+                "operation": "revise",
+                "plan": plan,
+                "instruction": "Read the attached PDF. Reply with its exact project code and "
+                "delivery deadline, citing the file name. Do not change the plan or brief.",
+                "context": {"questions": [], "answers": {}},
+                "attachmentContents": [
+                    {"id": "verification", "name": "verification.pdf", "content": text}
+                ],
+            },
+        )
     except HTTPException as error:
         print(f"Attachment provider check failed: {error.detail}")
         raise SystemExit(1) from None

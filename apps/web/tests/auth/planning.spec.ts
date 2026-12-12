@@ -1,6 +1,56 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+test("long change previews stay inside the right panel without moving chat", async ({ page }) => {
+  test.setTimeout(90_000);
+  expect((await page.request.post("/api/auth/verify-email", { data: { email: `preview-layout-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);
+  const workspace = await (await page.request.post("/api/auth/workspaces/current")).json();
+  const id = randomUUID();
+  const plan = { name: "Layout check", summary: "Original summary", pages: [], features: [], questions: [], assumptions: [], stage: "draft" };
+  expect((await page.request.post(`/api/auth/workspaces/${workspace.id}/briefs`, { data: { id, title: plan.name, request: "Create a project plan", category: "Website", createdAt: new Date().toISOString(), questions: [{ id: "overview", section: "Project", label: "Application summary", hint: "" }], answers: { overview: plan.summary }, planning: { status: "ready", plan, messages: [] } } })).ok()).toBe(true);
+  await page.route(/\/api\/auth\/workspaces\/[^/]+\/briefs\/[^/]+\/planning\/jobs(?:\/[^/]+)?$/, async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: null });
+    const payload = route.request().postDataJSON();
+    const summary = "A detailed project requirement with validation and error states. ".repeat(40);
+    const edits = [{ action: "set_detail_notes", targetId: "overview", value: summary }];
+    for (let i = 0; i < 15; i++) edits.push({ action: "add_detail", targetId: `chat-long-${i}`, value: `Requirement ${i + 1}` }, { action: "set_detail_notes", targetId: `chat-long-${i}`, value: summary });
+    return route.fulfill({ status: 202, json: { id: randomUUID(), status: "ready", result: { plan: { ...plan, summary }, reply: "Proposed project requirements for your review. ".repeat(20), changed: true, edits, baseVersion: payload.expectedVersion }, error: null } });
+  });
+  await page.goto(`/dashboard/briefs/${id}/plan`);
+  const chat = page.getByRole("complementary", { name: "Plan customization" });
+  const right = page.getByRole("region", { name: "Plan and templates", exact: true });
+  await expect(page.getByLabel("Customize your plan")).toBeEnabled({ timeout: 60_000 });
+  const chatBefore = (await chat.boundingBox())!;
+  const rightBefore = (await right.boundingBox())!;
+  await page.getByLabel("Customize your plan").fill("Expand the requirements");
+  await page.getByRole("button", { name: "Send plan change", exact: true }).click();
+  const preview = page.getByRole("region", { name: "Proposed chat changes" });
+  await expect(preview).toBeVisible();
+  const chatAfter = (await chat.boundingBox())!;
+  const rightAfter = (await right.boundingBox())!;
+  expect(Math.abs(chatAfter.y - chatBefore.y)).toBeLessThan(2);
+  expect(Math.abs(chatAfter.height - chatBefore.height)).toBeLessThan(2);
+  expect(Math.abs(rightAfter.y - rightBefore.y)).toBeLessThan(2);
+  expect((await preview.boundingBox())!.x).toBeGreaterThanOrEqual(rightAfter.x);
+  await preview.locator("summary").filter({ hasText: /^Application summary$/ }).click();
+  const footer = preview.getByRole("button", { name: "Apply changes", exact: true });
+  expect((await footer.boundingBox())!.y + (await footer.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const composer = (await page.getByLabel("Customize your plan").boundingBox())!;
+  expect(composer.y + composer.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await page.screenshot({ path: test.info().outputPath("preview-desktop.png") });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Review changes", exact: true }).click();
+  await expect(preview).toBeVisible();
+  const mobile = (await preview.boundingBox())!;
+  expect(mobile.x).toBeGreaterThanOrEqual(0);
+  expect(mobile.x + mobile.width).toBeLessThanOrEqual(375);
+  expect(mobile.y + mobile.height).toBeLessThanOrEqual(812);
+  expect((await footer.boundingBox())!.y + (await footer.boundingBox())!.height).toBeLessThanOrEqual(812);
+  await page.screenshot({ path: test.info().outputPath("preview-mobile.png") });
+  await preview.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+});
+
 test("dashboard paperclip saves project attachments and retains them after a failed save", async ({ page }) => {
   test.setTimeout(90_000);
   expect((await page.request.post("/api/auth/verify-email", { data: { email: `project-files-${randomUUID()}@gmail.com`, token: "654321" } })).ok()).toBe(true);

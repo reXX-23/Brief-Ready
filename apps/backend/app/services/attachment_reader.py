@@ -122,11 +122,10 @@ async def read_attachments(settings: Settings, payload: dict, workspace_id, brie
         instruction,
     ) and not re.search(
         r"read|analy[sz]e|extract|transcrib|look at|describe|compare|summari[sz]e|"
-        r"based on|using|from|according to", instruction,
+        r"based on|using|from|according to",
+        instruction,
     )
-    if not files or (
-        payload.get("operation") != "analyze" and metadata_only
-    ):
+    if not files or (payload.get("operation") != "analyze" and metadata_only):
         return payload
     named = [file for file in files if file["name"].casefold() in instruction]
     files = named or files
