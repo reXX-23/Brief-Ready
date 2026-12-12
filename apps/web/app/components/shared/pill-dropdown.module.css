@@ -1,4 +1,4 @@
-.root { display: inline-flex; max-width: 100%; }
+.root { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
 .trigger { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px; border: 0; border-radius: 999px; background: transparent; color: #000; font-family: inherit; cursor: pointer; }
 .trigger:hover { box-shadow: 0 0 0 1px #ded6cb; }
 .trigger > svg { flex-shrink: 0; margin-right: 3px; }
@@ -11,3 +11,19 @@
 .error { padding: 8px; color: #ac6554; font-size: 12px; line-height: 1.5; }
 
 .trigger:focus-visible { outline: 2px solid #d8d4cf; outline-offset: 2px; }
+.addNew { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; margin-top: 6px; padding: 10px 12px; border: 0; border-radius: 999px; background: #f0eeeb; color: #000; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.addNew:hover, .addNew:focus-visible { background: #e5e1db; outline: none; }
+.optionRow { position: relative; }
+.optionRow[data-actions] .option { padding-right: 44px; }
+.optionRow[data-actions] .optionCheck { position: absolute; top: 14px; right: 12px; }
+.optionMore { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #eeebe6; color: #000; cursor: pointer; visibility: hidden; }
+.optionRow:hover .optionMore, .optionRow:has(:focus-visible) .optionMore, .optionMore[aria-expanded="true"] { visibility: visible; }
+.optionRow[data-actions]:hover .optionCheck, .optionRow[data-actions]:has(:focus-visible) .optionCheck, .optionRow:has([aria-expanded="true"]) .optionCheck { visibility: hidden; }
+.optionMore:hover, .optionMore:focus-visible { background: #dfd9d1; outline: none; }
+.optionDelete { display: block; width: calc(100% - 16px); margin: 2px 8px 8px; padding: 10px 12px; border: 0; border-radius: 8px; background: #f0eeeb; color: #000; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.optionDelete:hover, .optionDelete:focus-visible { background: #e5e1db; outline: none; }
+.optionDelete:disabled { opacity: .45; cursor: default; }
+@media (hover: none) { .optionMore { visibility: visible; } .optionRow[data-actions] .optionCheck { visibility: hidden; } }
+.trigger:disabled { cursor: progress; }
+.saveFailure { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 3px; color: #a33d32; font-size: 11px; }
+.saveFailure button { padding: 2px 7px; border: 1px solid #e0d9d1; border-radius: 999px; background: #fff; color: #000; font: inherit; cursor: pointer; }
