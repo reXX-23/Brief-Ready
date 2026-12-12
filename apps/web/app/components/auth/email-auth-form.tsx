@@ -8,8 +8,9 @@ import { Button, LoginButton } from "../shared";
 import AuthShell from "./auth-shell";
 import AuthLogo from "./auth-logo";
 import styles from "./auth.module.css";
+import { oauthPath } from "../../../features/auth/oauth-return";
 
-export default function EmailAuthForm() {
+export default function EmailAuthForm({ authorizationId }: { authorizationId?: string }) {
   const requestCode = useRequestCode();
   const secondsLeft = useCodeCooldown();
   const notice = useAuthUi((state) => state.notice);
@@ -22,7 +23,7 @@ export default function EmailAuthForm() {
     const data = new FormData(event.currentTarget);
     const email = String(data.get("email") || "").trim();
     setNotice(null);
-    requestCode.mutate({ email }, { onSuccess: () => router.push("/otp") });
+    requestCode.mutate({ email }, { onSuccess: () => router.push(oauthPath("/otp", authorizationId)) });
   }
 
   return <AuthShell>
@@ -39,6 +40,8 @@ export default function EmailAuthForm() {
         {requestCode.isPending ? "Sending code…" : secondsLeft > 0 ? `Try again in ${secondsLeft}s` : "Continue with email"}
       </LoginButton>
     </form>
-    <Button variant="text" className={styles.backLink} href="/welcome">Back to sign in</Button>
+    <Button variant="text" className={styles.backLink} href={authorizationId ? oauthPath("/oauth/consent", authorizationId) : "/welcome"}>
+      {authorizationId ? "Back to authorization" : "Back to sign in"}
+    </Button>
   </AuthShell>;
 }

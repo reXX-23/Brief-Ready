@@ -14,8 +14,9 @@ import { setupApi } from "../../../features/setup/api";
 import { setupProfileKey } from "../../../features/setup/hooks";
 import { nextSetupStep, profileDraft } from "../../../features/setup/types";
 import styles from "./auth.module.css";
+import { oauthPath } from "../../../features/auth/oauth-return";
 
-export default function OtpScreen({ email }: { email?: string }) {
+export default function OtpScreen({ email, authorizationId }: { email?: string; authorizationId?: string }) {
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length: 6 }, () => ""));
   const pendingEmail = useAuthUi((state) => state.pendingEmail);
   const pendingTestMode = useAuthUi((state) => state.pendingTestMode);
@@ -38,6 +39,10 @@ export default function OtpScreen({ email }: { email?: string }) {
     verify.mutate({ email: emailAddress, token: digits.join("") }, {
       onSuccess: async ({ user }) => {
         setOpening(true);
+        if (authorizationId) {
+          router.replace(oauthPath("/oauth/consent", authorizationId));
+          return;
+        }
         try {
           const profile = await queryClient.fetchQuery({
             queryKey: setupProfileKey(user.id), queryFn: () => setupApi.get(), staleTime: 0,
@@ -71,7 +76,7 @@ export default function OtpScreen({ email }: { email?: string }) {
       <OtpCodeInput value={digits} onChange={setDigits} disabled={verify.isPending || resend.isPending || opening} invalid={verify.isError} />
       {verify.isError && <p className={styles.formError} role="alert">{verify.error.message}</p>}
       <LoginButton type="submit" disabled={!codeComplete || verify.isPending || opening}>
-        {opening ? "Opening your account…" : verify.isPending ? "Verifying…" : "Continue to setup"}
+        {opening ? "Opening your account…" : verify.isPending ? "Verifying…" : authorizationId ? "Continue to authorization" : "Continue to setup"}
       </LoginButton>
     </form>
     <p className={styles.formStatus}>{testMode ? "Development test mode. No email is sent."
@@ -85,6 +90,6 @@ export default function OtpScreen({ email }: { email?: string }) {
     </Button>}
     {resend.isSuccess && <p className={styles.formStatus} role="status">A new sign-in code was requested.</p>}
     {resend.isError && <p className={styles.formError} role="alert">{resend.error.message}</p>}
-    <Button variant="text" className={styles.backLink} href="/login">Use a different email</Button>
+    <Button variant="text" className={styles.backLink} href={oauthPath("/login", authorizationId)}>Use a different email</Button>
   </AuthShell>;
 }

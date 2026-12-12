@@ -44,6 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith(
             (
                 "/api/v1/auth/",
+                "/api/v1/oauth/",
+                "/api/v1/mcp/",
                 "/api/v1/setup",
                 "/api/v1/workspaces",
                 "/api/v1/invitations",

@@ -14,6 +14,32 @@ class SupabaseAuth:
     def __init__(self, client: httpx.AsyncClient):
         self.client = client
 
+    async def get_authorization_details(self, authorization_id: str, token: str) -> Any:
+        """REST equivalent of auth.oauth.getAuthorizationDetails."""
+        return await self.request(
+            "GET", f"oauth/authorizations/{authorization_id}", operation="oauth", token=token
+        )
+
+    async def approve_authorization(self, authorization_id: str, token: str) -> Any:
+        """REST equivalent of auth.oauth.approveAuthorization."""
+        return await self.request(
+            "POST",
+            f"oauth/authorizations/{authorization_id}/consent",
+            operation="oauth",
+            token=token,
+            body={"action": "approve"},
+        )
+
+    async def deny_authorization(self, authorization_id: str, token: str) -> Any:
+        """REST equivalent of auth.oauth.denyAuthorization."""
+        return await self.request(
+            "POST",
+            f"oauth/authorizations/{authorization_id}/consent",
+            operation="oauth",
+            token=token,
+            body={"action": "deny"},
+        )
+
     async def request(
         self,
         method: str,
@@ -56,6 +82,10 @@ class SupabaseAuth:
                 )
             if response.status_code >= 500:
                 raise HTTPException(503, "Authentication service is unavailable")
+            if operation == "oauth" and response.status_code == 401:
+                raise HTTPException(
+                    401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"}
+                )
             if operation in {"refresh", "user", "logout"}:
                 raise HTTPException(
                     401,

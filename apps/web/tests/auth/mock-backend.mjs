@@ -8,6 +8,16 @@ const users = new Map();
 const profiles = new Map();
 const failedSaves = new Set();
 const workspaces = new Map();
+const oauthRequests = new Map();
+const oauthCodes = new Map();
+const issuedOAuthTokens = new Map();
+const mcpUser1 = "c962a416-a226-4ee8-8b7f-f6659b889770";
+const mcpUser2 = "d962a416-a226-4ee8-8b7f-f6659b889771";
+const mcpBriefs = [
+  { brief_id: "11111111-1111-4111-8111-111111111111", title: "User one private brief", readers: [mcpUser1] },
+  { brief_id: "22222222-2222-4222-8222-222222222222", title: "User two private brief", readers: [mcpUser2] },
+  { brief_id: "33333333-3333-4333-8333-333333333333", title: "Shared workspace brief", readers: [mcpUser1, mcpUser2] },
+];
 function user(email) {
   if (!users.has(email)) {
     users.set(email, { id: randomUUID(), email,
@@ -30,10 +40,75 @@ createServer(async (request, response) => {
     response.end(body === undefined ? undefined : JSON.stringify(body));
   };
   if (request.url === "/health") return reply(200, { status: "ok" });
+  if (request.url === "/api/v1/oauth/resource") return reply(200, {
+    resource: "http://127.0.0.1:3100/api/mcp",
+    authorization_servers: ["https://test.supabase.co/auth/v1"],
+    bearer_methods_supported: ["header"], scopes_supported: ["openid"],
+    resource_name: "BriefReady MCP",
+  });
+  if (request.url === "/api/v1/oauth/identity") {
+    const oauthToken = request.headers.authorization;
+    const issued = issuedOAuthTokens.get(oauthToken?.replace("Bearer ", ""));
+    if (issued) return reply(200, { user_id: issued, client_id: "test-client", expires_at: Math.floor(Date.now() / 1000) + 3600 });
+    if (!/^Bearer test-oauth-[12]$/.test(oauthToken ?? "")) return reply(401, {});
+    return reply(200, {
+      user_id: oauthToken.endsWith("1") ? "c962a416-a226-4ee8-8b7f-f6659b889770" : "d962a416-a226-4ee8-8b7f-f6659b889771",
+      client_id: "test-client", expires_at: Math.floor(Date.now() / 1000) + 3600,
+    });
+  }
   let text = "";
   for await (const chunk of request) text += chunk;
   const body = text ? JSON.parse(text) : {};
   const token = request.headers.authorization?.replace("Bearer ", "");
+  if (request.url.startsWith("/api/v1/mcp/briefs")) {
+    const actor = token === "test-oauth-1" ? mcpUser1 : token === "test-oauth-2" ? mcpUser2 : issuedOAuthTokens.get(token);
+    if (!actor) return reply(401, {});
+    const url = new URL(request.url, "http://localhost");
+    const workspaceId = "44444444-4444-4444-8444-444444444444";
+    const visible = mcpBriefs.filter((brief) => brief.readers.includes(actor));
+    const summary = ({ readers, ...brief }) => ({ ...brief, workspace_id: workspaceId, category: "Website", version: 1,
+      created_at: "2026-12-12T00:00:00Z", updated_at: "2026-12-12T00:00:00Z" });
+    if (url.pathname === "/api/v1/mcp/briefs") {
+      const filtered = url.searchParams.has("workspace_id") && url.searchParams.get("workspace_id") !== workspaceId ? [] : visible;
+      const offset = Number(url.searchParams.get("offset") || 0), limit = Number(url.searchParams.get("limit") || 20);
+      return reply(200, { briefs: filtered.slice(offset, offset + limit).map(summary), next_offset: filtered.length > offset + limit ? offset + limit : null });
+    }
+    const brief = visible.find((item) => item.brief_id === url.pathname.split("/").at(-1));
+    return brief ? reply(200, { brief_id: brief.brief_id, workspace_id: workspaceId, version: 1,
+      document: { id: brief.brief_id, title: brief.title, request: `Contents of ${brief.title}`, category: "Website",
+        createdAt: "2026-12-12T00:00:00Z", questions: [], answers: {} } }) : reply(404, { detail: "Brief not found" });
+  }
+  if (request.url === "/test/oauth/token") {
+    const codeUser = oauthCodes.get(body.code);
+    if (!codeUser) return reply(400, { error: "invalid_grant" });
+    oauthCodes.delete(body.code);
+    const oauthToken = `approved-oauth-${randomUUID()}`;
+    issuedOAuthTokens.set(oauthToken, codeUser);
+    return reply(200, { access_token: oauthToken, token_type: "Bearer" });
+  }
+  if (request.url.startsWith("/api/v1/oauth/authorizations/")) {
+    const email = accessTokens.get(token);
+    if (!email) return reply(401, {});
+    const id = request.url.split("/")[5];
+    if (id.startsWith("ffffffff")) return reply(400, {});
+    const callback = "http://127.0.0.1:3100/oauth-test-callback";
+    if (request.method === "GET") {
+      if (id.startsWith("cccccccc")) return reply(200, { redirect_url: `${callback}?code=previously-approved&state=original` });
+      if (!oauthRequests.has(id)) oauthRequests.set(id, { owner: email, decided: false });
+      return reply(200, { authorization_id: id, client: { id: "inspector", name: "MCP Inspector", uri: "https://modelcontextprotocol.io" },
+        redirect_uri: callback, scope: "openid email profile" });
+    }
+    const authorization = oauthRequests.get(id);
+    if (!authorization || authorization.owner !== email || authorization.decided) return reply(400, {});
+    authorization.decided = true;
+    if (body.decision === "approve") {
+      const code = randomUUID();
+      oauthCodes.set(code, user(email).id);
+      return reply(200, { redirect_url: `${callback}?code=${code}&state=original` });
+    }
+    if (body.decision === "deny") return reply(200, { redirect_url: `${callback}?error=access_denied&state=original` });
+    return reply(400, {});
+  }
   if (request.method === "GET" && request.url.startsWith("/api/v1/invitations?")) return reply(accessTokens.has(token) ? 200 : 401, []);
   if (/^\/api\/v1\/shared-briefs\/[^/]+\/activity$/.test(request.url)) {
     const email = accessTokens.get(token);

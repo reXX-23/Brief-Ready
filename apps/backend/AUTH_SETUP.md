@@ -220,3 +220,35 @@ uv run python -m scripts.check_supabase
 A `401`/`403` from the profile check means anonymous access was denied; it does not
 prove the profile migration was applied. Inspect the table in SQL Editor or test
 with a real authenticated user. Do not expose an admin key to frontend code.
+
+## OAuth consent and MCP
+
+The Next.js `/oauth/consent` UI reuses this backend's email/OTP session through
+the existing HTTP-only cookie proxy. Supabase keys remain in this backend.
+
+- `GET /api/v1/oauth/resource`: public MCP resource metadata and Supabase issuer.
+- `GET /api/v1/oauth/identity`: validates an OAuth bearer token with Supabase and
+  checks its user ID, issuer, audience, role, expiry, and client ID.
+- `GET /api/v1/mcp/briefs`: paginated summaries of saved briefs visible under the
+  requesting user's Supabase RLS. Optional `workspace_id`, `limit`, and `offset`.
+- `GET /api/v1/mcp/briefs/{brief_id}`: checks `brief_access` with read permissions
+  and retrieves the document through user-scoped RLS. Omits attachment download
+  URLs and storage paths. An inaccessible or nonexistent brief returns HTTP 404.
+- `GET /api/v1/oauth/authorizations/{authorization_id}`: gets Supabase consent
+  details with the signed-in user's token.
+- `POST /api/v1/oauth/authorizations/{authorization_id}/consent`: accepts exactly
+  `{ "decision": "approve" }` or `{ "decision": "deny" }` and calls Supabase's
+  consent method. Returns the provider's callback URL without constructing one.
+
+All private OAuth endpoints require an existing bearer session and return
+`Cache-Control: no-store`. Authorization IDs are opaque strings, not UUIDs.
+The frontend keeps them in URLs through login and OTP; OTP success returns to
+consent before onboarding. The web proxy refreshes expired sessions and enforces
+same-origin mutations. Supabase validates authorization ownership, registered
+callback URLs, PKCE, and token exchange.
+
+For localhost, set `BRIEFREADY_APP_URL=http://localhost:3000`. In Supabase set
+Site URL to that origin, OAuth authorization path to `/oauth/consent`, and enable
+OAuth Server and dynamic registration (or register your client manually).
+See [web MCP setup](../web/README.md#mcp-setup-fastapi-authentication) for Inspector
+and isolated/live tests. Disable development test login before production.
