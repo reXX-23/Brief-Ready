@@ -29,7 +29,11 @@ if (!isExpoGo) {
 export function AppKeyboardProvider({ children }: { children: ReactNode }) {
   if (nativeModule?.KeyboardProvider) {
     const NativeProvider = nativeModule.KeyboardProvider;
-    return <NativeProvider>{children}</NativeProvider>;
+    return (
+      <NativeProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+        {children}
+      </NativeProvider>
+    );
   }
   return <>{children}</>;
 }

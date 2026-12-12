@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Image, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { AppKeyboardAvoidingView } from "@/components/layout/KeyboardController";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { SafeScreen } from "@/components/layout/SafeScreen";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -16,27 +16,46 @@ export function AuthLogo() {
   );
 }
 
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({
+  children,
+  contentContainerStyle,
+  innerStyle,
+  backgroundColor,
+}: {
+  children: ReactNode;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
+  backgroundColor?: string;
+}) {
   const { colors } = useTheme();
   return (
-    <SafeScreen backgroundColor={colors.background} maxWidth={400}>
-      <AppKeyboardAvoidingView>
+    <SafeScreen backgroundColor={backgroundColor ?? colors.background} maxWidth={400}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        // Android already resizes the window; translating it again moves the form twice.
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          style={styles.flex}
+          contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode="none"
+          automaticallyAdjustKeyboardInsets={false}
           showsVerticalScrollIndicator={false}
         >
-          <Pressable style={styles.inner} onPress={Keyboard.dismiss} accessible={false}>
+          <View style={[styles.inner, innerStyle]}>
             {children}
-          </Pressable>
+          </View>
         </ScrollView>
-      </AppKeyboardAvoidingView>
+      </KeyboardAvoidingView>
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",

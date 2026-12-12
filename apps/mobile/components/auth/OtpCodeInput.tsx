@@ -1,9 +1,7 @@
 import { useRef } from "react";
 import type { ComponentRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { useThemedStyles } from "@/theme/ThemeProvider";
-import { fonts, radii } from "@/theme/tokens";
-import type { ThemeColors } from "@/theme/tokens";
+import { fonts } from "@/theme/tokens";
 
 export function OtpCodeInput({
   value,
@@ -13,7 +11,6 @@ export function OtpCodeInput({
   onChange: (next: string[]) => void;
 }) {
   const inputs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
-  const styles = useThemedStyles(createStyles);
 
   function handleChange(index: number, text: string) {
     const cleaned = text.replace(/\D/g, "");
@@ -63,15 +60,14 @@ export function OtpCodeInput({
           autoComplete="sms-otp"
           selectTextOnFocus
           accessibilityLabel={`Digit ${index + 1}`}
-          style={[styles.box, digit ? styles.boxFilled : null]}
+          style={styles.box}
         />
       ))}
     </View>
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     justifyContent: "center",
@@ -83,17 +79,13 @@ const createStyles = (colors: ThemeColors) =>
     maxWidth: 48,
     minWidth: 0,
     height: 52,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#000000",
+    backgroundColor: "#ffffff",
     textAlign: "center",
     fontSize: 20,
-    fontWeight: "600",
-    fontFamily: fonts.medium,
-    color: colors.foreground,
-  },
-  boxFilled: {
-    borderColor: colors.foreground,
+    fontFamily: fonts.semibold,
+    color: "#141413",
   },
   });

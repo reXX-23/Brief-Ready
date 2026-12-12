@@ -23,7 +23,7 @@ export type ThemeColors = {
 };
 
 export const darkColors: ThemeColors = {
-  background: "#141413",
+  background: "#000000",
   surface: "#1c1c1a",
   surfaceMuted: "#262624",
   surfaceSubtle: "#2c2c29",
@@ -102,6 +102,7 @@ export const radii = {
 export const fonts = {
   body: "Dazzed-Regular",
   medium: "Dazzed-Medium",
+  semibold: "Dazzed-SemiBold",
   heading: "Dazzed-SemiBold",
   display: "Dazzed-SemiBold",
 } as const;
