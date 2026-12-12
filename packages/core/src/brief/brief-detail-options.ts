@@ -1,0 +1,36 @@
+import type { BriefQuestion } from "../types/workspace";
+
+export const detailCategories = ["Project", "Audience", "Scope", "Direction", "Planning", "Custom"] as const;
+
+export const detailColors = [
+  { value: "neutral", label: "Silver" },
+  { value: "green", label: "Green" },
+  { value: "blue", label: "Blue" },
+  { value: "amber", label: "Amber" },
+  { value: "purple", label: "Purple" },
+] as const;
+
+export const detailStatuses = [
+  { value: "draft", label: "Draft", tone: "neutral" },
+  { value: "in-progress", label: "In progress", tone: "blue" },
+  { value: "ready", label: "Ready", tone: "green" },
+] as const;
+
+export function detailTone(question: BriefQuestion) {
+  return (
+    question.tone ??
+    (question.section === "Scope"
+      ? "purple"
+      : question.section === "Planning"
+        ? "amber"
+        : question.section === "Audience"
+          ? "green"
+          : "blue")
+  );
+}
+
+export function detailStatus(question: BriefQuestion, answer: string) {
+  const value = question.status ?? (answer.trim() || question.attachments?.length ? "in-progress" : "draft");
+  const option = detailStatuses.find((status) => status.value === value) ?? detailStatuses[0];
+  return { ...option, label: question.statusLabel?.trim() || option.label };
+}
