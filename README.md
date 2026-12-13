@@ -1,4 +1,10 @@
-﻿<p align="center">
+**MCP SERVER:** [https://froentnd.vercel.app/api/mcp](https://froentnd.vercel.app/api/mcp)
+
+**[Open BriefReady](https://froentnd.vercel.app/)** · **[Claude](#connect-with-claude)** · **[Gemini CLI](#connect-with-gemini-cli)** · **[ChatGPT](#connect-with-chatgpt)** · **[Claude Code](#connect-with-claude-code)**
+
+Copy the MCP server URL above into your platform's remote MCP settings, then sign in with BriefReady through OAuth.
+
+<p align="center">
   <img src="apps/web/public/Bold%20Orange%20Geometric%20B%20Logo.png" alt="BriefReady orange B logo" width="160" height="160" />
 </p>
 
@@ -102,7 +108,63 @@ Review generated content for accuracy, feasibility, and scope before approval.
 
 The web app exposes an OAuth authenticated MCP endpoint at `/api/mcp`. Compatible clients can list accessible workspaces and briefs, read a brief, and prepare or update supported details.
 
-Example request after connecting and authenticating:
+**Server URL:** [https://froentnd.vercel.app/api/mcp](https://froentnd.vercel.app/api/mcp)
+
+Copy this complete URL into your platform's remote MCP server field. Authenticate with BriefReady through OAuth. The endpoint is intended for MCP clients; opening it in a browser does not connect an account.
+
+### Choose your platform
+
+These clients provide remote MCP connection options. Follow each client's authentication prompts; availability, workspace permissions, and interactive editor support vary. The instructions below are setup guidance, not a claim that every client has been tested with this deployment.
+
+| Platform    | Open the platform                       | Connection guide                                                                                                         |
+| ----------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Claude      | [Claude](https://claude.ai/)            | [Custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Gemini CLI  | [Gemini CLI](https://geminicli.com/)    | [MCP servers and OAuth](https://geminicli.com/docs/tools/mcp-server/)                                                    |
+| ChatGPT     | [ChatGPT](https://chatgpt.com/)         | [Connect a custom MCP server](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)     |
+| Claude Code | [Claude Code](https://code.claude.com/) | [Remote MCP connections](https://code.claude.com/docs/en/mcp)                                                            |
+
+### Connect with Claude
+
+1. Open **Customize → Connectors** in Claude.
+2. Choose **+ Add → Add custom connector**.
+3. Paste `https://froentnd.vercel.app/api/mcp` and continue.
+4. Confirm the connector name is **BriefReady** and use **OAuth** sign in. Follow the prompts to add and connect it.
+5. Sign in to BriefReady and review the requested permissions.
+6. Enable BriefReady in your conversation's connectors menu and try the example below.
+
+Team and Enterprise workspaces may require an owner to add the connector first. Claude remote connectors need a publicly reachable HTTPS server; a localhost address cannot be used directly. See the [Claude setup guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+### Connect with Gemini CLI
+
+After installing Gemini CLI, add the remote HTTP server:
+
+```sh
+gemini mcp add --transport http briefready https://froentnd.vercel.app/api/mcp
+```
+
+Start Gemini CLI, use `/mcp` to inspect the connection, then run `/mcp auth briefready` and follow the OAuth authentication prompts. This example is for **Gemini CLI**. See the [Gemini CLI MCP guide](https://geminicli.com/docs/tools/mcp-server/) for configuration and authentication details.
+
+### Connect with ChatGPT
+
+Where custom MCP connections are enabled for your account or workspace, open **Plugins**, choose **+ → Add custom MCP server**, and enter `https://froentnd.vercel.app/api/mcp`. Select OAuth authentication, complete BriefReady sign in, and enable the connection for your conversation. Follow the [ChatGPT connection guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for current availability and workspace permissions.
+
+### Connect with Claude Code
+
+```sh
+claude mcp add --transport http briefready https://froentnd.vercel.app/api/mcp
+```
+
+Open Claude Code and use `/mcp` to check the server and complete OAuth authentication. See the [Claude Code MCP guide](https://code.claude.com/docs/en/mcp).
+
+### Other MCP clients
+
+In a client that supports remote Streamable HTTP MCP and OAuth, add a server named **BriefReady** with the URL `https://froentnd.vercel.app/api/mcp`, then follow its sign in flow. Use text draft review when the client does not support interactive MCP Apps.
+
+Never paste AI provider keys, Supabase admin credentials, or session tokens into the server URL or conversation.
+
+### Try your first prompt
+
+After connecting and authenticating, ask:
 
 ```text
 Prepare a BriefReady brief for a mobile habit tracker for students.
