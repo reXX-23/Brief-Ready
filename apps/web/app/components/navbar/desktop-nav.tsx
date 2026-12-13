@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { menus } from "./menu-data";
 import { ArrowCircle, Chevron } from "./menu-icons";
 import styles from "./navbar.module.css";
@@ -8,7 +9,11 @@ export default function DesktopNav({ active, setActive }: { active: number | nul
   return (
     <>
       <nav className={styles.desktopNav} aria-label="Main navigation">
-        {menus.map((menu, i) => (
+        {menus.map((menu, i) => menu.href !== undefined ? (
+          <Link key={menu.label} href={menu.href} className={styles.trigger} onMouseEnter={() => setActive(null)} onFocus={() => setActive(null)}>
+            <span className={styles.triggerLabel}>{menu.label}</span>
+          </Link>
+        ) : (
           <button
             key={menu.label}
             type="button"
@@ -24,7 +29,7 @@ export default function DesktopNav({ active, setActive }: { active: number | nul
         ))}
       </nav>
 
-      {activeMenu && (
+      {activeMenu?.items && (
         <div className={styles.megaPanel}>
           <div className={styles.megaGrid}>
             {activeMenu.items.map((item) => (

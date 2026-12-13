@@ -4,16 +4,20 @@ import styles from "./footer.module.css";
 const groups = [
   { title: "Product", links: [
     { label: "Create a brief", href: "/welcome" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Installation", href: "/installation" },
   ] },
   { title: "Brief types", links: [
-    { label: "Website brief", href: "#brief-website" },
-    { label: "App brief", href: "#brief-app" },
-    { label: "Design brief", href: "#brief-design" },
-    { label: "Campaign brief", href: "#brief-campaign" },
+    { label: "Website brief", href: "/#brief-website" },
+    { label: "App brief", href: "/#brief-app" },
+    { label: "Design brief", href: "/#brief-design" },
+    { label: "Campaign brief", href: "/#brief-campaign" },
   ] },
   { title: "Get started", links: [
-    { label: "Add a project request", href: "#client-request" },
-    { label: "Choose your brief type", href: "#brief-types" },
+    { label: "Getting started", href: "/getting-started" },
+    { label: "Briefing checklist", href: "/briefing-checklist" },
+    { label: "Add a project request", href: "/#client-request" },
+    { label: "Choose your brief type", href: "/#brief-types" },
   ] },
   { title: "BriefReady", links: [
     { label: "Home", href: "/" },
@@ -36,6 +40,9 @@ export default function Footer() {
         </nav>
         <div className={styles.bottom}>
           <p>Good projects begin with good briefs.</p>
+          <nav aria-label="Privacy and policies">
+            <Link href="/privacy-policy">Privacy policy</Link>
+          </nav>
         </div>
       </div>
     </footer>
