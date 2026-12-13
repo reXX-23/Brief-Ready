@@ -44,6 +44,6 @@ export function PreviewAccess({ children }: { children: ReactNode }) {
     if (!account.isPending && !allowed) usePlanDialog.getState().show("preview", account.error?.message);
   }, [account.isPending, allowed, account.error?.message]);
   if (account.isPending) return <p role="status">Checking your plan…</p>;
-  if (!allowed) return <section className={styles.lockedFeature}><h2>Preview is unavailable on Free</h2><p>You can keep creating and editing briefs for free.</p><Button shape="pill" onClick={() => usePlanDialog.getState().show("preview")}>View plans</Button></section>;
+  if (!allowed) return <section className={styles.lockedFeature}><h2>Preview could not be loaded</h2><p>Preview is included on Free. Retry checking your account access.</p><Button shape="pill" onClick={() => { void account.refetch(); }}>Retry</Button></section>;
   return children;
 }

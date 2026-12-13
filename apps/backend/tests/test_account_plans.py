@@ -9,8 +9,9 @@ def test_free_accounts_cannot_upgrade_themselves_or_use_locked_features(workspac
     state["plan"] = "free"
     account = client.get("/api/v1/plans").json()
     assert account["plan"] == "free" and account["promptLimit"] == 2
-    assert not account["files"] and not account["preview"] and not account["export"]
-    for feature in ("files", "preview", "export", "templates"):
+    assert not account["files"] and account["preview"] and not account["export"]
+    assert client.post("/api/v1/plans/features/preview").status_code == 200
+    for feature in ("files", "export", "templates"):
         response = client.post(f"/api/v1/plans/features/{feature}")
         assert response.status_code == 402
         assert response.json()["detail"]["code"] == "plan_required"

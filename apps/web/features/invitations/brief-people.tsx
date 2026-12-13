@@ -12,6 +12,7 @@ import { Button } from "../../app/components/shared/button";
 import styles from "../../app/components/dashboard/brief-members.module.css";
 import { ShareDialog } from "./share-button";
 import BriefActivityPanel from "./brief-activity";
+import BriefPreviewLink from "./brief-preview-link";
 
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase(); }
 
@@ -61,6 +62,7 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
       <div className={styles.carouselSlide} id={`${carouselId}-members`} role="tabpanel" aria-labelledby={`${carouselId}-tab-members`} aria-hidden={panel !== "members"} inert={panel !== "members"} tabIndex={0}><div className={styles.body}>
       {people.data?.canInvite && people.data.workspaceId && <Button shape="pill" onClick={() => { setOpen(false); setInviting(true); }}><Icon name="plus" size={17} />Invite member</Button>}
       <p className={styles.summary}>People who can view or edit this brief, including workspace members and invited guests.</p>
+      {people.data && <BriefPreviewLink briefId={brief.id} />}
       {people.isPending && <p role="status">Loading members…</p>}
       {people.error && <div role="alert"><p className={styles.error}>{people.error.message}</p><Button variant="secondary" onClick={() => { void people.refetch(); }}>Retry members</Button></div>}
       <ul className={styles.people}>{people.data?.members.map((person, index) => <li key={person.userId}>

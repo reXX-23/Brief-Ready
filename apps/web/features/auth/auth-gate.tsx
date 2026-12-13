@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthUser } from "./hooks";
 import styles from "../../app/components/auth/auth.module.css";
+import LoadingScreen from "../../app/components/shared/loading-screen";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const auth = useAuthUser();
@@ -36,11 +37,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     );
   }
   if (auth.isPending || !auth.data) {
-    return (
-      <main className={styles.screen}>
-        <p role="status">Checking your session…</p>
-      </main>
-    );
+    return <LoadingScreen />;
   }
   return children;
 }

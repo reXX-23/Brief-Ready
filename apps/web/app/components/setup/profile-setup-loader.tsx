@@ -2,18 +2,18 @@
 
 import { useEffect, useState } from "react";
 import styles from "./profile-setup-loader.module.css";
+import AnimatedText from "../shared/animated-text";
 
 const messages = [
   "Setting up your profile",
-  "Making room for your ideas",
   "Getting your workspace ready",
   "Bringing everything together",
-  "Your next big idea starts here",
 ];
 const slideDurationMs = 2600;
 
-export default function ProfileSetupLoader({ onComplete }: { onComplete: () => void }) {
+export default function ProfileSetupLoader({ onComplete, name }: { onComplete: () => void; name?: string }) {
   const [messageIndex, setMessageIndex] = useState(0);
+  const firstName = name?.trim().split(/\s+/)[0];
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -30,16 +30,12 @@ export default function ProfileSetupLoader({ onComplete }: { onComplete: () => v
   return (
     <main className={styles.screen} aria-labelledby="auth-heading">
       <div className={styles.loader} role="status" aria-live="polite" aria-atomic="true">
-        <div className={styles.textWindow}>
-          <h1
-            key={messageIndex}
-            id="auth-heading"
-            className={styles.heading}
-            style={{ animationDuration: `${slideDurationMs}ms` }}
-          >
-            <span className={styles.shimmer}>{messages[messageIndex]}</span>
-          </h1>
-        </div>
+        <h1 id="auth-heading" className={styles.heading}>
+          <AnimatedText
+            text={messageIndex === 0 && firstName ? `Welcome, ${firstName}.` : messages[messageIndex]!}
+            durationMs={slideDurationMs}
+          />
+        </h1>
       </div>
     </main>
   );

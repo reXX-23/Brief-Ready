@@ -18,7 +18,7 @@ export default function ProviderButton({ provider, label }: ProviderButtonProps)
   }
 
   return (
-    <LoginButton className={styles.providerButton} disabled>
+    <LoginButton className={styles.providerButton} disabled title={`${provider === "google" ? "Google" : "Apple"} sign-in is not available yet`}>
       <ProviderIcon provider={provider} />
       <span>{label}</span>
     </LoginButton>

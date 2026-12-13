@@ -176,4 +176,17 @@ try {
   await user(other);
   assert.equal((await account()).briefsUsed, 0);
   pass("Premium stops at 20, Pro and Team are unlimited, and account counts are isolated");
+
+  await db.exec(await readFile(new URL("202612130004_free_preview.sql", migrations), "utf8"));
+  assert.equal((await account()).plan, "free");
+  assert.equal((await account()).preview, true);
+  assert.equal((await account()).export, false);
+  assert.equal((await account()).briefLimit, 5);
+  await query("select public.require_plan_feature('preview')");
+  await denied(query("select public.require_plan_feature('export')"));
+  await denied(query("select public.require_plan_feature('files')"));
+  assert.doesNotMatch(await scalar("select pg_get_functiondef('public.seed_workspace_welcome_brief(uuid)'::regprocedure)"), /Preview and export are unavailable|Sources, preview, and export are locked/);
+  await user("");
+  assert.equal(await scalar("select public.plan_allows('preview')"), false);
+  pass("Free includes preview while export, file access, and anonymous access stay restricted");
 } finally { await db.close(); }

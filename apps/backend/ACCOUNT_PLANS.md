@@ -5,6 +5,7 @@ Supabase project, then deploy the backend and frontend together. Apply the exist
 workspace migrations first. Apply the welcome-guide migration
 `202612130001_workspace_welcome_brief.sql` and then
 `202612130003_brief_limits.sql` after the account-plans migration.
+Then apply `202612130004_free_preview.sql` to enable Free preview while keeping export locked.
 The files in the repository do not apply themselves to the hosted database.
 
 ## Account policy
@@ -23,7 +24,8 @@ still apply: a plan never grants access to another account's private workspace.
 | Templates | Fashion shopping app starter template, reusable |
 | Tables, cards, search, sharing | Included |
 | File uploads, file reads, file-based sources | Unavailable |
-| Built-in preview and export | Unavailable |
+| Built-in preview | Included, including shared briefs the user has access to |
+| Export | Unavailable |
 
 The additional two prompts are an explicit, one-time claim. Reloading, switching
 workspaces, repeated clicks, another session, or another device cannot grant another
@@ -58,8 +60,8 @@ embedded file URLs in returned documents for Free accounts. Previously issued
 signed URLs expire on their existing schedule; changing plans does not revoke a
 URL or file copy that was already delivered.
 
-Preview and export are built-in application actions: feature checks, direct preview
-navigation, and the download handlers are gated. This does not attempt DRM over
+Preview is included on Free; shared preview links require existing brief access.
+Export is a paid application action: feature checks and download handlers are gated. This does not attempt DRM over
 editable text or prevent a user copying their own brief content or reading it
 through the unlimited MCP interface. Only the one starter template is unlocked for
 the template-application workflow; independently authored manual briefs remain free.

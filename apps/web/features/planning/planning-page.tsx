@@ -22,11 +22,12 @@ import { ChangeComparison } from "./components/change-preview";
 import { PlanChat } from "./components/plan-chat";
 import type { PlanningSession } from "./types";
 import styles from "./planning.module.css";
+import LoadingScreen from "../../app/components/shared/loading-screen";
 
 export default function PlanningPage({ briefId }: { briefId: string }) {
   const { workspace, updateBrief, hydrated } = useWorkspace();
   const brief = workspace.briefs.find((entry) => entry.id === briefId);
-  if (!hydrated) return <div className={styles.hydrating} role="status">Opening your planning workspace...</div>;
+  if (!hydrated) return <LoadingScreen compact message="Loading your planning workspace…" />;
   if (!brief) return <section className={styles.missing}><Icon name="brief" size={32} /><h1>Plan not found</h1><p>Open a saved brief or start with a new idea.</p><Link href="/dashboard/briefs">Back to briefs</Link></section>;
   return <PlanningWorkspace key={brief.id} brief={brief} onPersist={(session) => updateBrief(brief.id, (current) => applyPlanningSession(current, session))} />;
 }

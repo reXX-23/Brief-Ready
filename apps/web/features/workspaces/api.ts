@@ -1,5 +1,6 @@
 import { AuthError } from "../auth/api";
 import { reportPlanError } from "../plans/store";
+import { PlanRequiredError } from "../plans/errors";
 import type { Brief, Source, Workspace } from "../../app/components/dashboard/workspace-types";
 
 export type WorkspaceSummary = { id: string; name: string };
@@ -13,7 +14,7 @@ async function request<T>(path: string, method = "GET", body?: unknown, signal?:
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    reportPlanError(data);
+    if (reportPlanError(data)) throw new PlanRequiredError(response.status, data?.message || "Your plan does not include this action.");
     throw new AuthError(response.status, data?.message || "Unable to load or save this workspace.");
   }
   return response.status === 204 ? undefined as T : response.json();

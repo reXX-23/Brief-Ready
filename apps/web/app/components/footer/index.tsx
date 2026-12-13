@@ -4,7 +4,6 @@ import styles from "./footer.module.css";
 const groups = [
   { title: "Product", links: [
     { label: "Create a brief", href: "/welcome" },
-    { label: "Custom templates", href: "#custom-templates" },
   ] },
   { title: "Brief types", links: [
     { label: "Website brief", href: "#brief-website" },
@@ -15,7 +14,6 @@ const groups = [
   { title: "Get started", links: [
     { label: "Add a project request", href: "#client-request" },
     { label: "Choose your brief type", href: "#brief-types" },
-    { label: "Write your own template", href: "#custom-templates" },
   ] },
   { title: "BriefReady", links: [
     { label: "Home", href: "/" },

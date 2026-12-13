@@ -1,7 +1,6 @@
 import AuthShell from "./auth-shell";
-import { LoginButton } from "../shared";
 import AuthLogo from "./auth-logo";
-import ProviderIcon from "./provider-icon";
+import ProviderButton from "./provider-button";
 import styles from "./auth.module.css";
 
 export default function WelcomeScreen() {
@@ -9,9 +8,9 @@ export default function WelcomeScreen() {
     <AuthLogo />
     <h1 id="auth-heading" className={styles.heading}>Sign in to BriefReady</h1>
     <div className={styles.providers}>
-      <LoginButton href="/login" className={styles.providerButton}>
-        <ProviderIcon provider="email" /><span>Continue with email</span>
-      </LoginButton>
+      <ProviderButton provider="email" label="Continue with email" />
+      <ProviderButton provider="google" label="Continue with Google" />
+      <ProviderButton provider="apple" label="Continue with Apple" />
     </div>
     <p className={styles.status}>One code. You’re in.</p>
   </AuthShell>;

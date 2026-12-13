@@ -9,5 +9,5 @@ export default function CompleteScreen() {
   const { data: profile } = useSetupProfile();
   const router = useRouter();
   const openPlans = useCallback(() => router.replace("/setup/plans"), [router]);
-  return profile ? <ProfileSetupLoader onComplete={openPlans} /> : null;
+  return profile ? <ProfileSetupLoader name={profile.name} onComplete={openPlans} /> : null;
 }

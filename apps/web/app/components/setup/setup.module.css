@@ -1,18 +1,26 @@
+@font-face {
+  font-family: "BriefReady Role Semibold";
+  src: url("../../fonts/dazzed-semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 .heading { margin-top: 34px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 27px; font-weight: 600; letter-spacing: -.8px; line-height: 1.25; text-wrap: balance; }
 .form { display: grid; gap: 18px; margin-top: 28px; }
-.form > input { width: 100%; min-width: 0; min-height: 52px; padding: 14px 18px; border: 1.5px solid #8a8395; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.form > input { width: 100%; min-width: 0; min-height: 52px; padding: 14px 18px; border: 2px solid #000; border-radius: 999px; background: #fff; color: #343240; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .form > input::placeholder { color: #a39caa; opacity: 1; }
-.form > input:focus-visible { border-color: #343240; outline: 2px solid #34324022; outline-offset: 3px; }
+.form > input:focus-visible { border-color: #000; outline: 2px solid #34324022; outline-offset: 3px; }
 .form > input[aria-invalid="true"] { border-color: #bd4949; }
 .fieldLabel { margin-bottom: -9px; text-align: left; padding-left: 16px; color: #7b7486; font-size: 12px; }
 .error { text-align: left; color: #a33f3f; font-size: 12px; line-height: 1.5; }
 .back { margin-top: 24px; }
 .roleFieldset { min-width: 0; border: 0; }
 .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.roleOption { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 11px; border: 1px solid #ddd9e4; border-radius: 999px; background: #fff; color: #6c6577; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 12px; font-weight: 500; line-height: 1.5; text-align: center; cursor: pointer; }
+.roleOption { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 11px; border: 1px solid #000; border-radius: 999px; background: #fff; color: #000; font-family: "BriefReady Role Semibold", Arial, sans-serif; font-size: 12px; font-weight: 600; line-height: 1.5; text-align: center; cursor: pointer; }
 .roleEmoji { font-size: 15px; line-height: 1; }
-.roleOption:hover { border-color: #aaa3b5; }
-.roleOption:has(input:checked) { border-color: #343240; background: #343240; color: #fff; }
+.roleOption:hover { border-color: #000; }
+.roleOption:has(input:checked) { border-color: #000; background: #000; color: #fff; }
 .roleOption:has(input:focus-visible) { outline: 2px solid #797180; outline-offset: 3px; }
 .summary { display: grid; gap: 16px; margin-top: 28px; padding: 20px; border: 1px solid #e6e1eb; border-radius: 14px; background: #fcfbfd; text-align: left; }
 .summary dt { margin-bottom: 4px; color: #aaa2b3; font-size: 11px; }

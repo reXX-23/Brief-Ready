@@ -228,7 +228,8 @@ test("dashboard request opens clarification chat, generates a plan, and saves ap
   await expect(page.getByRole("heading", { name: "Empty table", exact: true })).toBeVisible();
   await expect(expanded).toContainText("Later");
   await page.getByRole("button", { name: "Edit Catalog expansion", exact: true }).click();
-  await expect(page.getByRole("dialog").getByRole("link", { name: "https://example.com/design" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Catalog expansion", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "https://example.com/design", exact: true })).toBeVisible();
 });
 
 test("queued generation survives reload without another draft", async ({ page }) => {

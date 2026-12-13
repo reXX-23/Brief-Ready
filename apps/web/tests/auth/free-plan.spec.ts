@@ -9,10 +9,41 @@ async function login(page: Page, kind = "free-plan") {
 const plans = (page: Page) => page.getByRole("dialog", { name: "Pick a plan. Keep your ideas moving.", exact: true });
 const closePlans = async (page: Page) => plans(page).getByRole("button", { name: "Close dialog", exact: true }).click();
 
-test("welcome closes without a repeated plan introduction", async ({ page }) => {
+test("Free invited viewers can copy and open an access-based preview link, but cannot export", async ({ page, context }) => {
+  await login(page);
+  const id = randomUUID();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}`, (route) => route.fulfill({ json: {
+    canEdit: false, document: { id, title: "Shared Free preview", request: "Shared project", category: "Custom",
+      questions: [], answers: {}, createdAt: new Date().toISOString(), version: 1 },
+  } }));
+  await page.route(`**/api/auth/sharing/shared-briefs/${id}/members`, (route) => route.fulfill({ json: {
+    count: 1, canInvite: false, members: [{ userId: randomUUID(), name: "Invited viewer", role: "viewer", scope: "brief" }],
+  } }));
+  await page.goto(`/dashboard/briefs/${id}`);
+  await page.getByRole("button", { name: "View members for Shared Free preview", exact: true }).click();
+  const people = page.getByRole("dialog", { name: "People with access", exact: true });
+  await expect(people).toContainText("Only signed-in people who already have access");
+  await people.getByRole("button", { name: "Copy preview link", exact: true }).click();
+  await expect(people.getByRole("status")).toContainText("Preview link copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://127.0.0.1:3100/dashboard/briefs/${id}/preview`);
+  await people.getByRole("link", { name: "Open shared preview", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Brief preview", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit brief", exact: true })).toHaveCount(0);
+  await expect(plans(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Export brief", exact: true }).click();
+  await expect(plans(page)).toContainText("Export is not available on Free");
+});
+
+test("welcome closes without a repeated plan introduction", async ({ page }, testInfo) => {
   await login(page, "free-plan-free-intro");
   await page.goto("/dashboard?welcome=1");
   await expect(page.getByRole("dialog", { name: "Welcome to BriefReady", exact: true })).toBeVisible();
+  const welcome = page.getByRole("dialog", { name: "Welcome to BriefReady", exact: true });
+  await expect(welcome.getByText("BriefReady", { exact: true })).toBeVisible();
+  await expect(welcome.getByRole("heading", { name: "Welcome, Test.", exact: true })).toHaveCSS("font-weight", "600");
+  await expect(welcome.getByRole("button", { name: "Let's get started", exact: false })).toHaveCSS("min-height", "46px");
+  await page.screenshot({ path: testInfo.outputPath("personalized-welcome.png"), animations: "disabled" });
   await expect(plans(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Let's get started", exact: false }).click();
   await expect(plans(page)).toHaveCount(0);
@@ -21,7 +52,7 @@ test("welcome closes without a repeated plan introduction", async ({ page }) => 
   await expect(plans(page)).toHaveCount(0);
 });
 
-test("Free locks file actions, other templates, direct preview, and export", async ({ page }) => {
+test("Free includes preview and locks file actions, other templates, and export", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Recent briefs", exact: true })).toBeVisible();
@@ -36,13 +67,13 @@ test("Free locks file actions, other templates, direct preview, and export", asy
   await expect(page.getByRole("heading", { name: "Fashion shopping app", exact: true })).toBeVisible();
   const briefPath = new URL(page.url()).pathname;
   await page.getByRole("group", { name: "Brief view", exact: true }).getByRole("button", { name: "Preview", exact: true }).click();
-  await expect(plans(page)).toContainText("Preview is not available on Free");
-  expect(new URL(page.url()).pathname).toBe(briefPath);
-  await closePlans(page);
+  await expect(page).toHaveURL(new RegExp(`${briefPath}/preview$`));
+  await expect(page.getByRole("article", { name: "Brief preview", exact: true })).toBeVisible();
+  await expect(plans(page)).toHaveCount(0);
   await page.goto(`${briefPath}/preview`);
-  await expect(plans(page)).toContainText("Preview is not available on Free");
-  await expect(page.getByRole("article", { name: "Brief preview", exact: true })).toHaveCount(0);
-  await closePlans(page);
+  await expect(page.getByRole("article", { name: "Brief preview", exact: true })).toBeVisible();
+  await expect(plans(page)).toHaveCount(0);
+  expect((await page.request.post("/api/auth/plans/features/preview", { data: {} })).status()).toBe(200);
   await page.getByRole("button", { name: "Export brief", exact: true }).click();
   await expect(plans(page)).toContainText("Export is not available on Free");
   const direct = await page.request.post("/api/auth/plans/features/export", { data: {} });
@@ -85,6 +116,24 @@ test("Free users still create and edit manual briefs after their prompts run out
   expect((await (await page.request.get("/api/auth/plans")).json()).promptsUsed).toBe(2);
 });
 
+test("a template blocked by the brief limit shows pricing without duplicate save errors", async ({ page }) => {
+  await login(page);
+  const workspace = await (await page.request.post("/api/auth/workspaces/current", { data: {} })).json();
+  for (let index = 0; index < 5; index++) {
+    const response = await page.request.post(`/api/auth/workspaces/${workspace.id}/briefs`, { data: {
+      id: randomUUID(), title: `Saved brief ${index + 1}`, category: "Custom", request: "",
+      questions: [], answers: {}, createdAt: new Date().toISOString(),
+    } });
+    expect(response.status()).toBe(201);
+  }
+  await page.goto("/dashboard/templates");
+  await page.getByRole("button", { name: /Fashion shopping app/ }).click();
+  await expect(plans(page)).toBeVisible();
+  await closePlans(page);
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+  expect((await (await page.request.get("/api/auth/plans")).json()).briefsUsed).toBe(5);
+});
+
 test("Free stops at five briefs across workspaces and a deleted brief frees a slot", async ({ page }) => {
   await login(page);
   const workspace = await (await page.request.post("/api/auth/workspaces/current", { data: {} })).json();
@@ -103,6 +152,7 @@ test("Free stops at five briefs across workspaces and a deleted brief frees a sl
   await expect(plans(page).getByRole("article", { name: "Free plan", exact: true })).toContainText("5 / 5 briefs used");
   await closePlans(page);
   await expect(page.getByLabel("Brief name", { exact: true })).toHaveValue("Keep this draft at the limit");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
   expect((await page.request.delete(`/api/auth/workspaces/${workspace.id}/briefs/${documents[0]!.id}?version=1`)).status()).toBe(204);
   await page.getByRole("dialog").getByRole("button", { name: "Create brief", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Keep this draft at the limit", exact: true })).toBeVisible();

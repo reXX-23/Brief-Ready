@@ -7,6 +7,7 @@ import type { Brief, Source } from "../../app/components/dashboard/workspace-typ
 import { workspaceApi, type CloudWorkspace } from "./api";
 import { useWorkspaceUi } from "./ui-store";
 import { accountPlanKey } from "../plans/hooks";
+import { PlanRequiredError } from "../plans/errors";
 
 const empty: CloudWorkspace = { id: "", name: "Workspace", briefs: [], sources: [], accessMembers: [] };
 const bootstrapKey = (user: string) => ["workspaces", user, "list"] as const;
@@ -99,7 +100,7 @@ export function useCloudWorkspace() {
       });
       if (result.kind === "rename") void client.invalidateQueries({ queryKey: bootstrapKey(userId) });
     },
-    onError: (error) => { handleError(error); setError(error.message); },
+    onError: (error) => { handleError(error); setError(error instanceof PlanRequiredError ? "" : error.message); },
   });
   async function write(input: Write) {
     try { await mutation.mutateAsync(input); return true; }

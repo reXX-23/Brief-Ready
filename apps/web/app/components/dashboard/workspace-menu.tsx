@@ -9,7 +9,7 @@ import styles from "./dashboard.module.css";
 import { JoinInvitationDialog } from "../../../features/invitations/join-page";
 import { usePlanDialog } from "../../../features/plans/store";
 
-export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
+export default function WorkspaceMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const router = useRouter();
   const { workspace, workspaces, selectWorkspace, isSaving } = useWorkspace();
   const [joining, setJoining] = useState(false);
@@ -22,12 +22,12 @@ export default function WorkspaceMenu({ collapsed }: { collapsed: boolean }) {
       ...workspaces.filter((item) => item.id !== workspace.id).map((item) => ({ label: item.name, icon: "brief" as const, onSelect: () => {
         if (item.id === workspace.id || isSaving) return;
         if (!window.confirm("Switch workspace? Unsaved edits will be discarded.")) return;
-        selectWorkspace(item.id); router.push(`/dashboard?workspace=${item.id}`);
+        onNavigate?.(); selectWorkspace(item.id); router.push(`/dashboard?workspace=${item.id}`);
       } })),
 
-      { label: "Members", icon: "person", onSelect: () => router.push("/settings/members") },
+      { label: "Members", icon: "person", onSelect: () => { onNavigate?.(); router.push("/settings/members"); } },
       { label: "Join with link or code", icon: "plus", onSelect: () => { if (!isSaving) setJoining(true); } },
-      { label: "Settings", icon: "settings", onSelect: () => router.push("/settings") },
+      { label: "Settings", icon: "settings", onSelect: () => { onNavigate?.(); router.push("/settings"); } },
       { label: "Plans", icon: "grid", onSelect: () => usePlanDialog.getState().show() },
       { label: logout.isPending ? "Logging out…" : "Log out", icon: "logout", onSelect: () => { if (!logout.isPending && !isSaving) logout.mutate(); } },
     ]} />

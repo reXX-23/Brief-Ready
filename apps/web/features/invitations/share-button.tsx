@@ -9,6 +9,7 @@ import { useAuthUser } from "../auth/hooks";
 import { invitationApi, type InvitationInput } from "./api";
 import styles from "./invitations.module.css";
 import Icon from "../../app/components/shared/icons";
+import BriefPreviewLink from "./brief-preview-link";
 
 export default function ShareButton({ workspaceId, briefId, owner = false }: { workspaceId: string; briefId?: string; owner?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -50,6 +51,7 @@ export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspac
         <p>Single use. Copy it before closing. Any signed-in person with this invitation can accept.</p>
       </div>}
     </AsyncForm>
+    {briefId && <BriefPreviewLink briefId={briefId} />}
     <section className={styles.invitationHistory} aria-label="Invitations"><div className={styles.historyHeading}><h3>Invitations</h3><span>{invitations.length}</span></div>
       {list.isPending && <p className={styles.historyHint} role="status">Loading invitations…</p>}
       {list.error && <p className={styles.error} role="alert">{list.error.message}</p>}
