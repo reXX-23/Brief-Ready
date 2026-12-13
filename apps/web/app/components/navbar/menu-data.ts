@@ -1,8 +1,10 @@
-export const menus = [
+type MenuItem = { title: string; description: string; href?: string };
+
+export const menus: { label: string; items: MenuItem[] }[] = [
   {
     label: "Briefs",
     items: [
-      { title: "Project briefs", description: "Give unclear requests a clear starting point." },
+      { title: "Project briefs", description: "Give unclear requests a clear starting point.", href: "/project-briefs" },
       { title: "Scope questions", description: "Confirm deliverables, budget and timing." },
     ],
   },

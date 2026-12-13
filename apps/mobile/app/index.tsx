@@ -1,27 +1,61 @@
-import { Redirect } from "expo-router";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { useWorkspace } from "@/store/workspace-store";
-import { useTheme } from "@/theme/ThemeProvider";
+import { Redirect } from 'expo-router';
+import { useEffect } from 'react';
+import { Alert } from 'react-native';
+import { AuthStatus } from '@/components/auth/AuthStatus';
+import { authErrorMessage, useAccountSetup, useSignOut } from '@/hooks/use-auth';
+import { useAuthStore } from '@/store/auth-store';
+import { syncWorkspaceProfile, useWorkspace } from '@/store/workspace-store';
 
-export default function Index() {
-  const { hydrated, onboarded } = useWorkspace();
-  const { colors } = useTheme();
-
-  if (!hydrated) {
+function AccountEntry() {
+  const account = useAccountSetup();
+  const logout = useSignOut();
+  const { profile, onboarded } = useWorkspace();
+  const data = account.data;
+  const nextProfile = data
+    ? {
+        name: data.name,
+        dob: data.dob ?? '',
+        role: data.role ?? '',
+        workspace: data.workspace ?? '',
+      }
+    : null;
+  useEffect(() => {
+    if (data)
+      syncWorkspaceProfile(
+        {
+          name: data.name,
+          dob: data.dob ?? '',
+          role: data.role ?? '',
+          workspace: data.workspace ?? '',
+        },
+        !!data.completed_at
+      );
+  }, [data]);
+  if (account.isError)
     return (
-      <View style={[styles.loading, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.foreground} />
-      </View>
+      <AuthStatus
+        message={authErrorMessage(account.error, 'Could not load your account.')}
+        onRetry={() => {
+          void account.refetch();
+        }}
+        onSignOut={() =>
+          logout.mutate(undefined, {
+            onError: () =>
+              Alert.alert('Sign-out notice', 'Could not finish signing out. Please try again.'),
+          })
+        }
+      />
     );
-  }
-
-  return <Redirect href={onboarded ? "/(dashboard)" : "/(auth)/welcome"} />;
+  if (
+    !data ||
+    JSON.stringify(profile) !== JSON.stringify(nextProfile) ||
+    onboarded !== !!data.completed_at
+  )
+    return <AuthStatus />;
+  return <Redirect href={data.completed_at ? '/(dashboard)' : '/(setup)/name'} />;
 }
 
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+export default function Index() {
+  const session = useAuthStore((state) => state.session);
+  return session ? <AccountEntry /> : <Redirect href="/(auth)/welcome" />;
+}

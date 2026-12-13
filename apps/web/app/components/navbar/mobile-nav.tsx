@@ -13,7 +13,7 @@ function MobileLinks() {
           </summary>
           <div className={styles.panel}>
             {menu.items.map((item) => (
-              <a key={item.title} href="#client-request" className={styles.menuLink}>
+              <a key={item.title} href={item.href ?? "/#client-request"} className={styles.menuLink}>
                 <span>{item.title}</span>
                 <small>{item.description}</small>
               </a>

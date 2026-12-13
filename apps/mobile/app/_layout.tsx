@@ -8,7 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { AppKeyboardProvider } from '@/components/layout/KeyboardController';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { hydrateWorkspaceStore } from '@/store/workspace-store';
+import { AuthProvider } from '@/components/auth/AuthProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync();
@@ -48,10 +48,6 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    void hydrateWorkspaceStore();
-  }, []);
-
-  useEffect(() => {
     if (fontsLoaded || fontError) {
       void SplashScreen.hideAsync();
     }
@@ -63,7 +59,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <ThemedRoot />
+      <AuthProvider>
+        <ThemedRoot />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

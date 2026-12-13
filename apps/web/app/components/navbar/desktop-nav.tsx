@@ -28,7 +28,7 @@ export default function DesktopNav({ active, setActive }: { active: number | nul
         <div className={styles.megaPanel}>
           <div className={styles.megaGrid}>
             {activeMenu.items.map((item) => (
-              <a key={item.title} href="#client-request" className={styles.megaLink} onClick={() => setActive(null)}>
+              <a key={item.title} href={item.href ?? "/#client-request"} className={styles.megaLink} onClick={() => setActive(null)}>
                 <div className={styles.megaText}>
                   <span className={styles.megaTitle}>{item.title}</span>
                   <small className={styles.megaDesc}>{item.description}</small>

@@ -5,8 +5,10 @@ import type { Brief, BriefQuestion, SetupData, Source, Workspace } from '@repo/c
 
 export type { BriefAttachment, BriefQuestion, Brief, Source, Workspace } from '@repo/core';
 
-const WORKSPACE_KEY = 'briefready-workspace-v1';
-const ONBOARDING_KEY = 'briefready-onboarding-v1';
+let WORKSPACE_KEY = 'briefready-workspace-v1';
+let ONBOARDING_KEY = 'briefready-onboarding-v1';
+let ownerId: string | null = null;
+let hydrationVersion = 0;
 
 const EMPTY_WORKSPACE: Workspace = { name: 'My workspace', briefs: [], sources: [] };
 
@@ -135,11 +137,13 @@ function parseWorkspace(raw: string): Workspace {
 export function hydrateWorkspaceStore(): Promise<void> {
   if (state.hydrated) return Promise.resolve();
   if (hydrationPromise) return hydrationPromise;
+  const version = hydrationVersion;
   hydrationPromise = Promise.all([
     AsyncStorage.getItem(WORKSPACE_KEY),
     AsyncStorage.getItem(ONBOARDING_KEY),
   ])
     .then(([workspaceRaw, onboardingRaw]) => {
+      if (version !== hydrationVersion) return;
       let onboarded = false;
       let welcomePending = false;
       let profile = DEFAULT_PROFILE;
@@ -175,10 +179,48 @@ export function hydrateWorkspaceStore(): Promise<void> {
       emit();
     })
     .catch(() => {
+      if (version !== hydrationVersion) return;
       state = { ...state, hydrated: true };
       emit();
     });
   return hydrationPromise;
+}
+
+export function bindWorkspaceUser(userId: string | null): Promise<void> {
+  if (ownerId === userId) return hydrateWorkspaceStore();
+  ownerId = userId;
+  hydrationVersion++;
+  WORKSPACE_KEY = `briefready-workspace-v1${userId ? `-${userId}` : ''}`;
+  ONBOARDING_KEY = `briefready-onboarding-v1${userId ? `-${userId}` : ''}`;
+  hydrationPromise = null;
+  state = {
+    raw: '',
+    hydrated: false,
+    onboarded: false,
+    welcomePending: false,
+    profile: DEFAULT_PROFILE,
+  };
+  emit();
+  return hydrateWorkspaceStore();
+}
+
+export function syncWorkspaceProfile(profile: SetupData, onboarded: boolean): void {
+  if (JSON.stringify(state.profile) === JSON.stringify(profile) && state.onboarded === onboarded)
+    return;
+  const welcomePending =
+    state.welcomePending ||
+    (onboarded && !state.onboarded && parseWorkspace(state.raw).briefs.length === 0);
+  state = { ...state, profile, onboarded, welcomePending };
+  void AsyncStorage.setItem(
+    ONBOARDING_KEY,
+    JSON.stringify({ profile, onboarded, welcomePending })
+  ).catch(() => {});
+  const workspace = parseWorkspace(state.raw);
+  if (profile.workspace.trim() && workspace.name === EMPTY_WORKSPACE.name) {
+    state = { ...state, raw: JSON.stringify({ ...workspace, name: profile.workspace.trim() }) };
+    void AsyncStorage.setItem(WORKSPACE_KEY, state.raw).catch(() => {});
+  }
+  emit();
 }
 
 export function useWorkspace() {
@@ -250,6 +292,7 @@ export function useWorkspace() {
     save,
     updateBrief,
     hydrated: snapshot.hydrated,
+    ownerId,
     onboarded: snapshot.onboarded,
     welcomePending: snapshot.welcomePending,
     profile: snapshot.profile,

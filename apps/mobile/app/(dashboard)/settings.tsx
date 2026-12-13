@@ -11,6 +11,7 @@ import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors, type ThemeMode } from '@/theme/tokens';
+import { useSignOut } from '@/hooks/use-auth';
 
 type SettingItem = {
   title: string;
@@ -27,7 +28,8 @@ const themeLabels: Record<ThemeMode, string> = {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { workspace, profile, save, resetOnboarding } = useWorkspace();
+  const { workspace, profile, save } = useWorkspace();
+  const logout = useSignOut();
   const { colors, isDark, mode, setMode } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState('');
@@ -140,8 +142,14 @@ export default function SettingsScreen() {
                 text: 'Sign out',
                 style: 'destructive',
                 onPress: () => {
-                  resetOnboarding();
-                  router.replace('/(auth)/welcome');
+                  if (logout.isPending) return;
+                  logout.mutate(undefined, {
+                    onError: () =>
+                      Alert.alert(
+                        'Sign-out notice',
+                        'Could not finish signing out. Please check your connection and try again.'
+                      ),
+                  });
                 },
               },
             ]
