@@ -6,7 +6,10 @@ export type Invitation = { id: string; brief_id: string | null; scope: "workspac
 export type InvitationInput = { workspaceId: string; briefId?: string; scope: "workspace" | "brief"; role: string; method: "link" | "code"; expiresInHours: number };
 export type InvitationResult = { invitation: Invitation; link: string | null; code: string | null };
 export type BriefPerson = { userId: string; name: string; role: "owner" | "admin" | "editor" | "viewer"; scope: "workspace" | "brief" };
-export type BriefRoster = { count: number; members: BriefPerson[]; workspaceId?: string; canInvite?: boolean; isOwner?: boolean; canLeaveBrief?: boolean; canLeaveWorkspace?: boolean };
+export type BriefRoster = { count: number; members: BriefPerson[]; workspaceId?: string; canInvite?: boolean; invitationBlockedReason?: string | null; isOwner?: boolean; canLeaveBrief?: boolean; canLeaveWorkspace?: boolean };
+export function briefInvitationBlockedReason(brief: Brief): string | undefined {
+  return brief.planning && !brief.planning.approvedAt ? "Approve this brief before inviting people." : undefined;
+}
 export type BriefActivity = { id: string; action: "created" | "updated" | "invited" | "joined" | "revoked_invitation" | "left_brief" | "left_workspace"; actor: string | null; createdAt: string };
 export type GuestBrief = { id: string; title: string; category: string; role: "editor" | "viewer"; createdAt: string; updatedAt: string; detailCount?: number | null; answeredCount?: number };
 export async function sharingRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {

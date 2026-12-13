@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthUser } from "../auth/hooks";
-import { invitationApi } from "./api";
+import { briefInvitationBlockedReason, invitationApi } from "./api";
 import type { Brief } from "../../app/components/dashboard/workspace-types";
 import DashboardDialog from "../../app/components/dashboard/dashboard-dialog";
 import Icon from "../../app/components/shared/icons";
@@ -16,7 +16,7 @@ import BriefPreviewLink from "./brief-preview-link";
 
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase(); }
 
-export default function BriefPeople({ brief, compact = false, onContributorsChange, initialOpen = false, hideTrigger = false, onClosed }: { brief: Brief; compact?: boolean; onContributorsChange?: (names: string[]) => Promise<boolean>; initialOpen?: boolean; hideTrigger?: boolean; onClosed?: () => void }) {
+export default function BriefPeople({ brief, compact = false, label = "Members", onContributorsChange, initialOpen = false, hideTrigger = false, onClosed }: { brief: Brief; compact?: boolean; label?: string; onContributorsChange?: (names: string[]) => Promise<boolean>; initialOpen?: boolean; hideTrigger?: boolean; onClosed?: () => void }) {
   const { data: user } = useAuthUser();
   const [open, setOpen] = useState(initialOpen);
   const [inviting, setInviting] = useState(false);
@@ -29,13 +29,14 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
     queryFn: () => invitationApi.people(brief.id), retry: false, staleTime: 30_000,
     refetchInterval: open ? 30_000 : false });
   const count = people.data?.count;
+  const invitationBlockedReason = briefInvitationBlockedReason(brief) || people.data?.invitationBlockedReason;
   const canEditContributors = !!onContributorsChange && !!people.data?.members.some((person) => person.userId === user?.id && person.role !== "viewer");
   const preview = people.data?.members.slice(0, compact ? 2 : 3) || [];
   function close() { setOpen(false); onClosed?.(); }
   return <>{!hideTrigger && <button type="button" className={[styles.trigger, compact ? styles.compact : styles.headerTrigger].join(" ")}
     aria-label={`View members for ${brief.title}`} aria-haspopup="dialog" aria-expanded={open || inviting} onClick={() => { setPanel("members"); setOpen(true); void people.refetch(); }}>
     {preview.length ? <span className={styles.avatarStack} aria-hidden="true">{preview.map((person, index) => <span key={person.userId} className={`${styles.avatar} ${styles.smallAvatar} ${styles[`tone${index % 4}`]}`}>{initials(person.name)}</span>)}</span> : <span className={styles.peopleIcon}><Icon name="people" size={19} /></span>}
-    {!compact && <span>Members</span>}<span className={styles.count} aria-label={count === undefined ? (people.isPending ? "Member count loading" : "Member count unavailable") : `${count} members`}>{count ?? (people.isPending ? "…" : "—")}</span>
+    {!compact && <span>{label}</span>}<span className={styles.count} aria-label={count === undefined ? (people.isPending ? "Member count loading" : "Member count unavailable") : `${count} members`}>{count ?? (people.isPending ? "…" : "—")}</span>
   </button>}{open && <DashboardDialog title="People with access" onClose={close} showStorageError={false} className={`${styles.dialog} ${styles.peopleDialog}`}>
     <div className={styles.subtitle}><span>{brief.title}</span><span className={styles.role}>{count === undefined ? "Loading…" : `${count} ${count === 1 ? "member" : "members"}`}</span></div>
     <div className={styles.carouselToolbar}>
@@ -60,7 +61,8 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
     }}>
       <div className={styles.carouselTrack} style={{ transform: `translateX(${panel === "members" ? "0" : "-50%"})` }}>
       <div className={styles.carouselSlide} id={`${carouselId}-members`} role="tabpanel" aria-labelledby={`${carouselId}-tab-members`} aria-hidden={panel !== "members"} inert={panel !== "members"} tabIndex={0}><div className={styles.body}>
-      {people.data?.canInvite && people.data.workspaceId && <Button shape="pill" onClick={() => { setOpen(false); setInviting(true); }}><Icon name="plus" size={17} />Invite member</Button>}
+      {people.data?.canInvite && people.data.workspaceId && <Button shape="pill" disabled={!!invitationBlockedReason} aria-describedby={invitationBlockedReason ? `${carouselId}-approval` : undefined} onClick={() => { if (invitationBlockedReason) return; setOpen(false); setInviting(true); }}><Icon name="plus" size={17} />Invite member</Button>}
+      {invitationBlockedReason && <p id={`${carouselId}-approval`} className={styles.summary} role="status"><Icon name="lock" size={14} /> {invitationBlockedReason}</p>}
       <p className={styles.summary}>People who can view or edit this brief, including workspace members and invited guests.</p>
       {people.data && <BriefPreviewLink briefId={brief.id} />}
       {people.isPending && <p role="status">Loading members…</p>}
@@ -80,5 +82,5 @@ export default function BriefPeople({ brief, compact = false, onContributorsChan
         </AsyncForm>
       </details>}
     </div></div><div className={styles.carouselSlide} id={`${carouselId}-activity`} role="tabpanel" aria-labelledby={`${carouselId}-tab-activity`} aria-hidden={panel !== "activity"} inert={panel !== "activity"} tabIndex={0}><BriefActivityPanel briefId={brief.id} active={open && panel === "activity"} /></div></div></div><footer className={styles.footer}><span><Icon name="people" size={17} />{count === undefined ? "Members" : `${count} ${count === 1 ? "person" : "people"} with access`}</span><button type="button" onClick={close}>Done</button></footer>
-  </DashboardDialog>}{inviting && people.data?.workspaceId && <ShareDialog workspaceId={people.data.workspaceId} briefId={brief.id} owner={people.data.isOwner === true} onClose={() => { setInviting(false); setOpen(true); }} />}</>;
+  </DashboardDialog>}{inviting && people.data?.workspaceId && <ShareDialog workspaceId={people.data.workspaceId} briefId={brief.id} owner={people.data.isOwner === true} invitationBlockedReason={invitationBlockedReason} onClose={() => { setInviting(false); setOpen(true); }} />}</>;
 }

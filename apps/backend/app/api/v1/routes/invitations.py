@@ -9,6 +9,7 @@ from app.api.dependencies import (
 )
 from app.schemas.invitation import AcceptInvitation, CreateInvitation, LeaveBrief
 from app.schemas.workspace import SaveBrief
+from app.services.invitations import brief_invitation_blocked_reason
 
 router = APIRouter(tags=["invitations"])
 
@@ -132,6 +133,7 @@ async def brief_members(brief_id: UUID, user: CurrentUser, service: WorkspaceSer
         "members": people,
         "workspaceId": row["workspace_id"],
         "canInvite": role in ("owner", "admin"),
+        "invitationBlockedReason": brief_invitation_blocked_reason(row["document"]),
         "isOwner": role == "owner",
         "canLeaveBrief": role is None,
         "canLeaveWorkspace": role in ("admin", "editor", "viewer"),
