@@ -19,6 +19,22 @@ class Clarification(StrictModel):
     id: str = Field(min_length=1, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
     question: str = Field(min_length=1, max_length=400)
     answer: str = Field(max_length=4000)
+    priority: int | None = Field(default=None, ge=1, le=3)
+
+
+class PlanRequirement(StrictModel):
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
+    label: str = Field(min_length=1, max_length=300)
+    detail: str = Field(max_length=20_000)
+    kind: Literal[
+        "deliverable", "pages", "feature", "deadline", "content",
+        "responsibility", "acceptance", "other",
+    ]
+    status: Literal["confirmed", "unclear", "missing"]
+    quote: str = Field(max_length=50_000)
+    source: Literal["request", "client_answer"]
+    question: str = Field(max_length=4000)
+    priority: int = Field(ge=1, le=3)
 
 
 class ApplicationPlan(StrictModel):
@@ -29,10 +45,11 @@ class ApplicationPlan(StrictModel):
     questions: list[Clarification] = Field(max_length=10)
     assumptions: list[str] = Field(max_length=15)
     stage: Literal["clarifying", "draft"]
+    requirements: list[PlanRequirement] = Field(default_factory=list, max_length=60)
 
     @model_validator(mode="after")
     def unique_ids(self):
-        for items in (self.pages, self.features, self.questions):
+        for items in (self.pages, self.features, self.questions, self.requirements):
             if len({item.id for item in items}) != len(items):
                 raise ValueError("Plan item IDs must be unique")
         if any(len(item) > 1000 for item in self.assumptions):

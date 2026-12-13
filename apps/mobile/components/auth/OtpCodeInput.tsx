@@ -1,24 +1,26 @@
-import { useRef } from "react";
-import type { ComponentRef } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
-import { fonts } from "@/theme/tokens";
+import { useRef } from 'react';
+import type { ComponentRef } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { fonts } from '@/theme/tokens';
 
 export function OtpCodeInput({
   value,
   onChange,
+  editable = true,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
+  editable?: boolean;
 }) {
   const inputs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
 
   function handleChange(index: number, text: string) {
-    const cleaned = text.replace(/\D/g, "");
+    const cleaned = text.replace(/\D/g, '');
     if (cleaned.length > 1) {
       // Handle paste / SMS autofill of multiple digits
       const next = [...value];
       for (let i = 0; i < 6 && index + i < 6; i++) {
-        next[index + i] = cleaned[i] ?? "";
+        next[index + i] = cleaned[i] ?? '';
       }
       onChange(next);
       const focusIdx = Math.min(5, index + cleaned.length - 1);
@@ -35,9 +37,9 @@ export function OtpCodeInput({
   }
 
   function handleKeyPress(index: number, key: string) {
-    if (key === "Backspace" && !value[index] && index > 0) {
+    if (key === 'Backspace' && !value[index] && index > 0) {
       const next = [...value];
-      next[index - 1] = "";
+      next[index - 1] = '';
       onChange(next);
       inputs.current[index - 1]?.focus();
     }
@@ -52,6 +54,7 @@ export function OtpCodeInput({
             inputs.current[index] = el;
           }}
           value={digit}
+          editable={editable}
           onChangeText={(text) => handleChange(index, text)}
           onKeyPress={({ nativeEvent }) => handleKeyPress(index, nativeEvent.key)}
           keyboardType="number-pad"
@@ -69,10 +72,10 @@ export function OtpCodeInput({
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: "row",
-    justifyContent: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
     gap: 8,
-    width: "100%",
+    width: '100%',
   },
   box: {
     flex: 1,
@@ -81,11 +84,11 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#000000",
-    backgroundColor: "#ffffff",
-    textAlign: "center",
+    borderColor: '#000000',
+    backgroundColor: '#ffffff',
+    textAlign: 'center',
     fontSize: 20,
     fontFamily: fonts.semibold,
-    color: "#141413",
+    color: '#141413',
   },
-  });
+});

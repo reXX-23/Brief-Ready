@@ -1,37 +1,41 @@
-import {
-  answeredCount,
-  demoPeople,
-  detailCategories,
-  detailColors,
-  detailStatus,
-  detailStatuses,
-  detailTone,
-  generateId,
-  getBriefQuestions,
-} from "@repo/core";
-import type { Brief, BriefAttachment, BriefQuestion } from "@repo/core";
-import * as ImagePicker from "expo-image-picker";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Icon } from "@/components/icons/Icon";
-import { AppKeyboardAvoidingView, AppKeyboardAwareScrollView } from "@/components/layout/KeyboardController";
-import { SafeScreen } from "@/components/layout/SafeScreen";
-import { AppInput, Button, Pill, SegmentedControl } from "@/components/ui";
-import { useWorkspace } from "@/store/workspace-store";
-import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
-import { fonts, radii } from "@/theme/tokens";
-import type { ThemeColors } from "@/theme/tokens";
+import { detailCategories, detailColors, generateId, getBriefQuestions } from '@repo/core';
+import { detailStatus } from '@/lib/brief-status';
+import type { BriefAttachment, BriefQuestion } from '@repo/core';
+import type { VersionedBrief as Brief } from '@/lib/api/workspaces';
+import * as ImagePicker from 'expo-image-picker';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Alert, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/icons/Icon';
+import { DetailSection } from '@/components/brief-details/detail-section';
+import { BriefPreviewSheet } from '@/components/brief-details/brief-preview-sheet';
+import { InlineBriefText } from '@/components/brief-details/inline-brief-text';
+import { DetailActionsSheet } from '@/components/brief-details/detail-actions-sheet';
+import { DetailStatusRow } from '@/components/brief-details/detail-status-row';
+import { BriefMembersSheet } from '@/components/brief-details/brief-members-sheet';
+import { AppKeyboardAwareScrollView } from '@/components/layout/KeyboardController';
+import { AppBottomSheet, SheetAction, SheetInput } from '@/components/shared/app-bottom-sheet';
+import { SafeScreen } from '@/components/layout/SafeScreen';
+import { Button } from '@/components/ui';
+import { ActionPill } from '@/components/shared/action-pill';
+import { ExpandableSearch } from '@/components/shared/expandable-search';
+import { useWorkspace } from '@/store/workspace-store';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import { fonts, radii } from '@/theme/tokens';
+import type { ThemeColors } from '@/theme/tokens';
 
-export default function BriefDetailScreen() {
+export default function BriefDetailScreen({
+  previewInitiallyOpen = false,
+}: { previewInitiallyOpen?: boolean } = {}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { workspace, updateBrief, hydrated } = useWorkspace();
+  const { workspace, updateBrief, hydrated, cloudLoading, cloudReady, cloudError, refresh } =
+    useWorkspace();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
-  if (!hydrated) {
+  if (!hydrated || (!brief && (cloudLoading || (!cloudReady && !cloudError)))) {
     return (
       <SafeScreen>
         <View style={styles.center}>
@@ -47,8 +51,11 @@ export default function BriefDetailScreen() {
         <View style={styles.center}>
           <Icon name="brief" size={34} color={colors.textMuted} />
           <Text style={styles.missingTitle}>Brief not found</Text>
-          <Text style={styles.muted}>This brief isn&apos;t saved on this device.</Text>
-          <Button label="Back to briefs" onPress={() => router.replace("/(dashboard)/briefs")} />
+          <Text style={styles.muted}>
+            {cloudError || 'This brief is not in the selected workspace.'}
+          </Text>
+          {!cloudReady && <Button label="Try again" onPress={() => void refresh()} />}
+          <Button label="Back to briefs" onPress={() => router.replace('/(dashboard)/briefs')} />
         </View>
       </SafeScreen>
     );
@@ -56,50 +63,192 @@ export default function BriefDetailScreen() {
 
   return (
     <BriefEditor
+      key={brief.id}
       brief={brief}
-      onPersist={(next) => updateBrief(brief.id, () => ({ ...next, updatedAt: new Date().toISOString() }))}
+      previewInitiallyOpen={previewInitiallyOpen}
+      onPersist={(next) =>
+        updateBrief(brief.id, () => ({ ...next, updatedAt: new Date().toISOString() }))
+      }
     />
   );
 }
 
-function BriefEditor({ brief, onPersist }: { brief: Brief; onPersist: (next: Brief) => boolean }) {
+function BriefEditor({
+  brief,
+  onPersist,
+  previewInitiallyOpen,
+}: {
+  brief: Brief;
+  onPersist: (next: Brief) => boolean;
+  previewInitiallyOpen: boolean;
+}) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const questions = getBriefQuestions(brief);
   const answers = brief.answers ?? {};
-  const completed = answeredCount(brief);
 
-  const [editingDetail, setEditingDetail] = useState<{ question: BriefQuestion; isNew: boolean } | null>(null);
-  const [detailAnswer, setDetailAnswer] = useState("");
-  const [projectOpen, setProjectOpen] = useState(false);
-  const [projTitle, setProjTitle] = useState(brief.title);
-  const [projRequest, setProjRequest] = useState(brief.request);
+  const [editingDetail, setEditingDetail] = useState<{
+    question: BriefQuestion;
+    isNew: boolean;
+  } | null>(null);
+  const [detailAnswer, setDetailAnswer] = useState('');
+  const [imagePicking, setImagePicking] = useState(false);
+  const imagePickerBusy = useRef(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(previewInitiallyOpen);
+  const [sectionOpen, setSectionOpen] = useState(false);
+  const [sectionName, setSectionName] = useState('');
+  const [firstDetail, setFirstDetail] = useState('');
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [tableName, setTableName] = useState('');
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
-  const [memberInput, setMemberInput] = useState("");
+  const afterOptionsClose = useRef<(() => void) | null>(null);
+  const [managedDetail, setManagedDetail] = useState<BriefQuestion | null>(null);
+  const afterDetailActions = useRef<(() => void) | null>(null);
 
-  const sections = useMemo(() => [...new Set(questions.map((q) => q.section))], [questions]);
+  function manageQuestion(question: BriefQuestion) {
+    Keyboard.dismiss();
+    setManagedDetail({
+      ...question,
+      status: detailStatus(question, answers[question.id] ?? '').value,
+    });
+  }
+
+  function duplicateManagedDetail() {
+    if (!managedDetail) return false;
+    const index = questions.findIndex((question) => question.id === managedDetail.id);
+    const original = questions[index];
+    if (!original) return false;
+    const duplicate = {
+      ...original,
+      id: generateId(),
+      label: `${original.label.slice(0, 293)} (Copy)`,
+      attachments: original.attachments?.map((attachment) => ({ ...attachment, id: generateId() })),
+    };
+    return onPersist({
+      ...brief,
+      questions: [...questions.slice(0, index + 1), duplicate, ...questions.slice(index + 1)],
+      answers: { ...answers, [duplicate.id]: answers[original.id] ?? '' },
+    });
+  }
+
+  function setManagedStatus(status: NonNullable<BriefQuestion['status']>) {
+    if (!managedDetail) return false;
+    return onPersist({
+      ...brief,
+      questions: questions.map((question) =>
+        question.id === managedDetail.id
+          ? { ...question, status, statusLabel: undefined }
+          : question
+      ),
+    });
+  }
+
+  function deleteManagedDetail() {
+    if (!managedDetail) return false;
+    const nextAnswers = { ...answers };
+    delete nextAnswers[managedDetail.id];
+    return onPersist({
+      ...brief,
+      questions: questions.filter((question) => question.id !== managedDetail.id),
+      answers: nextAnswers,
+    });
+  }
+
+  function addSection() {
+    const section = sectionName.trim();
+    const label = firstDetail.trim();
+    if (!section || !label) return;
+    if (sections.some((name) => name.toLowerCase() === section.toLowerCase())) {
+      Alert.alert(
+        'Section already exists',
+        'Use Add detail in that section, or choose a different name.'
+      );
+      return;
+    }
+    const question: BriefQuestion = { id: generateId(), section, label, hint: '' };
+    if (
+      !onPersist({
+        ...brief,
+        questions: [...questions, question],
+        sections: [...new Set([...(brief.sections ?? sections), section])],
+      })
+    ) {
+      Alert.alert('Could not add section', 'Free up device storage and try again.');
+      return;
+    }
+    setSectionOpen(false);
+  }
+
+  const sections = [...new Set(questions.map((q) => q.section))];
+  const search = searchQuery.trim().toLowerCase();
+  const filteredQuestions = search
+    ? questions.filter((question) =>
+        [question.label, question.hint, question.section, answers[question.id] ?? ''].some((text) =>
+          text.toLowerCase().includes(search)
+        )
+      )
+    : questions;
+
+  function renameTable() {
+    const name = tableName.trim();
+    if (!renameTarget || !name) return;
+    if (
+      sections.some(
+        (section) => section !== renameTarget && section.toLowerCase() === name.toLowerCase()
+      )
+    ) {
+      Alert.alert('Name already used', 'Choose a different table name.');
+      return;
+    }
+    if (name === renameTarget) {
+      setRenameTarget(null);
+      return;
+    }
+    if (
+      !onPersist({
+        ...brief,
+        sections: (brief.sections ?? sections).map((section) =>
+          section === renameTarget ? name : section
+        ),
+        questions: questions.map((question) =>
+          question.section === renameTarget ? { ...question, section: name } : question
+        ),
+      })
+    ) {
+      Alert.alert('Could not rename table', 'Please try again.');
+      return;
+    }
+    setRenameTarget(null);
+  }
 
   function openQuestion(question: BriefQuestion, isNew = false) {
+    Keyboard.dismiss();
     setEditingDetail({ question: { ...question }, isNew });
-    setDetailAnswer(answers[question.id] ?? "");
+    setDetailAnswer(answers[question.id] ?? '');
   }
 
   function saveDetail() {
     if (!editingDetail) return;
     const q = editingDetail.question;
     if (!q.label.trim()) {
-      Alert.alert("Label required", "Give this detail a label before saving.");
+      Alert.alert('Label required', 'Give this detail a label before saving.');
       return;
     }
     const nextQuestions = editingDetail.isNew
       ? [...questions, q]
       : questions.map((item) => (item.id === q.id ? q : item));
-    onPersist({
+    const saved = onPersist({
       ...brief,
       questions: nextQuestions,
       answers: { ...answers, [q.id]: detailAnswer },
     });
+    if (!saved) {
+      Alert.alert('Could not save detail', 'Free up device storage and try again.');
+      return;
+    }
     setEditingDetail(null);
   }
 
@@ -108,558 +257,513 @@ function BriefEditor({ brief, onPersist }: { brief: Brief; onPersist: (next: Bri
     const targetId = editingDetail.question.id;
     const nextAnswers = { ...answers };
     delete nextAnswers[targetId];
-    onPersist({
+    const saved = onPersist({
       ...brief,
       questions: questions.filter((item) => item.id !== targetId),
       answers: nextAnswers,
     });
+    if (!saved) {
+      Alert.alert('Could not remove detail', 'Please try again.');
+      return;
+    }
     setEditingDetail(null);
   }
 
   async function pickImageAttachment() {
-    if (!editingDetail) return;
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Permission needed", "Allow photo library access to attach an image.");
+    if (!editingDetail || imagePickerBusy.current) return;
+    if ((editingDetail.question.attachments?.length ?? 0) >= 4) {
+      Alert.alert('Limit reached', 'You can attach up to 4 files per detail.');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.7,
-      base64: true,
-    });
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-    if (!asset.base64) return;
-    const mime = asset.mimeType ?? "image/jpeg";
-    const attachment: BriefAttachment = {
-      id: generateId(),
-      kind: "image",
-      name: asset.fileName ?? "image.jpg",
-      mimeType: mime,
-      dataUrl: `data:${mime};base64,${asset.base64}`,
-    };
-    const existing = editingDetail.question.attachments ?? [];
-    if (existing.length >= 4) {
-      Alert.alert("Limit reached", "You can attach up to 4 files per detail.");
-      return;
+    imagePickerBusy.current = true;
+    setImagePicking(true);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission needed', 'Allow photo library access to attach an image.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+        base64: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (!asset.base64) {
+        Alert.alert('Could not read image', 'Choose this image again or select another photo.');
+        return;
+      }
+      const mime = asset.mimeType ?? 'image/jpeg';
+      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime)) {
+        Alert.alert('Unsupported image', 'Choose a PNG, JPEG, WebP, or GIF image.');
+        return;
+      }
+      const imageBytes =
+        Math.floor((asset.base64.length * 3) / 4) -
+        (asset.base64.endsWith('==') ? 2 : asset.base64.endsWith('=') ? 1 : 0);
+      if (imageBytes > 1_048_576) {
+        Alert.alert('Image too large', 'Choose an image smaller than 1 MiB.');
+        return;
+      }
+      const attachment: BriefAttachment = {
+        id: generateId(),
+        kind: 'image',
+        name: asset.fileName ?? 'image.jpg',
+        mimeType: mime,
+        dataUrl: `data:${mime};base64,${asset.base64}`,
+      };
+      const existing = editingDetail.question.attachments ?? [];
+      const pendingSize = existing.reduce(
+        (total, file) => total + (file.dataUrl.startsWith('data:') ? file.dataUrl.length : 0),
+        attachment.dataUrl.length
+      );
+      if (pendingSize > 2_800_000) {
+        Alert.alert(
+          'Attachments too large',
+          'Save these attachments first, then add another image.'
+        );
+        return;
+      }
+      if (existing.length >= 4) {
+        Alert.alert('Limit reached', 'You can attach up to 4 files per detail.');
+        return;
+      }
+      setEditingDetail((current) =>
+        current?.question.id === editingDetail.question.id
+          ? {
+              ...current,
+              question: {
+                ...current.question,
+                attachments: [...(current.question.attachments ?? []), attachment],
+              },
+            }
+          : current
+      );
+    } catch {
+      Alert.alert('Could not open photos', 'Please try again or choose another image.');
+    } finally {
+      imagePickerBusy.current = false;
+      setImagePicking(false);
     }
-    setEditingDetail({
-      ...editingDetail,
-      question: { ...editingDetail.question, attachments: [...existing, attachment] },
-    });
-  }
-
-  function addMember() {
-    const trimmed = memberInput.trim();
-    if (!trimmed) return;
-    const next = [...new Set([...(brief.members ?? []), trimmed])].slice(0, 20);
-    onPersist({ ...brief, members: next });
-    setMemberInput("");
   }
 
   return (
-    <SafeScreen edges={["top", "left", "right"]} backgroundColor={colors.background}>
+    <SafeScreen backgroundColor={isDark ? colors.background : '#f8f8f6'}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.replace("/(dashboard)/briefs")} hitSlop={8} style={styles.iconBtn}>
-          <Icon name="back" size={20} color={colors.foreground} />
-        </Pressable>
-        <SegmentedControl
-          options={[
-            { value: "edit", label: "Details" },
-            { value: "preview", label: "Preview" },
-          ]}
-          value="edit"
-          onChange={(val) => {
-            if (val === "preview") {
-              router.replace(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}/preview`);
-            }
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => {
+            Keyboard.dismiss();
+            if (router.canGoBack()) router.back();
+            else router.replace('/(dashboard)/briefs');
           }}
-          style={styles.segControl}
+          style={styles.backButton}>
+          <Icon name="back" size={22} color={colors.foreground} />
+        </Pressable>
+        <ExpandableSearch
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search details..."
+          accessibilityLabel="Search brief details"
         />
-        <Pressable onPress={() => setMembersOpen(true)} hitSlop={8} style={styles.iconBtn}>
-          <Icon name="person" size={18} color={colors.foreground} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Brief options"
+          accessibilityState={{ expanded: optionsOpen }}
+          onPress={() => {
+            Keyboard.dismiss();
+            setOptionsOpen(true);
+          }}
+          style={styles.optionsButton}>
+          <Icon name="more" size={24} color={colors.textSecondary} />
         </Pressable>
       </View>
 
       <AppKeyboardAwareScrollView contentContainerStyle={styles.scroll}>
-        <Pressable
-          onPress={() => {
-            setProjTitle(brief.title);
-            setProjRequest(brief.request);
-            setProjectOpen(true);
-          }}
-          style={styles.titleCard}
-        >
-          <View style={styles.metaRow}>
-            <Pill tone="blue">{brief.category}</Pill>
-            {brief.templateName ? <Pill tone="purple">Template</Pill> : null}
-            <Text style={styles.countText}>{completed} details added</Text>
-          </View>
-          <Text style={styles.title}>{brief.title || "Untitled brief"}</Text>
-          {brief.request ? (
-            <Text style={styles.requestPreview} numberOfLines={2}>
-              {brief.request}
-            </Text>
-          ) : (
-            <Text style={styles.muted}>Tap to edit project title & background</Text>
-          )}
-        </Pressable>
-
-        {brief.planning ? (
-          <Pressable
-            onPress={() => router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`)}
-            style={styles.planBanner}
-          >
-            <Icon name="workflow" size={18} color={colors.tones.purple.text} />
-            <Text style={styles.planBannerText}>Open interactive application plan →</Text>
-          </Pressable>
-        ) : null}
+        <View style={styles.headingBlock}>
+          <InlineBriefText
+            key={`title:${brief.title}`}
+            value={brief.title}
+            label="Brief title"
+            placeholder="Untitled brief"
+            maxLength={120}
+            heading
+            style={styles.title}
+            onSave={(value) => {
+              const title = value || 'Untitled brief';
+              return onPersist({
+                ...brief,
+                title,
+                ...(brief.planning?.plan
+                  ? {
+                      planning: {
+                        ...brief.planning,
+                        plan: { ...brief.planning.plan, name: title },
+                      },
+                    }
+                  : {}),
+              });
+            }}
+          />
+          <InlineBriefText
+            key={`request:${brief.request}`}
+            value={brief.request}
+            label="Brief subtitle and background"
+            placeholder="Add a subtitle or describe your project..."
+            maxLength={10000}
+            style={styles.requestPreview}
+            onSave={(request) => onPersist({ ...brief, request })}
+          />
+        </View>
 
         {sections.map((section) => {
-          const items = questions.filter((q) => q.section === section);
+          const items = filteredQuestions.filter((q) => q.section === section);
+          if (items.length === 0) return null;
           return (
-            <View key={section} style={styles.sectionBlock}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>{section}</Text>
-                <Pressable
-                  onPress={() =>
-                    openQuestion({ id: generateId(), section, label: "", hint: "" }, true)
-                  }
-                  style={styles.addBtn}
-                >
-                  <Icon name="plus" size={14} color={colors.foreground} />
-                  <Text style={styles.addBtnText}>Add</Text>
-                </Pressable>
-              </View>
-
-              {items.map((question) => {
-                const answer = answers[question.id] ?? "";
-                const status = detailStatus(question, answer);
-                const tone = detailTone(question);
-                return (
-                  <Pressable
-                    key={question.id}
-                    onPress={() => openQuestion(question)}
-                    style={({ pressed }) => [styles.detailCard, pressed && styles.pressed]}
-                  >
-                    <View style={styles.detailTop}>
-                      <Text style={styles.detailLabel}>{question.label}</Text>
-                      <Pill tone={status.tone} dot>
-                        {status.label}
-                      </Pill>
-                    </View>
-                    {answer.trim() ? (
-                      <Text style={styles.detailAnswer} numberOfLines={3}>
-                        {answer}
-                      </Text>
-                    ) : (
-                      <Text style={styles.detailHint}>{question.hint || "Tap to add details..."}</Text>
-                    )}
-                    <View style={styles.detailFooter}>
-                      <Pill tone={tone}>{question.pillLabel || question.section}</Pill>
-                      {question.attachments?.length ? (
-                        <Text style={styles.attachCount}>{question.attachments.length} attachment(s)</Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <DetailSection
+              key={section}
+              title={section}
+              questions={items}
+              answers={answers}
+              onEdit={openQuestion}
+              onManage={manageQuestion}
+              onRename={() => {
+                setTableName(section);
+                setRenameTarget(section);
+              }}
+              onAdd={() => openQuestion({ id: generateId(), section, label: '', hint: '' }, true)}
+            />
           );
         })}
+        {search && filteredQuestions.length === 0 ? (
+          <View style={styles.searchEmpty}>
+            <Text accessibilityLiveRegion="polite" style={styles.sectionHint}>
+              No details match your search.
+            </Text>
+            <ActionPill label="Clear search" onPress={() => setSearchQuery('')} />
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            Keyboard.dismiss();
+            setSectionName('');
+            setFirstDetail('');
+            setSectionOpen(true);
+          }}
+          style={styles.addSection}>
+          <Icon name="plus" size={18} color={colors.foreground} />
+          <Text style={styles.addSectionText}>Add section</Text>
+        </Pressable>
       </AppKeyboardAwareScrollView>
 
-      {/* Detail Writing Modal */}
-      <Modal
-        visible={!!editingDetail}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setEditingDetail(null)}
-      >
-        <AppKeyboardAvoidingView style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{editingDetail?.isNew ? "Add detail" : "Edit detail"}</Text>
-              <Pressable onPress={() => setEditingDetail(null)} hitSlop={8}>
-                <Icon name="close" size={20} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-            {editingDetail ? (
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
-                <View style={{ gap: 14, paddingBottom: 16 }}>
-                  <AppInput
-                    label="Label"
-                    value={editingDetail.question.label}
-                    onChangeText={(text) =>
-                      setEditingDetail({
-                        ...editingDetail,
-                        question: { ...editingDetail.question, label: text },
-                      })
-                    }
-                    placeholder="e.g. Target audience"
-                  />
-                  <View style={styles.chipWrap}>
-                    {detailCategories.map((cat) => (
-                      <Pressable
-                        key={cat}
-                        onPress={() =>
-                          setEditingDetail({
-                            ...editingDetail,
-                            question: { ...editingDetail.question, section: cat },
-                          })
-                        }
-                        style={[
-                          styles.chip,
-                          editingDetail.question.section === cat && styles.chipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            editingDetail.question.section === cat && styles.chipTextActive,
-                          ]}
-                        >
-                          {cat}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <View style={styles.chipWrap}>
-                    {detailStatuses.map((st) => (
-                      <Pressable
-                        key={st.value}
-                        onPress={() =>
-                          setEditingDetail({
-                            ...editingDetail,
-                            question: { ...editingDetail.question, status: st.value },
-                          })
-                        }
-                        style={[
-                          styles.chip,
-                          editingDetail.question.status === st.value && styles.chipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            editingDetail.question.status === st.value && styles.chipTextActive,
-                          ]}
-                        >
-                          {st.label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <View style={styles.chipWrap}>
-                    {detailColors.map((c) => (
-                      <Pressable
-                        key={c.value}
-                        onPress={() =>
-                          setEditingDetail({
-                            ...editingDetail,
-                            question: { ...editingDetail.question, tone: c.value },
-                          })
-                        }
-                        style={[
-                          styles.chip,
-                          editingDetail.question.tone === c.value && styles.chipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            editingDetail.question.tone === c.value && styles.chipTextActive,
-                          ]}
-                        >
-                          {c.label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <AppInput
-                    label="Notes & details"
-                    value={detailAnswer}
-                    onChangeText={setDetailAnswer}
-                    placeholder={editingDetail.question.hint || "Write clear details..."}
-                    multiline
-                    style={styles.notesInput}
-                  />
-                  <View style={styles.attachSection}>
-                    <Pressable onPress={() => void pickImageAttachment()} style={styles.attachBtn}>
-                      <Icon name="image" size={16} color={colors.foreground} />
-                      <Text style={styles.attachBtnText}>Attach image</Text>
-                    </Pressable>
-                    <View style={styles.thumbRow}>
-                      {(editingDetail.question.attachments ?? []).map((att) => (
-                        <View key={att.id} style={styles.thumbWrap}>
-                          {att.kind === "image" ? (
-                            <Image source={{ uri: att.dataUrl }} style={styles.thumb} />
-                          ) : null}
-                          <Pressable
-                            onPress={() =>
-                              setEditingDetail({
-                                ...editingDetail,
-                                question: {
-                                  ...editingDetail.question,
-                                  attachments: (editingDetail.question.attachments ?? []).filter(
-                                    (a) => a.id !== att.id
-                                  ),
-                                },
-                              })
-                            }
-                            style={styles.removeThumb}
-                          >
-                            <Icon name="close" size={12} color={colors.primaryText} />
-                          </Pressable>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                  <Button label="Save detail" onPress={saveDetail} />
-                  {!editingDetail.isNew ? (
-                    <Button label="Remove detail" variant="danger" onPress={removeDetail} />
-                  ) : null}
-                </View>
-              </ScrollView>
-            ) : null}
-          </View>
-        </AppKeyboardAvoidingView>
-      </Modal>
+      <AppBottomSheet
+        visible={optionsOpen}
+        size="compact"
+        title="Brief options"
+        onClose={() => setOptionsOpen(false)}
+        onDismiss={() => {
+          const action = afterOptionsClose.current;
+          afterOptionsClose.current = null;
+          action?.();
+        }}>
+        <SheetAction
+          label="Add new details"
+          icon="plus"
+          onPress={() => {
+            afterOptionsClose.current = () => {
+              setSectionName('');
+              setFirstDetail('');
+              setSectionOpen(true);
+            };
+            setOptionsOpen(false);
+          }}
+        />
+        <SheetAction
+          label="Invite member"
+          icon="person"
+          onPress={() => {
+            afterOptionsClose.current = () => setMembersOpen(true);
+            setOptionsOpen(false);
+          }}
+        />
+        <SheetAction
+          label="Preview"
+          icon="brief"
+          onPress={() => {
+            afterOptionsClose.current = () => setPreviewOpen(true);
+            setOptionsOpen(false);
+          }}
+        />
+      </AppBottomSheet>
+      <BriefMembersSheet
+        visible={membersOpen}
+        brief={brief}
+        onClose={() => setMembersOpen(false)}
+      />
+      <AppBottomSheet
+        visible={renameTarget !== null}
+        size="compact"
+        title="Rename table"
+        onClose={() => setRenameTarget(null)}
+        onAction={renameTable}
+        actionLabel="Save table name"
+        actionDisabled={!tableName.trim()}>
+        <SheetInput
+          label="Table name"
+          accessibilityLabel="Table name"
+          value={tableName}
+          onChangeText={setTableName}
+          placeholder="e.g. Requirements"
+          maxLength={80}
+        />
+      </AppBottomSheet>
+      <BriefPreviewSheet
+        visible={previewOpen}
+        brief={brief}
+        onClose={() => setPreviewOpen(false)}
+        onEdit={openQuestion}
+        onManage={manageQuestion}
+        onAdd={(section) => openQuestion({ id: generateId(), section, label: '', hint: '' }, true)}
+      />
+      <DetailActionsSheet
+        question={managedDetail}
+        onClose={() => setManagedDetail(null)}
+        onDismiss={() => {
+          const action = afterDetailActions.current;
+          afterDetailActions.current = null;
+          action?.();
+        }}
+        onEdit={() => {
+          if (!managedDetail) return;
+          const question = managedDetail;
+          afterDetailActions.current = () => openQuestion(question);
+          setManagedDetail(null);
+        }}
+        onDuplicate={duplicateManagedDetail}
+        onStatus={setManagedStatus}
+        onDelete={deleteManagedDetail}
+      />
+      <AppBottomSheet
+        visible={sectionOpen}
+        title="Add section"
+        onClose={() => setSectionOpen(false)}
+        onAction={addSection}
+        actionLabel="Create section"
+        actionDisabled={!sectionName.trim() || !firstDetail.trim()}>
+        <Text style={styles.sectionHint}>
+          Group related details in a new section. Add its first detail below.
+        </Text>
+        <SheetInput
+          label="Section name"
+          accessibilityLabel="Section name"
+          value={sectionName}
+          onChangeText={setSectionName}
+          placeholder="e.g. Requirements"
+          maxLength={80}
+        />
+        <SheetInput
+          label="First detail"
+          accessibilityLabel="First detail name"
+          value={firstDetail}
+          onChangeText={setFirstDetail}
+          placeholder="e.g. Key features"
+          maxLength={120}
+        />
+      </AppBottomSheet>
 
-      {/* Project Title & Background Modal */}
-      <Modal visible={projectOpen} transparent animationType="slide" onRequestClose={() => setProjectOpen(false)}>
-        <AppKeyboardAvoidingView style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Project title & background</Text>
-              <Pressable onPress={() => setProjectOpen(false)} hitSlop={8}>
-                <Icon name="close" size={20} color={colors.textSecondary} />
-              </Pressable>
+      {/* Detail Writing Modal */}
+      <AppBottomSheet
+        visible={!!editingDetail}
+        title={editingDetail?.isNew ? 'Add detail' : 'Edit detail'}
+        onClose={() => setEditingDetail(null)}
+        actionLabel="Save detail"
+        onAction={saveDetail}
+        actionDisabled={imagePicking || !editingDetail?.question.label.trim()}>
+        {editingDetail ? (
+          <View style={{ gap: 14, paddingBottom: 16 }}>
+            <SheetInput
+              label="Label"
+              maxLength={300}
+              value={editingDetail.question.label}
+              onChangeText={(text) =>
+                setEditingDetail({
+                  ...editingDetail,
+                  question: { ...editingDetail.question, label: text },
+                })
+              }
+              placeholder="e.g. Target audience"
+            />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Detail section"
+              style={styles.chipWrap}>
+              {[...new Set([...detailCategories, ...sections])].map((cat) => (
+                <ActionPill
+                  key={cat}
+                  label={cat}
+                  selected={editingDetail.question.section === cat}
+                  accessibilityRole="radio"
+                  onPress={() =>
+                    setEditingDetail({
+                      ...editingDetail,
+                      question: { ...editingDetail.question, section: cat },
+                    })
+                  }
+                />
+              ))}
             </View>
-            <AppInput label="Title" value={projTitle} onChangeText={setProjTitle} maxLength={120} />
-            <AppInput
-              label="Original request / background"
-              value={projRequest}
-              onChangeText={setProjRequest}
+            <DetailStatusRow
+              value={detailStatus(editingDetail.question, detailAnswer).value}
+              onChange={(status) =>
+                setEditingDetail({
+                  ...editingDetail,
+                  question: { ...editingDetail.question, status, statusLabel: undefined },
+                })
+              }
+            />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Detail label color"
+              style={styles.chipWrap}>
+              {detailColors.map((c) => (
+                <ActionPill
+                  key={c.value}
+                  label={c.label}
+                  dotColor={colors.tones[c.value].dot}
+                  selected={editingDetail.question.tone === c.value}
+                  accessibilityRole="radio"
+                  onPress={() =>
+                    setEditingDetail({
+                      ...editingDetail,
+                      question: { ...editingDetail.question, tone: c.value },
+                    })
+                  }
+                />
+              ))}
+            </View>
+            <SheetInput
+              label="Notes & details"
+              value={detailAnswer}
+              onChangeText={setDetailAnswer}
+              placeholder={editingDetail.question.hint || 'Write clear details...'}
               multiline
               style={styles.notesInput}
             />
-            <Button
-              label="Save project info"
-              onPress={() => {
-                if (!projTitle.trim()) return;
-                onPersist({ ...brief, title: projTitle.trim(), request: projRequest.trim() });
-                setProjectOpen(false);
-              }}
-            />
-          </View>
-        </AppKeyboardAvoidingView>
-      </Modal>
-
-      {/* Members Modal */}
-      <Modal visible={membersOpen} transparent animationType="slide" onRequestClose={() => setMembersOpen(false)}>
-        <AppKeyboardAvoidingView style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Members</Text>
-              <Pressable onPress={() => setMembersOpen(false)} hitSlop={8}>
-                <Icon name="close" size={20} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-            <View style={styles.memberAddRow}>
-              <TextInput
-                value={memberInput}
-                onChangeText={setMemberInput}
-                placeholder="Add collaborator name or email"
-                placeholderTextColor={colors.textMuted}
-                style={styles.memberInput}
-                onSubmitEditing={addMember}
+            <View style={styles.attachSection}>
+              <ActionPill
+                label={imagePicking ? 'Opening photos...' : 'Attach image'}
+                disabled={imagePicking || (editingDetail.question.attachments?.length ?? 0) >= 4}
+                icon="image"
+                onPress={() => void pickImageAttachment()}
               />
-              <Button label="Add" onPress={addMember} />
+              <Text style={styles.sectionHint}>
+                Images are included on Free. Up to 4 files per detail, 1 MiB each. Save this detail
+                to upload them.
+              </Text>
+              <View style={styles.thumbRow}>
+                {(editingDetail.question.attachments ?? []).map((att) => (
+                  <View key={att.id} style={styles.thumbWrap}>
+                    {att.kind === 'image' ? (
+                      <Image
+                        source={{ uri: att.dataUrl }}
+                        accessibilityLabel={att.name}
+                        style={styles.thumb}
+                      />
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove attachment ${att.name}`}
+                      onPress={() =>
+                        setEditingDetail({
+                          ...editingDetail,
+                          question: {
+                            ...editingDetail.question,
+                            attachments: (editingDetail.question.attachments ?? []).filter(
+                              (a) => a.id !== att.id
+                            ),
+                          },
+                        })
+                      }
+                      style={styles.removeThumb}>
+                      <Icon name="close" size={12} color={colors.primaryText} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
             </View>
-            {(brief.members ?? []).map((member) => (
-              <View key={member} style={styles.memberRow}>
-                <Text style={styles.memberName}>{member}</Text>
-                <Pressable
-                  onPress={() =>
-                    onPersist({ ...brief, members: (brief.members ?? []).filter((m) => m !== member) })
-                  }
-                >
-                  <Icon name="trash" size={16} color={colors.danger} />
-                </Pressable>
-              </View>
-            ))}
-            <Text style={styles.demoLabel}>Demo collaborators</Text>
-            {demoPeople.map((person) => (
-              <View key={person.detail} style={styles.memberRow}>
-                <View>
-                  <Text style={styles.memberName}>{person.name}</Text>
-                  <Text style={styles.muted}>
-                    {person.role} · {person.detail}
-                  </Text>
-                </View>
-                <Pill tone={person.online ? "green" : "neutral"} dot>
-                  {person.online ? "Online" : "Offline"}
-                </Pill>
-              </View>
-            ))}
+            {!editingDetail.isNew ? (
+              <Button label="Remove detail" variant="danger" onPress={removeDetail} />
+            ) : null}
           </View>
-        </AppKeyboardAvoidingView>
-      </Modal>
+        ) : null}
+      </AppBottomSheet>
     </SafeScreen>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  missingTitle: { fontFamily: fonts.heading, fontSize: 20, fontWeight: "600", color: colors.foreground },
-  muted: { fontSize: 13, color: colors.textMuted },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segControl: { flex: 1 },
-  scroll: { padding: 16, gap: 16, paddingBottom: 40 },
-  titleCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    gap: 8,
-  },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  countText: { fontSize: 12, color: colors.textMuted, marginLeft: "auto" },
-  title: { fontFamily: fonts.heading, fontSize: 22, fontWeight: "600", color: colors.foreground },
-  requestPreview: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
-  planBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.tones.purple.bg,
-    borderColor: colors.tones.purple.border,
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: 12,
-  },
-  planBannerText: { fontSize: 14, fontWeight: "600", color: colors.tones.purple.text },
-  sectionBlock: { gap: 10 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 16, fontWeight: "600", color: colors.foreground },
-  addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  addBtnText: { fontSize: 12, fontWeight: "600", color: colors.foreground },
-  detailCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 8,
-  },
-  pressed: { opacity: 0.85 },
-  detailTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  detailLabel: { fontSize: 15, fontWeight: "600", color: colors.foreground, flex: 1 },
-  detailAnswer: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
-  detailHint: { fontSize: 13, color: colors.textMuted, fontStyle: "italic" },
-  detailFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  attachCount: { fontSize: 12, color: colors.textMuted },
-  modalBackdrop: { backgroundColor: "rgba(0,0,0,0.68)", justifyContent: "flex-end" },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    gap: 14,
-  },
-  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  modalTitle: { fontFamily: fonts.heading, fontSize: 18, fontWeight: "600", color: colors.foreground },
-  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
-  chipTextActive: { color: colors.primaryText },
-  notesInput: { minHeight: 110, textAlignVertical: "top" },
-  attachSection: { gap: 10 },
-  attachBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  attachBtnText: { fontSize: 13, fontWeight: "600", color: colors.foreground },
-  thumbRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  thumbWrap: { position: "relative" },
-  thumb: { width: 64, height: 64, borderRadius: radii.sm },
-  removeThumb: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.foreground,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  memberAddRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  memberInput: {
-    flex: 1,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: colors.foreground,
-  },
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-  },
-  memberName: { fontSize: 14, fontWeight: "600", color: colors.foreground },
-  demoLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, marginTop: 6, textTransform: "uppercase" },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+    missingTitle: {
+      fontFamily: fonts.heading,
+      fontSize: 20,
+      fontWeight: '600',
+      color: colors.foreground,
+    },
+    muted: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    optionsButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 22,
+      backgroundColor: colors.surfaceMuted,
+    },
+    backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    searchEmpty: { gap: 12 },
+    scroll: { paddingHorizontal: 16, paddingTop: 12, gap: 24, paddingBottom: 48 },
+    headingBlock: { gap: 8 },
+    title: { fontFamily: fonts.semibold, fontSize: 28, lineHeight: 36, color: colors.foreground },
+    requestPreview: {
+      fontFamily: fonts.medium,
+      fontSize: 14,
+      color: colors.foreground,
+      lineHeight: 24,
+    },
+    addSection: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+    addSectionText: { fontFamily: fonts.medium, fontSize: 16, color: colors.foreground },
+    sectionHint: {
+      fontFamily: fonts.medium,
+      fontSize: 16,
+      lineHeight: 24,
+      color: colors.textSecondary,
+    },
+    chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    notesInput: { minHeight: 110, textAlignVertical: 'top' },
+    attachSection: { gap: 10 },
+    thumbRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    thumbWrap: { position: 'relative' },
+    thumb: { width: 64, height: 64, borderRadius: radii.sm },
+    removeThumb: {
+      position: 'absolute',
+      top: -6,
+      right: -6,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: colors.foreground,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
   });

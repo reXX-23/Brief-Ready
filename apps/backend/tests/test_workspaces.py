@@ -131,6 +131,7 @@ def workspace_client():
                 json={
                     "plan": state["plan"],
                     "files": paid,
+                    "briefImages": True,
                     "preview": True,
                     "export": paid,
                     "promptLimit": state["prompt_allowance"],
@@ -144,7 +145,7 @@ def workspace_client():
                 },
             )
         if path == "require_plan_feature":
-            if state["plan"] == "free" and body["p_feature"] != "preview":
+            if state["plan"] == "free" and body["p_feature"] not in ("preview", "briefImages"):
                 return httpx.Response(
                     402,
                     json={

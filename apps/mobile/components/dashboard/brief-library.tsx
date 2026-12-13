@@ -40,11 +40,7 @@ export function BriefLibrary({ title = 'Recent briefs' }: { title?: string }) {
   }, [workspace.briefs, query, sort]);
 
   function openBrief(brief: Brief) {
-    router.push(
-      brief.planning
-        ? `/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`
-        : `/(dashboard)/briefs/${encodeURIComponent(brief.id)}`
-    );
+    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}`);
   }
   function name(brief: Brief) {
     return (

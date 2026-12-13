@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { menus } from "./menu-data";
 import { Chevron } from "./menu-icons";
 import styles from "./navbar.module.css";
@@ -5,7 +6,9 @@ import styles from "./navbar.module.css";
 function MobileLinks() {
   return (
     <>
-      {menus.map((menu) => (
+      {menus.map((menu) => menu.href !== undefined ? (
+        <Link key={menu.label} href={menu.href} className={styles.trigger}>{menu.label}</Link>
+      ) : (
         <details className={styles.dropdown} key={menu.label} name="navbar-menu">
           <summary>
             {menu.label}
@@ -13,7 +16,7 @@ function MobileLinks() {
           </summary>
           <div className={styles.panel}>
             {menu.items.map((item) => (
-              <a key={item.title} href="#client-request" className={styles.menuLink}>
+              <a key={item.title} href={item.href ?? "/#client-request"} className={styles.menuLink}>
                 <span>{item.title}</span>
                 <small>{item.description}</small>
               </a>

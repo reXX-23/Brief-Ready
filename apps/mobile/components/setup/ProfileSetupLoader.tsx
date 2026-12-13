@@ -1,33 +1,50 @@
-import { useEffect, useState } from "react";
-import { StatusBar } from "expo-status-bar";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
-import Svg, { ClipPath, Defs, LinearGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
-import { SafeScreen } from "@/components/layout/SafeScreen";
-import { fonts } from "@/theme/tokens";
+import { useEffect, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeScreen } from '@/components/layout/SafeScreen';
+import { fonts } from '@/theme/tokens';
 
 const messages = [
-  "Setting up your profile",
-  "Preparing your workspace",
-  "Getting everything ready",
+  'Setting up your profile',
+  'Preparing your workspace',
+  'Getting everything ready',
 ] as const;
 
-const MESSAGE_DURATION = 2800;
-export const PROFILE_SETUP_DURATION = messages.length * MESSAGE_DURATION;
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const ENTER_DURATION = 600;
+const ENTER_STAGGER = 80;
+const READ_DURATION = 1400;
+const EXIT_DURATION = 420;
+const EXIT_STAGGER = 45;
+const MAX_WORDS = Math.max(...messages.map((message) => message.split(' ').length));
 
 export function ProfileSetupLoader() {
   const [messageIndex, setMessageIndex] = useState(0);
-  const [width, setWidth] = useState(320);
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
-  const [slide] = useState(() => new Animated.Value(0));
-  const [shimmer] = useState(() => new Animated.Value(0));
+  const [progress] = useState(() => Array.from({ length: MAX_WORDS }, () => new Animated.Value(0)));
+  const { fontScale } = useWindowDimensions();
+  const words = messages[messageIndex].split(' ');
+  const travel = 36 * fontScale;
 
   useEffect(() => {
     let mounted = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (mounted) setReducedMotion(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReducedMotion);
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (mounted) setReducedMotion(enabled);
+      })
+      .catch(() => {
+        if (mounted) setReducedMotion(true);
+      });
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReducedMotion
+    );
     return () => {
       mounted = false;
       subscription.remove();
@@ -35,102 +52,94 @@ export function ProfileSetupLoader() {
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setMessageIndex((index) => Math.min(index + 1, messages.length - 1));
-    }, MESSAGE_DURATION);
-    return () => clearInterval(timer);
-  }, []);
+    if (reducedMotion === null) return;
+    const lastMessage = messageIndex === messages.length - 1;
+    const activeWords = progress.slice(0, messages[messageIndex].split(' ').length);
+    if (reducedMotion) {
+      activeWords.forEach((value) => value.setValue(1));
+      if (lastMessage) return;
+      const timer = setTimeout(() => setMessageIndex((index) => index + 1), 2800);
+      return () => clearTimeout(timer);
+    }
 
-  useEffect(() => {
-    slide.setValue(0);
-    shimmer.setValue(0);
-    if (reducedMotion !== false) return;
-
-    const movement = Animated.sequence([
-      Animated.timing(slide, {
-        toValue: 1,
-        duration: 850,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.delay(1450),
-      Animated.timing(slide, {
-        toValue: 2,
-        duration: 500,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
-    const highlight = Animated.sequence([
-      Animated.delay(650),
-      Animated.timing(shimmer, {
-        toValue: 1,
-        duration: 1750,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
-      }),
-    ]);
-    movement.start();
-    highlight.start();
-    return () => {
-      movement.stop();
-      highlight.stop();
-    };
-  }, [messageIndex, reducedMotion, shimmer, slide]);
-
-  const textProps = {
-    x: width / 2,
-    y: 32,
-    textAnchor: "middle" as const,
-    fontFamily: fonts.semibold,
-    fontSize: 22,
-    letterSpacing: -0.4,
-  };
+    activeWords.forEach((value) => value.setValue(0));
+    const enter = Animated.stagger(
+      ENTER_STAGGER,
+      activeWords.map((value) =>
+        Animated.timing(value, {
+          toValue: 1,
+          duration: ENTER_DURATION,
+          easing: Easing.out(Easing.exp),
+          useNativeDriver: true,
+        })
+      )
+    );
+    // Keep the last message readable while the backend is still working.
+    const animation = lastMessage
+      ? enter
+      : Animated.sequence([
+          enter,
+          Animated.delay(READ_DURATION),
+          Animated.stagger(
+            EXIT_STAGGER,
+            activeWords.map((value) =>
+              Animated.timing(value, {
+                toValue: 2,
+                duration: EXIT_DURATION,
+                easing: Easing.in(Easing.cubic),
+                useNativeDriver: true,
+              })
+            )
+          ),
+        ]);
+    animation.start(({ finished }) => {
+      if (finished && !lastMessage) setMessageIndex((index) => index + 1);
+    });
+    return () => animation.stop();
+  }, [messageIndex, progress, reducedMotion]);
 
   return (
     <SafeScreen backgroundColor="#ffffff" maxWidth={400}>
       <StatusBar style="dark" />
       <View style={styles.center}>
-        <Animated.View
-          onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        <View
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={messages[messageIndex]}
           accessibilityLiveRegion="polite"
-          style={[
-            styles.message,
-            reducedMotion === false && {
-              opacity: slide.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
-              transform: [{
-                translateY: slide.interpolate({ inputRange: [0, 1, 2], outputRange: [-18, 0, 14] }),
-              }],
-            },
-          ]}
-        >
-          <Svg width="100%" height={48} accessible={false}>
-            <Defs>
-              <ClipPath id="loaderText">
-                <SvgText {...textProps}>{messages[messageIndex]}</SvgText>
-              </ClipPath>
-              <LinearGradient id="loaderShimmer" x1="0%" y1="0%" x2="100%" y2="0%">
-                <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />
-                <Stop offset="0.5" stopColor="#ffffff" stopOpacity={0.65} />
-                <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <SvgText {...textProps} fill="#141413">{messages[messageIndex]}</SvgText>
-            {reducedMotion === false && (
-              <AnimatedRect
-                x={shimmer.interpolate({ inputRange: [0, 1], outputRange: [-100, width] })}
-                y={0}
-                width={100}
-                height={48}
-                fill="url(#loaderShimmer)"
-                clipPath="url(#loaderText)"
-              />
-            )}
-          </Svg>
-        </Animated.View>
+          style={[styles.message, { columnGap: 6 * fontScale }]}>
+          {words.map((word, index) => (
+            <View
+              key={`${messageIndex}-${index}`}
+              style={styles.wordMask}
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants">
+              <Animated.Text
+                style={[
+                  styles.word,
+                  reducedMotion !== true && {
+                    opacity: progress[index].interpolate({
+                      inputRange: [0, 1, 2],
+                      outputRange: [0, 1, 0],
+                      extrapolate: 'clamp',
+                    }),
+                    transform: [
+                      {
+                        translateY: progress[index].interpolate({
+                          inputRange: [0, 1, 2],
+                          outputRange: [travel, 0, -travel],
+                          extrapolate: 'clamp',
+                        }),
+                      },
+                    ],
+                  },
+                ]}>
+                {word}
+              </Animated.Text>
+            </View>
+          ))}
+        </View>
       </View>
     </SafeScreen>
   );
@@ -139,12 +148,18 @@ export function ProfileSetupLoader() {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 24,
+    gap: 12,
   },
-  message: {
-    width: "100%",
-    height: 48,
+  message: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  wordMask: { overflow: 'hidden', paddingVertical: 2 },
+  word: {
+    fontFamily: fonts.semibold,
+    fontSize: 22,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+    color: '#141413',
   },
 });

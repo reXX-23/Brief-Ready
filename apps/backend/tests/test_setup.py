@@ -97,6 +97,26 @@ def test_partial_progress_is_saved_and_loaded(setup_client):
     )
 
 
+def test_mobile_steps_persist_independently_before_completion(setup_client):
+    client, profiles, _, _ = setup_client
+    saved = {}
+    for field, value in FIELDS.items():
+        response = client.patch("/api/v1/setup", json={field: value})
+        assert response.status_code == 200
+        saved[field] = value
+        assert response.json()["completed_at"] is None
+        restored = client.get("/api/v1/setup")
+        assert restored.status_code == 200
+        for saved_field, saved_value in saved.items():
+            assert restored.json()[saved_field] == saved_value
+
+    assert profiles[OWNER]["onboarding_completed_at"] is None
+    completed = client.post("/api/v1/setup/complete", json=saved)
+    assert completed.status_code == 200
+    assert completed.json()["completed_at"] is not None
+    assert client.get("/api/v1/setup").json()["completed_at"] == completed.json()["completed_at"]
+
+
 @pytest.mark.parametrize(
     "payload",
     [

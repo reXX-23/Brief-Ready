@@ -1,15 +1,17 @@
-import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { AuthLogo, AuthShell } from "@/components/auth/AuthShell";
-import { ProviderIcon } from "@/components/icons/Icon";
-import { Button } from "@/components/shared/button";
-import { useThemedStyles } from "@/theme/ThemeProvider";
-import { fonts } from "@/theme/tokens";
-import type { ThemeColors } from "@/theme/tokens";
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { AuthLogo, AuthShell } from '@/components/auth/AuthShell';
+import { ProviderIcon } from '@/components/icons/Icon';
+import { Button } from '@/components/shared/button';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import { fonts } from '@/theme/tokens';
+import type { ThemeColors } from '@/theme/tokens';
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
+  const { colors, isDark } = useTheme();
+  const disabledColor = isDark ? colors.textMuted : '#7b7b84';
 
   return (
     <AuthShell contentContainerStyle={styles.content}>
@@ -19,17 +21,17 @@ export default function WelcomeScreen() {
         <Button
           icon={<ProviderIcon provider="email" size={24} color="#ffffff" />}
           label="Continue with email"
-          onPress={() => router.push("/(auth)/login")}
+          onPress={() => router.push('/(auth)/login')}
         />
         <Button
-          icon={<ProviderIcon provider="google" size={24} />}
+          disabled
+          icon={<ProviderIcon provider="google" size={24} color={disabledColor} />}
           label="Continue with Google"
-          onPress={() => router.push("/(setup)/name")}
         />
         <Button
-          icon={<ProviderIcon provider="apple" size={24} color="#ffffff" />}
+          disabled
+          icon={<ProviderIcon provider="apple" size={24} color={disabledColor} />}
           label="Continue with Apple"
-          onPress={() => router.push("/(setup)/name")}
         />
       </View>
     </AuthShell>
@@ -39,18 +41,18 @@ export default function WelcomeScreen() {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: {
-      paddingBottom: 80,
+      paddingBottom: 64,
     },
     heading: {
       fontFamily: fonts.heading,
       fontSize: 23,
       color: colors.foreground,
-      textAlign: "center",
+      textAlign: 'center',
       letterSpacing: -0.6,
     },
     providers: {
-      width: "100%",
+      width: '100%',
       gap: 12,
-      marginTop: 28,
+      marginTop: 16,
     },
   });

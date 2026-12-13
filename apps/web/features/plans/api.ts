@@ -5,7 +5,7 @@ export type AccountPlan = {
   plan: "free" | "premium" | "pro" | "team";
   promptLimit: number; promptsUsed: number; promptsRemaining: number;
   bonusAvailable: boolean; bonusClaimed: boolean; introSeen: boolean;
-  files: boolean; preview: boolean; export: boolean; freeTemplate: string;
+  files: boolean; briefImages: boolean; preview: boolean; export: boolean; freeTemplate: string;
   briefLimit: number | null; briefsUsed: number; briefsRemaining: number | null;
 };
 

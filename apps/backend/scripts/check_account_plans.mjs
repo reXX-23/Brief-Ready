@@ -28,7 +28,7 @@ try {
     create schema storage;
     create table storage.buckets(id text primary key,name text,public boolean,
       file_size_limit bigint,allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);
+    create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,metadata jsonb default '{}');
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert on storage.objects to authenticated;
@@ -189,4 +189,30 @@ try {
   await user("");
   assert.equal(await scalar("select public.plan_allows('preview')"), false);
   pass("Free includes preview while export, file access, and anonymous access stay restricted");
+  await db.exec(await readFile(new URL("202612140001_free_brief_images.sql", migrations), "utf8"));
+  await user(other);
+  assert.equal((await account()).briefImages, true);
+  assert.equal((await account()).files, false);
+  await query("select public.require_plan_feature('briefImages')");
+  await denied(query("select public.require_plan_feature('files')"));
+  const imageWorkspace = (await scalar("select public.create_workspace('Free images')")).id;
+  const imageId = randomUUID();
+  const imagePath = `${imageWorkspace}/${imageId}/images/${randomUUID()}`;
+  const imageDraft = document({ id: imageId, questions: [{ id: "image-row", attachments: [{ id: "image", kind: "image", name: "reference.png", mimeType: "image/png", storagePath: imagePath }] }] });
+  await scalar("select public.save_workspace_brief($1,$2,$3::jsonb)", [imageWorkspace, imageId, JSON.stringify(imageDraft)]);
+  const blockedAudio = document({ questions: [{ id: "audio-row", attachments: [{ id: "audio", kind: "audio", storagePath: `${imageWorkspace}/${imageId}/${randomUUID()}` }] }] });
+  await denied(scalar("select public.save_workspace_brief($1,$2,$3::jsonb)", [imageWorkspace, blockedAudio.id, JSON.stringify(blockedAudio)]));
+  await db.exec("set role authenticated");
+  await query("insert into storage.objects(bucket_id,name,metadata) values('workspace-files',$1,$2::jsonb)", [imagePath, JSON.stringify({ mimetype: "image/png" })]);
+  assert.equal(await scalar("select count(*)::int from storage.objects where name=$1", [imagePath]), 1);
+  await denied(query("insert into storage.objects(bucket_id,name,metadata) values('workspace-files',$1,$2::jsonb)", [`${imageWorkspace}/${imageId}/${randomUUID()}`, JSON.stringify({ mimetype: "audio/mpeg" })]), "42501");
+  await denied(query("insert into storage.objects(bucket_id,name,metadata) values('workspace-files',$1,$2::jsonb)", [`${imageWorkspace}/${imageId}/images/${randomUUID()}`, JSON.stringify({ mimetype: "audio/mpeg" })]), "42501");
+  await db.exec("reset role");
+  await user(owner);
+  await db.exec("set role authenticated");
+  assert.equal(await scalar("select count(*)::int from storage.objects where name=$1", [imagePath]), 0);
+  await db.exec("reset role");
+  await user("");
+  assert.equal(await scalar("select public.plan_allows('briefImages')"), false);
+  pass("Free brief images pass real SQL and storage RLS; audio, AI file access, other accounts and anonymous access stay restricted");
 } finally { await db.close(); }

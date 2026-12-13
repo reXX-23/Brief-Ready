@@ -45,11 +45,12 @@ class WorkspaceService:
         semaphore = asyncio.Semaphore(8)
         has_files = any(True for _ in attachments(document)) or file_urls(document)
         file_access = not has_files or await self.plans.allows("files")
+        image_access = file_access or await self.plans.allows("briefImages")
         if not file_access:
             redact_file_urls(document)
 
         async def preview(file):
-            if not file_access:
+            if not file_access and not (image_access and file.get("kind") == "image"):
                 file["dataUrl"] = ""
                 return
             path = file.get("storagePath")
@@ -102,7 +103,10 @@ class WorkspaceService:
             await self.repository.require_write_access(
                 workspace_id, payload.id if version is not None else None
             )
-            await self.plans.require("files")
+            new_files = [file for file in attachments(document) if not file.get("storagePath")]
+            await self.plans.require(
+                "briefImages" if all(file.get("kind") == "image" for file in new_files) else "files"
+            )
         uploaded = []
         try:
             for file in attachments(document):

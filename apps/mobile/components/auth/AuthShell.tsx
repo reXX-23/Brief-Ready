@@ -21,11 +21,13 @@ export function AuthShell({
   contentContainerStyle,
   innerStyle,
   backgroundColor,
+  footer,
 }: {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   innerStyle?: StyleProp<ViewStyle>;
   backgroundColor?: string;
+  footer?: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
@@ -47,6 +49,7 @@ export function AuthShell({
             {children}
           </View>
         </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeScreen>
   );
@@ -66,6 +69,11 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     alignItems: "center",
     gap: 20,
+  },
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   logoFrame: {
     width: 44,
