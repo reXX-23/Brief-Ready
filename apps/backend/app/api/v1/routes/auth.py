@@ -1,8 +1,15 @@
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 
-from app.api.dependencies import AccessToken, AuthService, DevelopmentAuthService
+from app.api.dependencies import (
+    AccessToken,
+    AccountDeletionService,
+    AuthService,
+    CurrentUser,
+    DevelopmentAuthService,
+)
 from app.schemas.auth import (
     AuthUser,
+    DeleteAccountRequest,
     EmailCodeRequest,
     MessageResponse,
     RefreshRequest,
@@ -11,6 +18,25 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    payload: DeleteAccountRequest,
+    request: Request,
+    user: CurrentUser,
+    deletion: AccountDeletionService,
+) -> Response:
+    """Permanently delete only the account validated by the bearer token."""
+    from app.api.v1.routes.planning import jobs
+
+    queue = jobs(request)
+
+    async def purge(workspaces: list[str]):
+        await queue.delete_account(str(user.id), workspaces)
+
+    await deletion.delete(user.id, purge)
+    return Response(status_code=204)
 
 
 @router.post("/request-code", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED)

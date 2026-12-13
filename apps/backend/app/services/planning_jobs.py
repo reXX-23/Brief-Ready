@@ -238,3 +238,20 @@ class PlanningJobs:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def delete_account(self, owner: str, workspaces: list[str]):
+        # Include collaborators' jobs in workspaces that are being deleted.
+        placeholders = ",".join("?" for _ in workspaces)
+        where = "owner=?" + (f" or workspace in ({placeholders})" if workspaces else "")
+        params = [owner, *workspaces]
+        with self.connect() as db:
+            identifiers = [
+                row[0] for row in db.execute(f"select id from planning_jobs where {where}", params)
+            ]
+        tasks = [self.tasks[identifier] for identifier in identifiers if identifier in self.tasks]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        with self.connect() as db:
+            db.execute("pragma secure_delete=on")
+            db.execute(f"delete from planning_jobs where {where}", params)

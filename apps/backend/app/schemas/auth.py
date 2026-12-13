@@ -1,6 +1,7 @@
 """Public contracts for passwordless email OTP authentication."""
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
@@ -43,3 +44,9 @@ class SessionResponse(BaseModel):
 class MessageResponse(BaseModel):
     message: str
     test_mode: bool = False
+
+
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation: Literal["DELETE"]

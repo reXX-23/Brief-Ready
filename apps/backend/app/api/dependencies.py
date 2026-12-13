@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.repositories.profiles import ProfileRepository
 from app.repositories.workspaces import WorkspaceRepository
 from app.schemas.auth import AuthUser
+from app.services.account_deletion import AccountDeletion
 from app.services.development_auth import DevelopmentAuth
 from app.services.invitations import InvitationService
 from app.services.setup import SetupService
@@ -91,6 +92,29 @@ async def get_current_user(token: AccessToken, auth: AuthService) -> AuthUser:
 
 
 CurrentUser = Annotated[AuthUser, Depends(get_current_user)]
+
+
+async def get_account_deletion(
+    user: CurrentUser,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+) -> AsyncIterator[AccountDeletion]:
+    # Verify the current user before opening a privileged client.
+    key = settings.supabase_admin_key.get_secret_value() if settings.supabase_admin_key else ""
+    if not settings.supabase_url or not key or key.startswith("sb_publishable_"):
+        raise HTTPException(503, "Account deletion is not configured. Please contact support.")
+    headers = {"apikey": key}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    async with httpx.AsyncClient(
+        base_url=f"{str(settings.supabase_url).rstrip('/')}/",
+        headers=headers,
+        timeout=httpx.Timeout(20, connect=5),
+        follow_redirects=False,
+    ) as client:
+        yield AccountDeletion(client)
+
+
+AccountDeletionService = Annotated[AccountDeletion, Depends(get_account_deletion)]
 
 
 async def get_setup_service(
