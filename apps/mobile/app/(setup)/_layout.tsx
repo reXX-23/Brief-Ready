@@ -1,16 +1,21 @@
-import { SetupContext } from '@repo/core';
-import type { SetupData } from '@repo/core';
 import { Redirect, Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import { useAuthStore } from '@/store/auth-store';
-import { useAccountSetup, authErrorMessage } from '@/hooks/use-auth';
+import { authErrorMessage } from '@/hooks/use-auth';
+import { useAccountSetup } from '@/hooks/use-setup';
+import { useSetupStore } from '@/store/setup-store';
 import { AuthStatus } from '@/components/auth/AuthStatus';
 
 export default function SetupLayout() {
   const session = useAuthStore((state) => state.session);
   const account = useAccountSetup();
+  const draftOwner = useSetupStore((state) => state.userId);
+  const receive = useSetupStore((state) => state.receive);
+  useEffect(() => {
+    if (account.data && account.data.user_id === session?.user.id) receive(account.data);
+  }, [account.data, session?.user.id, receive]);
   if (!session) return <Redirect href="/(auth)/welcome" />;
-  if (account.isError)
+  if (account.isError && !account.data)
     return (
       <AuthStatus
         message={authErrorMessage(account.error, 'Could not load your account.')}
@@ -19,41 +24,15 @@ export default function SetupLayout() {
         }}
       />
     );
-  if (!account.data) return <AuthStatus />;
+  if (!account.data || draftOwner !== session.user.id) return <AuthStatus />;
   if (account.data.completed_at) return <Redirect href="/" />;
   return (
-    <SetupContent
-      key={session.user.id}
-      initialData={{
-        name: account.data.name,
-        dob: account.data.dob ?? '',
-        role: account.data.role ?? '',
-        workspace: account.data.workspace ?? '',
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: '#ffffff' },
+        animation: 'slide_from_right',
       }}
     />
-  );
-}
-
-function SetupContent({ initialData }: { initialData: SetupData }) {
-  const [data, setData] = useState<SetupData>(initialData);
-
-  const value = useMemo(
-    () => ({
-      data,
-      update: (values: Partial<SetupData>) => setData((current) => ({ ...current, ...values })),
-    }),
-    [data]
-  );
-
-  return (
-    <SetupContext.Provider value={value}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: '#ffffff' },
-          animation: 'slide_from_right',
-        }}
-      />
-    </SetupContext.Provider>
   );
 }

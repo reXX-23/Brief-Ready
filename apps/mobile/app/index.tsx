@@ -2,7 +2,9 @@ import { Redirect } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { AuthStatus } from '@/components/auth/AuthStatus';
-import { authErrorMessage, useAccountSetup, useSignOut } from '@/hooks/use-auth';
+import { authErrorMessage, useSignOut } from '@/hooks/use-auth';
+import { useAccountSetup } from '@/hooks/use-setup';
+import { nextSetupRoute, setupProfileData } from '@/lib/setup';
 import { useAuthStore } from '@/store/auth-store';
 import { syncWorkspaceProfile, useWorkspace } from '@/store/workspace-store';
 
@@ -52,7 +54,9 @@ function AccountEntry() {
     onboarded !== !!data.completed_at
   )
     return <AuthStatus />;
-  return <Redirect href={data.completed_at ? '/(dashboard)' : '/(setup)/name'} />;
+  return (
+    <Redirect href={data.completed_at ? '/(dashboard)' : nextSetupRoute(setupProfileData(data))} />
+  );
 }
 
 export default function Index() {

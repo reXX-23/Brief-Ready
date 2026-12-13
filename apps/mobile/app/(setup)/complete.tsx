@@ -1,27 +1,27 @@
-import { useSetup } from '@repo/core';
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { PROFILE_SETUP_DURATION, ProfileSetupLoader } from '@/components/setup/ProfileSetupLoader';
+import { useEffect, useRef } from 'react';
+import { ProfileSetupLoader } from '@/components/setup/ProfileSetupLoader';
 import { AuthStatus } from '@/components/auth/AuthStatus';
-import { authErrorMessage, useCompleteSetup } from '@/hooks/use-auth';
+import { authErrorMessage } from '@/hooks/use-auth';
+import { useCompleteSetup } from '@/hooks/use-setup';
+import { useSetupStore } from '@/store/setup-store';
+import { nextSetupRoute, setupFieldError, setupFields } from '@/lib/setup';
 
 export default function CompleteScreen() {
-  const { data } = useSetup();
+  const data = useSetupStore((state) => state.data);
+  const started = useRef(false);
   const { mutate, isError, error } = useCompleteSetup();
   const router = useRouter();
-  const complete = !!(data.name && data.dob && data.role && data.workspace);
+  const complete = setupFields.every((field) => !setupFieldError(field, data[field]));
 
   useEffect(() => {
-    if (!complete) return;
+    if (!complete || started.current) return;
 
-    const timeout = setTimeout(() => {
-      mutate(data, { onSuccess: () => router.replace('/') });
-    }, PROFILE_SETUP_DURATION);
-
-    return () => clearTimeout(timeout);
+    started.current = true;
+    mutate(data, { onSuccess: () => router.replace('/') });
   }, [complete, data, mutate, router]);
 
-  if (!complete) return <Redirect href="/(setup)/name" />;
+  if (!complete) return <Redirect href={nextSetupRoute(data)} />;
   if (isError)
     return (
       <AuthStatus

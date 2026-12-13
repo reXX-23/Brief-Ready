@@ -61,6 +61,7 @@ type AvoidingProps = {
   keyboardVerticalOffset?: number;
   automaticOffset?: boolean;
   nativeBehavior?: 'height' | 'padding' | 'position' | 'translate-with-padding';
+  androidResizeOnly?: boolean;
 };
 
 /**
@@ -72,7 +73,11 @@ export function AppKeyboardAvoidingView({
   keyboardVerticalOffset = 0,
   automaticOffset = false,
   nativeBehavior,
+  androidResizeOnly = false,
 }: AvoidingProps) {
+  if (androidResizeOnly && Platform.OS === 'android') {
+    return <View style={[styles.flex, style]}>{children}</View>;
+  }
   if (nativeModule?.KeyboardAvoidingView) {
     const NativeAvoiding = nativeModule.KeyboardAvoidingView;
     return (
