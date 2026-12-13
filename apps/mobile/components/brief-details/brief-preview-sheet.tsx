@@ -1,4 +1,5 @@
-import { detailStatus, getBriefQuestions, type Brief, type BriefQuestion } from '@repo/core';
+import { getBriefQuestions, type Brief, type BriefQuestion } from '@repo/core';
+import { detailStatus } from '@/lib/brief-status';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';

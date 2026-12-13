@@ -1,5 +1,6 @@
-import { detailStatus, type BriefQuestion } from '@repo/core';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import type { BriefQuestion } from '@repo/core';
+import { detailStatus } from '@/lib/brief-status';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Icon } from '@/components/icons/Icon';
@@ -37,7 +38,7 @@ export function DetailTable({
               <Text style={styles.columnTitle}>Detail</Text>
             </View>
             <View style={[styles.cell, styles.notes]}>
-              <Text style={styles.columnTitle}>Notes</Text>
+              <Text style={styles.columnTitle}>Notes & files</Text>
             </View>
             <View style={[styles.cell, styles.status]}>
               <Text style={styles.columnTitle}>Status</Text>
@@ -82,6 +83,25 @@ export function DetailTable({
                   <Text numberOfLines={4} style={[styles.answer, !answer.trim() && styles.hint]}>
                     {answer.trim() || 'Add notes...'}
                   </Text>
+                  {!!question.attachments?.length && (
+                    <View style={styles.attachments}>
+                      {question.attachments
+                        .filter((file) => file.kind === 'image' && file.dataUrl)
+                        .map((file) => (
+                          <Image
+                            key={file.id}
+                            source={{ uri: file.dataUrl }}
+                            accessibilityLabel={file.name}
+                            style={styles.thumbnail}
+                            resizeMode="cover"
+                          />
+                        ))}
+                      <Text style={styles.fileCount}>
+                        {question.attachments.length}{' '}
+                        {question.attachments.length === 1 ? 'file' : 'files'} · Tap to edit
+                      </Text>
+                    </View>
+                  )}
                 </TouchableOpacity>
                 <TouchableOpacity
                   activeOpacity={0.6}
@@ -144,6 +164,9 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     label: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
     hint: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18, color: colors.textMuted },
     notes: { width: 220 },
+    attachments: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+    thumbnail: { width: 54, height: 54, borderRadius: 6, backgroundColor: colors.surfaceMuted },
+    fileCount: { width: '100%', fontFamily: fonts.medium, fontSize: 11, color: colors.textMuted },
     status: { width: 118 },
     answer: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 21, color: colors.textSecondary },
     badge: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },

@@ -1,11 +1,7 @@
-import {
-  detailCategories,
-  detailColors,
-  detailStatus,
-  generateId,
-  getBriefQuestions,
-} from '@repo/core';
-import type { Brief, BriefAttachment, BriefQuestion } from '@repo/core';
+import { detailCategories, detailColors, generateId, getBriefQuestions } from '@repo/core';
+import { detailStatus } from '@/lib/brief-status';
+import type { BriefAttachment, BriefQuestion } from '@repo/core';
+import type { VersionedBrief as Brief } from '@/lib/api/workspaces';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -33,12 +29,13 @@ export default function BriefDetailScreen({
 }: { previewInitiallyOpen?: boolean } = {}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { workspace, updateBrief, hydrated } = useWorkspace();
+  const { workspace, updateBrief, hydrated, cloudLoading, cloudReady, cloudError, refresh } =
+    useWorkspace();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
-  if (!hydrated) {
+  if (!hydrated || (!brief && (cloudLoading || (!cloudReady && !cloudError)))) {
     return (
       <SafeScreen>
         <View style={styles.center}>
@@ -54,7 +51,10 @@ export default function BriefDetailScreen({
         <View style={styles.center}>
           <Icon name="brief" size={34} color={colors.textMuted} />
           <Text style={styles.missingTitle}>Brief not found</Text>
-          <Text style={styles.muted}>This brief isn&apos;t saved on this device.</Text>
+          <Text style={styles.muted}>
+            {cloudError || 'This brief is not in the selected workspace.'}
+          </Text>
+          {!cloudReady && <Button label="Try again" onPress={() => void refresh()} />}
           <Button label="Back to briefs" onPress={() => router.replace('/(dashboard)/briefs')} />
         </View>
       </SafeScreen>
@@ -93,6 +93,8 @@ function BriefEditor({
     isNew: boolean;
   } | null>(null);
   const [detailAnswer, setDetailAnswer] = useState('');
+  const [imagePicking, setImagePicking] = useState(false);
+  const imagePickerBusy = useRef(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [previewOpen, setPreviewOpen] = useState(previewInitiallyOpen);
   const [sectionOpen, setSectionOpen] = useState(false);
@@ -122,7 +124,7 @@ function BriefEditor({
     const duplicate = {
       ...original,
       id: generateId(),
-      label: `${original.label} (Copy)`,
+      label: `${original.label.slice(0, 293)} (Copy)`,
       attachments: original.attachments?.map((attachment) => ({ ...attachment, id: generateId() })),
     };
     return onPersist({
@@ -167,7 +169,13 @@ function BriefEditor({
       return;
     }
     const question: BriefQuestion = { id: generateId(), section, label, hint: '' };
-    if (!onPersist({ ...brief, questions: [...questions, question] })) {
+    if (
+      !onPersist({
+        ...brief,
+        questions: [...questions, question],
+        sections: [...new Set([...(brief.sections ?? sections), section])],
+      })
+    ) {
       Alert.alert('Could not add section', 'Free up device storage and try again.');
       return;
     }
@@ -202,6 +210,9 @@ function BriefEditor({
     if (
       !onPersist({
         ...brief,
+        sections: (brief.sections ?? sections).map((section) =>
+          section === renameTarget ? name : section
+        ),
         questions: questions.map((question) =>
           question.section === renameTarget ? { ...question, section: name } : question
         ),
@@ -259,37 +270,82 @@ function BriefEditor({
   }
 
   async function pickImageAttachment() {
-    if (!editingDetail) return;
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Permission needed', 'Allow photo library access to attach an image.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-      base64: true,
-    });
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-    if (!asset.base64) return;
-    const mime = asset.mimeType ?? 'image/jpeg';
-    const attachment: BriefAttachment = {
-      id: generateId(),
-      kind: 'image',
-      name: asset.fileName ?? 'image.jpg',
-      mimeType: mime,
-      dataUrl: `data:${mime};base64,${asset.base64}`,
-    };
-    const existing = editingDetail.question.attachments ?? [];
-    if (existing.length >= 4) {
+    if (!editingDetail || imagePickerBusy.current) return;
+    if ((editingDetail.question.attachments?.length ?? 0) >= 4) {
       Alert.alert('Limit reached', 'You can attach up to 4 files per detail.');
       return;
     }
-    setEditingDetail({
-      ...editingDetail,
-      question: { ...editingDetail.question, attachments: [...existing, attachment] },
-    });
+    imagePickerBusy.current = true;
+    setImagePicking(true);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission needed', 'Allow photo library access to attach an image.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+        base64: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (!asset.base64) {
+        Alert.alert('Could not read image', 'Choose this image again or select another photo.');
+        return;
+      }
+      const mime = asset.mimeType ?? 'image/jpeg';
+      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime)) {
+        Alert.alert('Unsupported image', 'Choose a PNG, JPEG, WebP, or GIF image.');
+        return;
+      }
+      const imageBytes =
+        Math.floor((asset.base64.length * 3) / 4) -
+        (asset.base64.endsWith('==') ? 2 : asset.base64.endsWith('=') ? 1 : 0);
+      if (imageBytes > 1_048_576) {
+        Alert.alert('Image too large', 'Choose an image smaller than 1 MiB.');
+        return;
+      }
+      const attachment: BriefAttachment = {
+        id: generateId(),
+        kind: 'image',
+        name: asset.fileName ?? 'image.jpg',
+        mimeType: mime,
+        dataUrl: `data:${mime};base64,${asset.base64}`,
+      };
+      const existing = editingDetail.question.attachments ?? [];
+      const pendingSize = existing.reduce(
+        (total, file) => total + (file.dataUrl.startsWith('data:') ? file.dataUrl.length : 0),
+        attachment.dataUrl.length
+      );
+      if (pendingSize > 2_800_000) {
+        Alert.alert(
+          'Attachments too large',
+          'Save these attachments first, then add another image.'
+        );
+        return;
+      }
+      if (existing.length >= 4) {
+        Alert.alert('Limit reached', 'You can attach up to 4 files per detail.');
+        return;
+      }
+      setEditingDetail((current) =>
+        current?.question.id === editingDetail.question.id
+          ? {
+              ...current,
+              question: {
+                ...current.question,
+                attachments: [...(current.question.attachments ?? []), attachment],
+              },
+            }
+          : current
+      );
+    } catch {
+      Alert.alert('Could not open photos', 'Please try again or choose another image.');
+    } finally {
+      imagePickerBusy.current = false;
+      setImagePicking(false);
+    }
   }
 
   return (
@@ -335,7 +391,21 @@ function BriefEditor({
             maxLength={120}
             heading
             style={styles.title}
-            onSave={(title) => onPersist({ ...brief, title: title || 'Untitled brief' })}
+            onSave={(value) => {
+              const title = value || 'Untitled brief';
+              return onPersist({
+                ...brief,
+                title,
+                ...(brief.planning?.plan
+                  ? {
+                      planning: {
+                        ...brief.planning,
+                        plan: { ...brief.planning.plan, name: title },
+                      },
+                    }
+                  : {}),
+              });
+            }}
           />
           <InlineBriefText
             key={`request:${brief.request}`}
@@ -387,15 +457,6 @@ function BriefEditor({
           <Icon name="plus" size={18} color={colors.foreground} />
           <Text style={styles.addSectionText}>Add section</Text>
         </Pressable>
-        {brief.planning ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`)}
-            style={styles.planBanner}>
-            <Icon name="workflow" size={16} color={colors.textSecondary} />
-            <Text style={styles.planBannerText}>Application plan</Text>
-          </Pressable>
-        ) : null}
       </AppKeyboardAwareScrollView>
 
       <AppBottomSheet
@@ -441,7 +502,6 @@ function BriefEditor({
         visible={membersOpen}
         brief={brief}
         onClose={() => setMembersOpen(false)}
-        onPersist={onPersist}
       />
       <AppBottomSheet
         visible={renameTarget !== null}
@@ -521,11 +581,12 @@ function BriefEditor({
         onClose={() => setEditingDetail(null)}
         actionLabel="Save detail"
         onAction={saveDetail}
-        actionDisabled={!editingDetail?.question.label.trim()}>
+        actionDisabled={imagePicking || !editingDetail?.question.label.trim()}>
         {editingDetail ? (
           <View style={{ gap: 14, paddingBottom: 16 }}>
             <SheetInput
               label="Label"
+              maxLength={300}
               value={editingDetail.question.label}
               onChangeText={(text) =>
                 setEditingDetail({
@@ -593,17 +654,28 @@ function BriefEditor({
             />
             <View style={styles.attachSection}>
               <ActionPill
-                label="Attach image"
+                label={imagePicking ? 'Opening photos...' : 'Attach image'}
+                disabled={imagePicking || (editingDetail.question.attachments?.length ?? 0) >= 4}
                 icon="image"
                 onPress={() => void pickImageAttachment()}
               />
+              <Text style={styles.sectionHint}>
+                Images are included on Free. Up to 4 files per detail, 1 MiB each. Save this detail
+                to upload them.
+              </Text>
               <View style={styles.thumbRow}>
                 {(editingDetail.question.attachments ?? []).map((att) => (
                   <View key={att.id} style={styles.thumbWrap}>
                     {att.kind === 'image' ? (
-                      <Image source={{ uri: att.dataUrl }} style={styles.thumb} />
+                      <Image
+                        source={{ uri: att.dataUrl }}
+                        accessibilityLabel={att.name}
+                        style={styles.thumb}
+                      />
                     ) : null}
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove attachment ${att.name}`}
                       onPress={() =>
                         setEditingDetail({
                           ...editingDetail,
@@ -677,13 +749,6 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 24,
       color: colors.textSecondary,
     },
-    planBanner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      paddingVertical: 12,
-    },
-    planBannerText: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     notesInput: { minHeight: 110, textAlignVertical: 'top' },
     attachSection: { gap: 10 },
