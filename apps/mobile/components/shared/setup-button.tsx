@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text } from "react-native";
-import type { PressableProps } from "react-native";
-import { fonts, radii } from "@/theme/tokens";
+import { Pressable, StyleSheet, Text } from 'react-native';
+import type { PressableProps } from 'react-native';
+import { fonts, radii } from '@/theme/tokens';
 
-type SetupButtonProps = Omit<PressableProps, "children"> & {
+type SetupButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
 };
 
@@ -17,9 +17,8 @@ export function SetupButton({ label, style, disabled, ...props }: SetupButtonPro
         styles.button,
         state.pressed && !disabled && styles.dimmed,
         disabled && styles.disabled,
-        typeof style === "function" ? style(state) : style,
-      ]}
-    >
+        typeof style === 'function' ? style(state) : style,
+      ]}>
       <Text style={[styles.label, disabled && styles.disabledLabel]}>{label}</Text>
     </Pressable>
   );
@@ -27,28 +26,28 @@ export function SetupButton({ label, style, disabled, ...props }: SetupButtonPro
 
 const styles = StyleSheet.create({
   button: {
-    width: "100%",
+    width: '100%',
     minHeight: 55,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: radii.pill,
-    backgroundColor: "#000000",
+    backgroundColor: '#000000',
   },
   label: {
     fontFamily: fonts.semibold,
     fontSize: 17,
-    color: "#ffffff",
-    textAlign: "center",
+    color: '#ffffff',
+    textAlign: 'center',
   },
   dimmed: {
     opacity: 0.7,
   },
   disabled: {
-    backgroundColor: "#f4f4f2",
+    backgroundColor: '#f4f4f2',
   },
   disabledLabel: {
-    color: "#a1a19a",
+    color: '#a1a19a',
   },
 });

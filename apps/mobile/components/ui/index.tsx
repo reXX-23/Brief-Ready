@@ -1,16 +1,16 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import type { StyleProp, TextInputProps, ViewStyle } from "react-native";
-import { useTheme, useThemedStyles } from "@/theme/ThemeProvider";
-import { fonts, radii } from "@/theme/tokens";
-import type { ThemeColors, Tone } from "@/theme/tokens";
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import { fonts, radii } from '@/theme/tokens';
+import type { ThemeColors, Tone } from '@/theme/tokens';
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     button: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
       gap: 8,
       paddingHorizontal: 18,
       paddingVertical: 13,
@@ -25,7 +25,7 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.borderStrong,
     },
     btnGhost: {
-      backgroundColor: "transparent",
+      backgroundColor: 'transparent',
     },
     btnDanger: {
       backgroundColor: colors.dangerSoft,
@@ -52,9 +52,9 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.danger,
     },
     pill: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
       gap: 6,
       paddingHorizontal: 10,
       paddingVertical: 4,
@@ -71,7 +71,7 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 12,
     },
     segmented: {
-      flexDirection: "row",
+      flexDirection: 'row',
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
@@ -84,7 +84,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 8,
       paddingHorizontal: 14,
       borderRadius: radii.pill,
-      alignItems: "center",
+      alignItems: 'center',
     },
     segmentActive: {
       backgroundColor: colors.surfaceSubtle,
@@ -136,14 +136,14 @@ const createStyles = (colors: ThemeColors) =>
 export function Button({
   label,
   onPress,
-  variant = "primary",
+  variant = 'primary',
   disabled = false,
   icon,
   style,
 }: {
   label: string;
   onPress?: () => void;
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -157,25 +157,23 @@ export function Button({
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.button,
-        variant === "primary" && styles.btnPrimary,
-        variant === "secondary" && styles.btnSecondary,
-        variant === "ghost" && styles.btnGhost,
-        variant === "danger" && styles.btnDanger,
+        variant === 'primary' && styles.btnPrimary,
+        variant === 'secondary' && styles.btnSecondary,
+        variant === 'ghost' && styles.btnGhost,
+        variant === 'danger' && styles.btnDanger,
         disabled && styles.btnDisabled,
         pressed && !disabled && styles.pressed,
         style,
-      ]}
-    >
+      ]}>
       {icon}
       <Text
         style={[
           styles.btnText,
-          variant === "primary" && styles.btnPrimaryText,
-          variant === "secondary" && styles.btnSecondaryText,
-          variant === "ghost" && styles.btnSecondaryText,
-          variant === "danger" && styles.btnDangerText,
-        ]}
-      >
+          variant === 'primary' && styles.btnPrimaryText,
+          variant === 'secondary' && styles.btnSecondaryText,
+          variant === 'ghost' && styles.btnSecondaryText,
+          variant === 'danger' && styles.btnDangerText,
+        ]}>
         {label}
       </Text>
     </Pressable>
@@ -184,7 +182,7 @@ export function Button({
 
 export function Pill({
   children,
-  tone = "neutral",
+  tone = 'neutral',
   dot = false,
   style,
 }: {
@@ -197,7 +195,8 @@ export function Pill({
   const styles = useThemedStyles(createStyles);
   const palette = colors.tones[tone];
   return (
-    <View style={[styles.pill, { backgroundColor: palette.bg, borderColor: palette.border }, style]}>
+    <View
+      style={[styles.pill, { backgroundColor: palette.bg, borderColor: palette.border }, style]}>
       {dot && <View style={[styles.dot, { backgroundColor: palette.dot }]} />}
       <Text style={[styles.pillText, { color: palette.text }]} numberOfLines={1}>
         {children}
@@ -228,9 +227,10 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(option.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={[styles.segmentItem, active && styles.segmentActive]}
-          >
-            <Text style={[styles.segmentText, active && styles.segmentActiveText]}>{option.label}</Text>
+            style={[styles.segmentItem, active && styles.segmentActive]}>
+            <Text style={[styles.segmentText, active && styles.segmentActiveText]}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}

@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
-import type { TextInputProps } from "react-native";
-import { AppInput } from "@/components/ui";
-import { fonts } from "@/theme/tokens";
+import { StyleSheet, Text, View } from 'react-native';
+import type { TextInputProps } from 'react-native';
+import { AppInput } from '@/components/ui';
+import { fonts } from '@/theme/tokens';
 
 export function SetupInput({
   label,
@@ -26,20 +26,20 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
     fontSize: 14,
-    color: "#000000",
+    color: '#000000',
   },
   input: {
     fontFamily: fonts.semibold,
-    backgroundColor: "#ffffff",
-    borderColor: "#000000",
+    backgroundColor: '#ffffff',
+    borderColor: '#000000',
     borderWidth: 2,
     borderRadius: 10,
     minHeight: 52,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: "#141413",
+    color: '#141413',
   },
   inputError: {
-    borderColor: "#dc2626",
+    borderColor: '#dc2626',
   },
 });

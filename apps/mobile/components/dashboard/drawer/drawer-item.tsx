@@ -6,7 +6,11 @@ import { fonts, radii } from '@/theme/tokens';
 import type { ThemeColors } from '@/theme/tokens';
 
 export function DrawerItem({
-  label, icon, active = false, expanded, onPress,
+  label,
+  icon,
+  active = false,
+  expanded,
+  onPress,
 }: {
   label: string;
   icon: IconName;
@@ -23,7 +27,9 @@ export function DrawerItem({
       accessibilityState={{ selected: active, ...(expanded !== undefined ? { expanded } : {}) }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, active && styles.active, pressed && styles.pressed]}>
-      <View style={styles.icon}><Icon name={icon} size={19} color={color} /></View>
+      <View style={styles.icon}>
+        <Icon name={icon} size={19} color={color} />
+      </View>
       <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
       {expanded !== undefined ? (
         <View style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}>
@@ -34,11 +40,19 @@ export function DrawerItem({
   );
 }
 
-const createStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, borderRadius: radii.md },
-  icon: { width: 24, alignItems: 'center' },
-  label: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
-  active: { backgroundColor: isDark ? '#36383c' : '#e9ebef' },
-  activeLabel: { color: colors.foreground, fontFamily: fonts.heading },
-  pressed: { opacity: 0.65 },
-});
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 12,
+      borderRadius: radii.md,
+    },
+    icon: { width: 24, alignItems: 'center' },
+    label: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
+    active: { backgroundColor: isDark ? '#36383c' : '#e9ebef' },
+    activeLabel: { color: colors.foreground, fontFamily: fonts.heading },
+    pressed: { opacity: 0.65 },
+  });

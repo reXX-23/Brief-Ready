@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Edge } from "react-native-safe-area-context";
-import { useTheme } from "@/theme/ThemeProvider";
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Edge } from 'react-native-safe-area-context';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export type SafeScreenProps = {
   children: ReactNode;
@@ -21,7 +21,7 @@ export type SafeScreenProps = {
  */
 export function SafeScreen({
   children,
-  edges = ["top", "bottom", "left", "right"],
+  edges = ['top', 'bottom', 'left', 'right'],
   backgroundColor,
   scrollable = false,
   maxWidth = 720,
@@ -42,8 +42,7 @@ export function SafeScreen({
             styles.scrollContent,
             { paddingBottom: Math.max(24, insets.bottom + 16) },
             contentContainerStyle,
-          ]}
-        >
+          ]}>
           <View style={[styles.centered, { maxWidth }]}>{children}</View>
         </ScrollView>
       </SafeAreaView>
@@ -52,7 +51,9 @@ export function SafeScreen({
 
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: bg }, style]}>
-      <View style={[styles.flex, styles.centered, { maxWidth }, contentContainerStyle]}>{children}</View>
+      <View style={[styles.flex, styles.centered, { maxWidth }, contentContainerStyle]}>
+        {children}
+      </View>
     </SafeAreaView>
   );
 }
@@ -63,14 +64,14 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-    width: "100%",
+    width: '100%',
   },
   scrollContent: {
     flexGrow: 1,
-    alignItems: "center",
+    alignItems: 'center',
   },
   centered: {
-    width: "100%",
-    alignSelf: "center",
+    width: '100%',
+    alignSelf: 'center',
   },
 });
