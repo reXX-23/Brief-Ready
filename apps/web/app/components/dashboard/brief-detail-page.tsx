@@ -154,6 +154,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   }
 
   function removeStatus(label: string) {
+    if (["confirmed", "unclear", "missing"].includes(label.toLowerCase())) return Promise.resolve(false);
     const operation = updateQueue.current.then(async () => {
       const current = latestBrief.current;
       const currentQuestions = getBriefQuestions(current);

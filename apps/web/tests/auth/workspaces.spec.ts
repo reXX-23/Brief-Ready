@@ -285,7 +285,7 @@ test("status selection updates immediately and restores the saved value on failu
   await page.getByRole("dialog").getByLabel("Detail title", { exact: false }).fill("Goal");
   await page.getByRole("dialog").getByRole("button", { name: "Add detail", exact: true }).click();
   const trigger = page.getByRole("button", { name: "Change status for Goal", exact: true });
-  await expect(trigger).toContainText("Draft");
+  await expect(trigger).toContainText("Unclear");
   let releaseSave!: () => void;
   const gate = new Promise<void>((resolve) => { releaseSave = resolve; });
   const pattern = "**/api/auth/workspaces/*/briefs/*";
@@ -300,7 +300,7 @@ test("status selection updates immediately and restores the saved value on failu
     await expect(page.getByRole("menu", { name: "Status", exact: true })).toHaveCount(0);
     await expect(page.locator('[data-state="saving"]')).toHaveText("Saving…");
   } finally { releaseSave(); }
-  await expect(trigger).toContainText("Draft");
+  await expect(trigger).toContainText("Unclear");
   await expect(trigger.locator("..").getByRole("alert")).toContainText("Could not save.");
   await page.unroute(pattern);
   await page.getByRole("button", { name: "Retry", exact: true }).click();
@@ -323,7 +323,7 @@ test("status options can be created and deleted from hover actions without delet
   await menu.getByRole("menuitem", { name: "Add new", exact: true }).click();
   const create = page.getByRole("dialog", { name: "New status", exact: true });
   await create.getByLabel("Status name", { exact: true }).fill("In review");
-  await create.getByLabel("Progress", { exact: true }).selectOption("in-progress");
+  await create.getByLabel("Status value", { exact: true }).selectOption("in-progress");
   const pattern = "**/api/auth/workspaces/*/briefs/*";
   await page.route(pattern, (route) => route.fulfill({ status: 503, json: { message: "The server needs an update before status options can be created or deleted. Your changes have not been saved." } }));
   await create.getByRole("button", { name: "Create status", exact: true }).click();
@@ -345,14 +345,14 @@ test("status options can be created and deleted from hover actions without delet
   await menu.getByRole("menuitem", { name: "Actions for In review", exact: true }).click();
   await menu.getByRole("menuitem", { name: "Delete In review", exact: true }).click();
   const confirmation = page.getByRole("dialog", { name: "Delete status?", exact: true });
-  await expect(confirmation).toContainText('move to "Draft"');
+  await expect(confirmation).toContainText('move to "Unclear"');
   await confirmation.getByRole("button", { name: "Delete status", exact: true }).click();
   await expect(confirmation).toHaveCount(0);
-  await expect(trigger).toContainText("Draft");
+  await expect(trigger).toContainText("Unclear");
   await page.reload();
   await trigger.click();
   await expect(menu.getByRole("menuitemradio", { name: "In review", exact: true })).toHaveCount(0);
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(3);
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(6);
   await menu.getByRole("menuitemradio", { name: "Ready", exact: true }).hover();
   await menu.getByRole("menuitem", { name: "Actions for Ready", exact: true }).click();
   await menu.getByRole("menuitem", { name: "Delete Ready", exact: true }).click();
@@ -364,20 +364,20 @@ test("status options can be created and deleted from hover actions without delet
   await menu.getByRole("menuitem", { name: "Delete Draft", exact: true }).click();
   await confirmation.getByRole("button", { name: "Delete status", exact: true }).click();
   await expect(confirmation).toHaveCount(0);
-  await expect(trigger).toContainText("In progress");
+  await expect(trigger).toContainText("Unclear");
   await trigger.click();
-  await menu.getByRole("menuitemradio", { name: "In progress", exact: true }).hover();
-  await menu.getByRole("menuitem", { name: "Actions for In progress", exact: true }).click();
-  await expect(menu.getByRole("menuitem", { name: "Delete In progress", exact: true })).toBeDisabled();
+  await menu.getByRole("menuitemradio", { name: "Unclear", exact: true }).hover();
+  await menu.getByRole("menuitem", { name: "Actions for Unclear", exact: true }).click();
+  await expect(menu.getByRole("menuitem", { name: "Delete Unclear", exact: true })).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Add detail", exact: true }).click();
   const detailDialog = page.getByRole("dialog", { name: "Add detail", exact: true });
-  await expect(detailDialog.getByLabel("Status", { exact: true })).toHaveValue("In progress");
+  await expect(detailDialog.getByLabel("Status", { exact: true })).toHaveValue("Unclear");
   await detailDialog.getByLabel("Detail title", { exact: false }).fill("Second detail");
   await detailDialog.getByRole("button", { name: "Add detail", exact: true }).click();
   await expect(detailDialog).toHaveCount(0);
   await page.getByRole("button", { name: "Change status for Second detail", exact: true }).click();
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(1);
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(4);
   await expect(menu.getByRole("menuitemradio", { name: "Draft", exact: true })).toHaveCount(0);
 });
 
@@ -694,4 +694,25 @@ test("detail rows and columns resize with pointer and keyboard and reset safely"
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.setViewportSize({ width: 375, height: 812 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+
+test("requirement statuses survive reload without inferring confirmation from notes", async ({ page }) => {
+  await login(page);
+  await manualBrief(page, "Requirement review");
+  await page.getByRole("button", { name: "Add to brief", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Add table", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Add detail", exact: true });
+  await dialog.getByLabel("Detail title", { exact: false }).fill("Delivery date");
+  await dialog.getByLabel("Notes", { exact: true }).fill("Client asked for ASAP");
+  await dialog.getByRole("button", { name: "Add detail", exact: true }).click();
+  const trigger = page.getByRole("button", { name: "Change status for Delivery date", exact: true });
+  await expect(trigger).toContainText("Unclear");
+  for (const label of ["Confirmed", "Missing", "Unclear"]) {
+    await trigger.click();
+    await page.getByRole("menuitemradio", { name: label, exact: true }).click();
+    await expect(page.locator('[data-state="saved"]')).toHaveText("All changes saved");
+    await page.reload();
+    await expect(trigger).toContainText(label);
+  }
 });

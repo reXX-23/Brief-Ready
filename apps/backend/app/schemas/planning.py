@@ -101,6 +101,9 @@ class BriefEdit(StrictModel):
         }:
             raise ValueError("Unsupported pill color")
         if self.action == "set_detail_status" and self.value not in {
+            "confirmed",
+            "unclear",
+            "missing",
             "draft",
             "in-progress",
             "ready",

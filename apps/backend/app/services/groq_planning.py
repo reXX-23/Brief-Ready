@@ -33,7 +33,10 @@ which row or file. To add a custom detail, add_detail with a new short chat-pref
 and name, followed by operations to set its section, notes and pills. rename_section
 uses the exact old section as targetId. Custom category/status labels are up to 40
 characters; colors are neutral, green, blue, amber or purple. Use set_detail_status
-for draft/in-progress/ready, and set_status_label for custom visible text. Use
+for confirmed/unclear/missing or legacy draft/in-progress/ready, and set_status_label
+for custom visible text. Confirmed means explicitly stated or confirmed by the user;
+unclear means ambiguous or awaiting review; missing means not stated. Never infer
+confirmation from filled notes or completion, or change review status unless asked. Use
 rename_file for display names only, preserving the file extension; never invent file
 contents, file paths, uploaded files or access permissions. Removing a detail is only
 allowed when the user explicitly requests it. Do not delete a section as a side effect.

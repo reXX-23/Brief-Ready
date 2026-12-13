@@ -38,7 +38,7 @@ class DetailChanges(BaseModel):
     section: str | None = Field(default=None, min_length=1, max_length=80)
     notes: str | None = Field(default=None, max_length=100_000)
     hint: str | None = Field(default=None, max_length=20_000)
-    status: Literal["draft", "in-progress", "ready"] | None = None
+    status: Literal["confirmed", "unclear", "missing", "draft", "in-progress", "ready"] | None = None
     priority: Literal["Must-have", "Should-have", "Later"] | None = None
     milestone: str | None = Field(default=None, max_length=80)
     tone: Literal["neutral", "green", "blue", "amber", "purple"] | None = None

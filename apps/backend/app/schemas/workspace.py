@@ -49,7 +49,7 @@ class BriefQuestion(BaseModel):
     label: str = Field(max_length=300)
     hint: str = Field(default="", max_length=20_000)
     tone: Literal["neutral", "green", "blue", "amber", "purple"] | None = None
-    status: Literal["draft", "in-progress", "ready"] | None = None
+    status: Literal["confirmed", "unclear", "missing", "draft", "in-progress", "ready"] | None = None
     pillLabel: str | None = Field(default=None, max_length=40)
     statusLabel: str | None = Field(default=None, max_length=40)
     priorityLabel: str | None = Field(default=None, max_length=40)
@@ -75,7 +75,7 @@ class BriefQuestion(BaseModel):
 class BriefStatusOption(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     label: str = Field(min_length=1, max_length=40)
-    status: Literal["draft", "in-progress", "ready"]
+    status: Literal["confirmed", "unclear", "missing", "draft", "in-progress", "ready"]
 
 
 class BriefColumnLabels(BaseModel):

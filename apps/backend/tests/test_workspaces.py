@@ -530,6 +530,28 @@ def test_invalid_column_labels_are_rejected(workspace_client, labels):
     assert not state["versions"]
 
 
+@pytest.mark.parametrize("status", ["confirmed", "unclear", "missing"])
+def test_requirement_status_survives_save_and_reload(workspace_client, status):
+    client, _ = workspace_client
+    payload = brief(
+        questions=[question(status="unclear")],
+        answers={"question-1": "A populated answer does not confirm scope"},
+        statusOptions=[{"label": status.title(), "status": status}],
+    )
+    response = client.post(f"{BASE}/briefs", json=payload)
+    assert response.status_code == 201
+    document = response.json()
+    document["questions"][0]["status"] = status
+    saved = client.put(
+        f"{BASE}/briefs/{payload['id']}",
+        json={"document": document, "expectedVersion": 1},
+    )
+    assert saved.status_code == 200
+    reloaded = client.get(BASE).json()["briefs"][0]
+    assert reloaded["questions"][0]["status"] == status
+    assert reloaded["statusOptions"] == payload["statusOptions"]
+
+
 @pytest.mark.parametrize(
     "options",
     [
