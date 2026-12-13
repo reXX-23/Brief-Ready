@@ -5,7 +5,7 @@
 Copy the MCP server URL above into your platform's remote MCP settings, then sign in with BriefReady through OAuth.
 
 <p align="center">
-  <img src="apps/web/public/Bold%20Orange%20Geometric%20B%20Logo.png" alt="BriefReady orange B logo" width="160" height="160" />
+  <img src="apps/web/public/briefready-icon.png" alt="BriefReady orange B icon" width="112" height="112" />
 </p>
 
 <h1 align="center">BriefReady</h1>
