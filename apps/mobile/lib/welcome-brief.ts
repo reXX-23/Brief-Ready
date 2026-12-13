@@ -34,7 +34,7 @@ const lessons = [
   [
     'Planning and sharing',
     'Start with an idea on Home',
-    'Tap Ask BriefReady on Home to expand the composer. Enter your idea, optionally attach a text source, and use the orange button to prepare an application plan. Inside a plan, Brief details shows its outline and Customize chat lets you request changes. The planning workspace is labeled Demo.',
+    'Tap Ask BriefReady on Home to expand the composer. Enter your idea, optionally attach a text source, and use the orange button to prepare a brief. When preparation finishes, your brief opens directly in the details editor. Open saved briefs from the Briefs page to review and edit them.',
   ],
   [
     'Planning and sharing',

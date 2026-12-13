@@ -182,11 +182,7 @@ export function DashboardTopBar({
                     key={b.id}
                     onPress={() => {
                       closeDrawer(() =>
-                        router.push(
-                          b.planning
-                            ? `/(dashboard)/briefs/${encodeURIComponent(b.id)}/plan`
-                            : `/(dashboard)/briefs/${encodeURIComponent(b.id)}`
-                        )
+                        router.push(`/(dashboard)/briefs/${encodeURIComponent(b.id)}`)
                       );
                     }}
                     style={styles.subRow}

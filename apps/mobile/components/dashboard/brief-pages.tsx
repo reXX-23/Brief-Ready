@@ -12,7 +12,8 @@ import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { PageHeading } from '@/components/shared/page-heading';
 
 export function BriefPages() {
-  const { workspace, save } = useWorkspace();
+  const { workspace, save, cloudReady, cloudLoading, workspaceList, cloudId, refresh } =
+    useWorkspace();
   const router = useRouter();
   const { colors } = useTheme();
   const iconColor = colors.textSecondary;
@@ -38,7 +39,9 @@ export function BriefPages() {
   }
 
   function openWelcomeGuide() {
-    const existing = workspace.briefs.find((brief) => brief.templateName === 'Welcome guide');
+    const existing = workspace.briefs.find(
+      (brief) => brief.templateName === 'Welcome guide' || brief.title === 'Welcome to BriefReady'
+    );
     if (existing) {
       openBrief(existing);
       return;
@@ -52,16 +55,28 @@ export function BriefPages() {
   }
 
   function openBrief(brief: Brief) {
-    router.push(
-      brief.planning
-        ? `/(dashboard)/briefs/${encodeURIComponent(brief.id)}/plan`
-        : `/(dashboard)/briefs/${encodeURIComponent(brief.id)}`
-    );
+    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}`);
   }
 
   return (
     <View style={styles.container}>
       <PageHeading title="Briefs" />
+      <View style={styles.workspaces}>
+        {workspaceList.map((item) => (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: item.id === cloudId }}
+            disabled={cloudLoading}
+            onPress={() => void refresh(item.id)}
+            style={[
+              styles.workspaceChip,
+              item.id === cloudId && { backgroundColor: colors.surfaceMuted },
+            ]}>
+            <Text style={styles.description}>{item.name}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View>
         <View style={styles.sectionHeader}>
           <Pressable
@@ -69,7 +84,7 @@ export function BriefPages() {
             accessibilityRole="button"
             accessibilityState={{ expanded: listOpen }}
             style={styles.sectionToggle}>
-            <Text style={styles.sectionLabel}>Private</Text>
+            <Text style={styles.sectionLabel}>{workspace.name}</Text>
             <View style={{ transform: [{ rotate: listOpen ? '0deg' : '-90deg' }] }}>
               <Icon name="chevron" size={13} color={iconColor} />
             </View>
@@ -83,6 +98,7 @@ export function BriefPages() {
             <Icon name="more" size={18} color={iconColor} />
           </Pressable>
           <Pressable
+            disabled={!cloudReady || cloudLoading}
             onPress={() => setNewOpen(true)}
             accessibilityRole="button"
             accessibilityLabel="Create a new brief"
@@ -146,7 +162,7 @@ export function BriefPages() {
               </View>
             );
           })}
-        {listOpen && briefs.length === 0 && (
+        {listOpen && cloudReady && !cloudLoading && briefs.length === 0 && (
           <View style={styles.empty}>
             <Icon name="brief" size={28} color={colors.textMuted} />
             <Text style={styles.description}>Your briefs will appear here.</Text>
@@ -167,6 +183,15 @@ export function BriefPages() {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     container: { gap: 16 },
+    workspaces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    workspaceChip: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      minHeight: 40,
+      paddingHorizontal: 12,
+      justifyContent: 'center',
+    },
     sectionLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
     sectionHeader: { flexDirection: 'row', alignItems: 'center' },
     sectionToggle: { flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4 },

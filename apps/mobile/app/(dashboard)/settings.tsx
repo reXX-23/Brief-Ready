@@ -48,8 +48,9 @@ export default function SettingsScreen() {
 
   function openGuide() {
     const guide =
-      workspace.briefs.find((brief) => brief.templateName === 'Welcome guide') ??
-      createWelcomeBrief();
+      workspace.briefs.find(
+        (brief) => brief.templateName === 'Welcome guide' || brief.title === 'Welcome to BriefReady'
+      ) ?? createWelcomeBrief();
     if (
       !workspace.briefs.some((brief) => brief.id === guide.id) &&
       !save({ briefs: [guide, ...workspace.briefs] })

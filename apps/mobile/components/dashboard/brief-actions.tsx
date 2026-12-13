@@ -11,7 +11,7 @@ import { fonts, type ThemeColors } from '@/theme/tokens';
 
 export function BriefActions({ brief, compact = false }: { brief: Brief; compact?: boolean }) {
   const router = useRouter();
-  const { workspace, save } = useWorkspace();
+  const { workspace, save, cloudLoading, cloudError } = useWorkspace();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const afterDismiss = useRef<(() => void) | null>(null);
@@ -20,7 +20,12 @@ export function BriefActions({ brief, compact = false }: { brief: Brief; compact
   const [error, setError] = useState('');
   function persist(briefs: Brief[]) {
     if (!save({ briefs })) {
-      setError('Your changes could not be saved. Please try again.');
+      setError(
+        cloudLoading
+          ? 'Your briefs are refreshing. Wait a moment, then try again.'
+          : cloudError ||
+              'Your workspace has not loaded yet. Close this sheet and retry loading your briefs.'
+      );
       return;
     }
     setMode(null);
@@ -89,11 +94,7 @@ export function BriefActions({ brief, compact = false }: { brief: Brief; compact
         }}>
         {mode === 'menu' && (
           <>
-            <Button
-              label={brief.planning ? 'Continue planning' : 'Edit brief'}
-              variant="secondary"
-              onPress={() => navigate(brief.planning ? '/plan' : '')}
-            />
+            <Button label="Edit brief" variant="secondary" onPress={() => navigate()} />
             <Button
               label="Preview brief"
               variant="secondary"
@@ -116,7 +117,7 @@ export function BriefActions({ brief, compact = false }: { brief: Brief; compact
                   {
                     ...brief,
                     id: generateId(),
-                    title: `${brief.title} (Copy)`,
+                    title: `${brief.title.slice(0, 153)} (Copy)`,
                     createdAt: now,
                     updatedAt: now,
                   },

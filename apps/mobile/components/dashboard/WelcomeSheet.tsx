@@ -26,8 +26,9 @@ export function WelcomeSheet() {
   function openGuide() {
     if (createdId.current) return;
     const brief =
-      workspace.briefs.find((item) => item.templateName === 'Welcome guide') ??
-      createWelcomeBrief();
+      workspace.briefs.find(
+        (item) => item.templateName === 'Welcome guide' || item.title === 'Welcome to BriefReady'
+      ) ?? createWelcomeBrief();
     if (
       !workspace.briefs.some((item) => item.id === brief.id) &&
       !save({ briefs: [brief, ...workspace.briefs] })

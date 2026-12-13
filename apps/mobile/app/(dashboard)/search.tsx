@@ -129,11 +129,7 @@ export default function SearchScreen() {
               accessibilityLabel={`Open ${item.title || 'Untitled brief'}, ${item.category}`}
               onPress={() => {
                 Keyboard.dismiss();
-                router.push(
-                  item.planning
-                    ? `/(dashboard)/briefs/${encodeURIComponent(item.id)}/plan`
-                    : `/(dashboard)/briefs/${encodeURIComponent(item.id)}`
-                );
+                router.push(`/(dashboard)/briefs/${encodeURIComponent(item.id)}`);
               }}
               style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
               <View style={styles.briefIcon}>
