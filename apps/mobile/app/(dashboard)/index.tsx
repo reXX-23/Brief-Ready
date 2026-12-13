@@ -9,6 +9,7 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { DashboardTopBar } from '@/components/dashboard/DashboardChrome';
 import { WelcomeSheet } from '@/components/dashboard/WelcomeSheet';
+import { HomeGreeting } from '@/components/dashboard/HomeGreeting';
 import { Icon } from '@/components/icons/Icon';
 import { AppKeyboardAvoidingView } from '@/components/layout/KeyboardController';
 import { SafeScreen } from '@/components/layout/SafeScreen';
@@ -28,7 +29,7 @@ export default function DashboardHomeScreen() {
 
 function DashboardHomeContent() {
   const router = useRouter();
-  const { workspace, profile, save } = useWorkspace();
+  const { workspace, save } = useWorkspace();
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [request, setRequest] = useState('');
@@ -63,8 +64,6 @@ function DashboardHomeContent() {
     opacity: expansion.value,
     transform: [{ translateY: (1 - expansion.value) * 8 }],
   }));
-
-  const firstName = profile.name.trim().split(/\s+/)[0] || 'there';
 
   async function handleUploadSource() {
     try {
@@ -120,13 +119,8 @@ function DashboardHomeContent() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}>
           <Pressable onPress={Keyboard.dismiss} accessible={false} style={styles.dismissWrap}>
-            {/* Personalized Greeting */}
             <View style={styles.greeting}>
-              <Text style={styles.greetingLine}>
-                Hi {firstName}
-                <Text style={styles.greetingDot}>.</Text>
-              </Text>
-              <Text style={styles.greetingSub}>What will you brief next?</Text>
+              <HomeGreeting />
             </View>
           </Pressable>
         </ScrollView>
@@ -240,25 +234,9 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 24,
+      paddingTop: 72,
+      paddingBottom: 24,
       gap: 2,
-    },
-    greetingLine: {
-      fontFamily: fonts.heading,
-      fontSize: 30,
-      color: colors.foreground,
-      letterSpacing: -0.6,
-      textAlign: 'center',
-    },
-    greetingDot: {
-      color: colors.accent,
-    },
-    greetingSub: {
-      fontFamily: fonts.heading,
-      fontSize: 28,
-      color: colors.foreground,
-      letterSpacing: -0.6,
-      textAlign: 'center',
     },
     composerCard: {
       backgroundColor: isDark ? colors.surface : '#ffffff',
