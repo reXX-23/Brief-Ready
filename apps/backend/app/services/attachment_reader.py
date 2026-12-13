@@ -10,6 +10,7 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import Settings
+from app.services.groq_keys import with_groq_keys
 from app.services.workspace_files import BUCKET, WorkspaceFiles
 
 MAX_TEXT = 40_000
@@ -48,6 +49,17 @@ def document_text(content: bytes, mime: str) -> str:
 
 
 async def media_text(client: httpx.AsyncClient, settings: Settings, file: dict, content: bytes):
+    return await with_groq_keys(
+        settings,
+        lambda key: media_text_once(
+            client, settings.model_copy(update={"groq_api_key": key}), file, content
+        ),
+    )
+
+
+async def media_text_once(
+    client: httpx.AsyncClient, settings: Settings, file: dict, content: bytes
+):
     if not settings.groq_api_key:
         raise HTTPException(503, "Image and audio reading requires GROQ_API_KEY on the backend.")
     headers = {"Authorization": f"Bearer {settings.groq_api_key.get_secret_value()}"}

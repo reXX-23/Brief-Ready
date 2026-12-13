@@ -27,6 +27,22 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("GROQ_API_KEY", "BRIEFREADY_GROQ_API_KEY")
     )
+    groq_api_key_1: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY_1", "BRIEFREADY_GROQ_API_KEY_1")
+    )
+    groq_api_key_2: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY_2", "BRIEFREADY_GROQ_API_KEY_2")
+    )
+    groq_api_key_3: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY_3", "BRIEFREADY_GROQ_API_KEY_3")
+    )
+    groq_api_key_4: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY_4", "BRIEFREADY_GROQ_API_KEY_4")
+    )
+    groq_api_key_5: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY_5", "BRIEFREADY_GROQ_API_KEY_5")
+    )
+    groq_key_timeout_seconds: float = Field(default=60, gt=0, le=60)
     groq_model: str = "openai/gpt-oss-120b"
     groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
     groq_transcription_model: str = "whisper-large-v3-turbo"
@@ -55,7 +71,21 @@ class Settings(BaseSettings):
         ),
     )
 
-    @field_validator("groq_api_key", "adaption_api_key")
+    @property
+    def groq_api_keys(self) -> list[SecretStr]:
+        # The legacy variable remains a fallback for slot 1, rather than a sixth key.
+        candidates = [self.groq_api_key_1 or self.groq_api_key]
+        candidates.extend(getattr(self, f"groq_api_key_{slot}") for slot in range(2, 6))
+        unique: dict[str, SecretStr] = {}
+        for key in candidates:
+            if key:
+                unique.setdefault(key.get_secret_value(), key)
+        return list(unique.values())
+
+    @field_validator(
+        "groq_api_key", "groq_api_key_1", "groq_api_key_2", "groq_api_key_3",
+        "groq_api_key_4", "groq_api_key_5", "adaption_api_key",
+    )
     @classmethod
     def normalize_planning_key(cls, value: SecretStr | None) -> SecretStr | None:
         key = value.get_secret_value().strip() if value else ""

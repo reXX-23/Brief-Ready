@@ -1,20 +1,22 @@
 .br-editor {
   --br-bg: #f8f7f5;
   --br-surface: #fff;
-  --br-fg: #191919;
-  --br-muted: #77736e;
-  --br-border: #e9e6e1;
+  --br-fg: #171717;
+  --br-muted: #58544e;
+  --br-border: #d7d3cd;
   --br-soft: #eeece8;
   --br-accent: #e87542;
   box-sizing: border-box;
   background: var(--br-bg);
   color: var(--br-fg);
   font:
-    14px/1.5 "BriefReady Dazzed",
+    600 14px/1.5 "BriefReady Dazzed",
     Arial,
     sans-serif;
   padding: 24px;
   max-width: 1120px;
+  width: 100%;
+  min-width: 0;
   margin: auto;
   min-height: 360px;
 }
@@ -30,6 +32,25 @@
 .br-editor *,
 .br-dialog * {
   box-sizing: border-box;
+}
+.br-editor strong,
+.br-dialog strong {
+  font-weight: 600;
+}
+.br-editor svg,
+.br-dialog svg {
+  flex-shrink: 0;
+}
+.br-arrow-right,
+.br-arrow-out {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.br-arrow-right {
+  transform: rotate(90deg);
+}
+.br-arrow-out {
+  transform: rotate(45deg);
 }
 .br-editor button,
 .br-editor input,
@@ -102,18 +123,11 @@ button {
   align-items: flex-start;
   gap: 20px;
 }
-.br-eyebrow {
-  color: var(--br-muted);
-  font-size: 10px;
-  letter-spacing: 1.6px;
-  font-weight: 600;
-  margin: 0 0 8px;
-}
 .br-project-heading h1 {
   font-size: clamp(24px, 4vw, 34px);
   line-height: 1.2;
   letter-spacing: -1.2px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 0 0 10px;
   overflow-wrap: anywhere;
 }
@@ -125,6 +139,9 @@ button {
   overflow-wrap: anywhere;
 }
 .br-edit-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
   background: none;
   border: 0;
@@ -197,6 +214,9 @@ button {
   gap: 3px;
 }
 .br-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 0;
   border-radius: 100px;
   background: none;
@@ -221,7 +241,7 @@ button {
   background: var(--br-fg);
   color: var(--br-bg);
   font-size: 13px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -229,6 +249,16 @@ button {
   background: var(--br-surface);
   border-color: var(--br-border);
   color: var(--br-fg);
+}
+.br-editor .br-button:disabled,
+.br-dialog .br-button:disabled {
+  background: var(--br-soft);
+  border-color: var(--br-border);
+  color: var(--br-muted);
+  opacity: 1;
+}
+.br-button:not(:disabled):hover {
+  box-shadow: 0 2px 6px #00000014;
 }
 .br-button-danger {
   background: #a73b30;
@@ -260,7 +290,7 @@ button {
 }
 .br-section-title h2 {
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.4px;
   margin: 0;
   overflow-wrap: anywhere;
@@ -280,6 +310,9 @@ button {
   padding: 5px;
 }
 .br-add-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 0;
   background: none;
   color: var(--br-muted);
@@ -287,7 +320,10 @@ button {
   padding: 6px;
 }
 .br-table-scroll {
+  --br-border: #c7c3bd;
+  position: relative;
   overflow-x: auto;
+  max-width: 100%;
   border: 1px solid var(--br-border);
   border-radius: 13px;
   background: var(--br-surface);
@@ -300,7 +336,7 @@ button {
   table-layout: fixed;
 }
 .br-table thead {
-  background: color-mix(in srgb, var(--br-bg) 75%, var(--br-surface));
+  background: color-mix(in srgb, var(--br-soft) 85%, var(--br-surface));
 }
 .br-table th,
 .br-table td {
@@ -311,14 +347,14 @@ button {
   vertical-align: middle;
 }
 .br-table thead th {
-  font-weight: 500;
-  color: var(--br-muted);
+  font-weight: 600;
+  color: var(--br-fg);
   font-size: 11px;
   padding-top: 10px;
   padding-bottom: 10px;
 }
-.br-table tr:last-child td,
-.br-table tr:last-child th {
+.br-table tbody tr:last-child td,
+.br-table tbody tr:last-child th {
   border-bottom: 0;
 }
 .br-table th:last-child,
@@ -329,7 +365,7 @@ button {
 }
 .br-table th:first-child {
   width: 23%;
-  font-weight: 400;
+  font-weight: 600;
 }
 .br-table th:nth-child(2) {
   width: 28%;
@@ -352,14 +388,14 @@ button {
   gap: 9px;
   align-items: flex-start;
   padding: 0;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
 .br-document-icon {
   font-size: 18px;
   line-height: 1.1;
-  font-weight: 400;
+  font-weight: 600;
 }
 .br-notes {
   display: -webkit-box;
@@ -369,7 +405,7 @@ button {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--br-muted);
+  color: var(--br-fg);
   text-align: left;
   font-size: 12px !important;
   white-space: pre-wrap;
@@ -436,7 +472,7 @@ button {
   background: var(--br-surface);
   color: var(--br-fg);
   font:
-    13px/1.5 "BriefReady Dazzed",
+    600 13px/1.5 "BriefReady Dazzed",
     Arial,
     sans-serif;
   box-shadow: 0 8px 30px #0003;
@@ -546,7 +582,7 @@ button {
 .br-empty h2 {
   color: var(--br-fg);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .br-cards {
   display: grid;
@@ -591,7 +627,7 @@ button {
 }
 .br-save-bar strong {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .br-save-bar p {
   font-size: 11px;
@@ -600,15 +636,17 @@ button {
 }
 .br-saved-links {
   justify-content: flex-end;
-  margin-top: 14px;
-  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 10px;
 }
-.br-saved-links button {
-  background: none;
-  border: 0;
-  color: var(--br-muted);
-  font-size: 12px !important;
-  padding: 5px;
+.br-saved-links .br-button {
+  min-height: 42px;
+  gap: 8px;
+  padding: 10px 16px;
+}
+[data-theme="dark"] .br-table-scroll {
+  --br-border: #514e48;
 }
 .br-error,
 .br-error-box {
@@ -633,6 +671,9 @@ button {
   padding: 5px 0;
 }
 .br-success {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: #39764b;
   font-size: 12px;
   padding-top: 10px;
@@ -651,11 +692,11 @@ button {
 .br-dialog {
   --br-bg: #f8f7f5;
   --br-surface: #fff;
-  --br-fg: #191919;
-  --br-muted: #77736e;
-  --br-border: #e9e6e1;
+  --br-fg: #171717;
+  --br-muted: #58544e;
+  --br-border: #d7d3cd;
   font:
-    13px/1.5 "BriefReady Dazzed",
+    600 13px/1.5 "BriefReady Dazzed",
     Arial,
     sans-serif;
   width: min(560px, calc(100% - 32px));
@@ -686,7 +727,7 @@ button {
 .br-dialog h2 {
   font-size: 20px;
   line-height: 1.25;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.5px;
   margin: 0;
 }
@@ -702,7 +743,7 @@ button {
   gap: 7px;
   margin-bottom: 16px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .br-field input,
 .br-field select,
@@ -714,7 +755,7 @@ button {
   color: var(--br-fg);
   padding: 10px 12px;
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 600;
   resize: vertical;
   min-width: 0;
 }
@@ -722,7 +763,7 @@ button {
   line-height: 1.6;
 }
 .br-field small {
-  font-weight: 400;
+  font-weight: 600;
   font-size: 10px;
   color: var(--br-muted);
 }
@@ -751,7 +792,7 @@ button {
 }
 .br-remove-name {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 [data-theme="dark"] .br-dialog {
   --br-bg: #171716;

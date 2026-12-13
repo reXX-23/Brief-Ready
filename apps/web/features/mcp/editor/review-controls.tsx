@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import Icon from "../../../app/components/shared/icons";
 
 export function ReviewButton({
   secondary = false,
@@ -46,7 +47,7 @@ export function ReviewPill({
       aria-label={label}
     >
       {children}
-      <span aria-hidden="true">⌄</span>
+      <Icon name="chevron" size={12} />
     </button>
   ) : (
     <span className={className}>{children}</span>
@@ -96,7 +97,7 @@ export function ReviewDialog({
             aria-label="Close dialog"
             onClick={onClose}
           >
-            ×
+            <Icon name="close" size={18} />
           </button>
         </header>
         {children}

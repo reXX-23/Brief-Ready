@@ -64,6 +64,22 @@ set your deployed frontend origin explicitly for production. Cookie credentials
 are disabled. Environment selection is metadata; it does not change CORS or debug
 automatically. Debug defaults to false.
 
+### Groq key failover
+
+Set `GROQ_API_KEY_1` through `GROQ_API_KEY_5` in the backend `.env` or the backend
+host's environment settings. Only configure the keys you need. Blank keys and
+duplicates are skipped. If key 1 is blank, the existing `GROQ_API_KEY` supplies
+that slot. Keys remain backend secrets and must never use `NEXT_PUBLIC_` names.
+
+Planning, image reading and audio transcription try each configured key in order.
+A failed request moves to the next key immediately. Each key has a total time
+budget of `BRIEFREADY_GROQ_KEY_TIMEOUT_SECONDS` (default 60, maximum 60 seconds),
+including connection time and planning's one structured-output retry. You can
+lower this setting for faster failover. Five stalled keys can take up to five
+minutes together. After the Groq keys fail, planning tries Adaption when configured,
+respecting `BRIEFREADY_PLANNING_PRIMARY_PROVIDER`. A successful key stops the chain.
+Restart the backend after editing environment settings.
+
 ## Checks
 
 ```powershell

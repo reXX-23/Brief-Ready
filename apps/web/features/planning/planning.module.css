@@ -253,6 +253,10 @@
 @media (max-width: 900px) { .panelDivider { display: none; } }
 
 .documentEditor { min-width: 0; margin: 0; padding: 0; border: 0; }
+.replyLoading { position: sticky; top: 72px; z-index: 4; height: 0; }
+.replyLoadingCard { display: grid; justify-items: center; gap: 12px; padding: 32px 24px; border: 1px solid #e7e2dc; border-radius: 16px; background: #faf9f7f5; box-shadow: 0 12px 40px #24201b12; backdrop-filter: blur(8px); }
+.replyLoadingCard > div { min-height: 80px; padding: 0; }
+.replyLoadingCard p { margin: 0; color: #292521; font-size: 14px; font-weight: 600; }
 .detailsPane { background: var(--workspace-background, #f8f6f4); }
 .templateLibrary { container-type: inline-size; }
 .templateLibrary > div { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 28px; }

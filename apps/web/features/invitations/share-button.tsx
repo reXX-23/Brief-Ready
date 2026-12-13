@@ -11,13 +11,13 @@ import styles from "./invitations.module.css";
 import Icon from "../../app/components/shared/icons";
 import BriefPreviewLink from "./brief-preview-link";
 
-export default function ShareButton({ workspaceId, briefId, owner = false }: { workspaceId: string; briefId?: string; owner?: boolean }) {
+export default function ShareButton({ workspaceId, briefId, owner = false, invitationBlockedReason }: { workspaceId: string; briefId?: string; owner?: boolean; invitationBlockedReason?: string | null }) {
   const [open, setOpen] = useState(false);
-  return <><Button variant="primary" shape="pill" className={styles.shareButton} onClick={() => setOpen(true)}><Icon name="share" size={17} />{briefId ? "Share brief" : "Invite members"}</Button>
-    {open && <ShareDialog workspaceId={workspaceId} briefId={briefId} owner={owner} onClose={() => setOpen(false)} />}</>;
+  return <><Button variant="primary" shape="pill" className={styles.shareButton} disabled={!!invitationBlockedReason} title={invitationBlockedReason ?? undefined} onClick={() => setOpen(true)}><Icon name="share" size={17} />{briefId ? "Share brief" : "Invite members"}</Button>
+    {open && <ShareDialog workspaceId={workspaceId} briefId={briefId} owner={owner} invitationBlockedReason={invitationBlockedReason} onClose={() => setOpen(false)} />}</>;
 }
 
-export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspaceId: string; briefId?: string; owner: boolean; onClose: () => void }) {
+export function ShareDialog({ workspaceId, briefId, owner, invitationBlockedReason, onClose }: { workspaceId: string; briefId?: string; owner: boolean; invitationBlockedReason?: string | null; onClose: () => void }) {
   const resultId = useId();
   const { data: user } = useAuthUser();
   const client = useQueryClient();
@@ -36,6 +36,7 @@ export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspac
     <div className={styles.shareBody}>
     <div className={styles.scopeNote}><span className={styles.scopeIcon}><Icon name="lock" size={18} /></span><div><strong>{briefId ? "Only this brief" : "Workspace access"}</strong><p>{briefId ? "Guests access only this brief and its files. Other briefs stay private." : "Choose the access each invited member will have."}</p></div></div>
     <AsyncForm className={`${styles.form} ${styles.shareForm}`} onSubmit={async () => {
+      if (invitationBlockedReason) return;
       setCopied(false);
       await create.mutateAsync({ workspaceId, briefId, scope: briefId ? "brief" : "workspace", method, role, expiresInHours: hours }).catch(() => undefined);
     }}>
@@ -44,7 +45,8 @@ export function ShareDialog({ workspaceId, briefId, owner, onClose }: { workspac
       </select></label>
       <div className={styles.shareFields}><label>Access role<select value={role} onChange={(event) => setRole(event.target.value)} disabled={busy}><option value="viewer">Viewer</option><option value="editor">Editor</option>{!briefId && owner && <option value="admin">Admin</option>}</select></label>
       <label>Expires in<select value={hours} onChange={(event) => setHours(Number(event.target.value))} disabled={busy}><option value={1}>1 hour</option><option value={24}>24 hours</option><option value={168}>7 days</option></select></label></div>
-      <Button type="submit" shape="pill" className={styles.shareButton} aria-busy={create.isPending} disabled={busy}><Icon name="plus" size={16} />{create.isPending ? "Creating…" : "Create invitation"}</Button>
+      <Button type="submit" shape="pill" className={styles.shareButton} aria-busy={create.isPending} disabled={busy || !!invitationBlockedReason}><Icon name="plus" size={16} />{create.isPending ? "Creating…" : "Create invitation"}</Button>
+      {invitationBlockedReason && <p className={styles.error} role="status">{invitationBlockedReason}</p>}
       {create.error && <p className={styles.error} role="alert">{create.error.message}</p>}
       {create.data && <div className={`${styles.result} ${styles.shareResult}`} role="status">
         <label htmlFor={resultId}>{create.data.code ? "Invitation code" : "Invitation link"}</label><div className={styles.copyRow}><input id={resultId} readOnly value={value || ""} onFocus={(event) => event.target.select()} /><Button variant="secondary" shape="pill" onClick={async () => { try { await navigator.clipboard.writeText(value || ""); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Copied" : "Copy"}</Button></div>

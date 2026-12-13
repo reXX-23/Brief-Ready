@@ -21,7 +21,7 @@ import styles from "./brief-detail.module.css";
 import ShareButton from "../../../features/invitations/share-button";
 import { useAuthUser } from "../../../features/auth/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { invitationApi } from "../../../features/invitations/api";
+import { briefInvitationBlockedReason, invitationApi } from "../../../features/invitations/api";
 import BriefReadOnlyDetails from "./brief-read-only-details";
 import { detailStatus, getStatusOptions } from "./brief-detail-options";
 import type { BriefColumnLabels, BriefStatusOption } from "./workspace-types";
@@ -189,7 +189,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   }
 
   return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}>
-    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link><div className={styles.actions}><BriefPeople brief={draft} onContributorsChange={editing && !shared ? (members) => persist({ ...draft, members }) : undefined} />{!shared && !readOnly && (accessRole === "owner" || accessRole === "admin") && <ShareButton workspaceId={workspace.id} briefId={brief.id} owner={accessRole === "owner"} />}</div></div>}
+    {!embedded && <div className={styles.topBar}><Link href="/dashboard/briefs" className={styles.backToBriefs}><Icon name="arrow" size={15} />Back to briefs</Link><div className={styles.actions}><BriefPeople brief={draft} onContributorsChange={editing && !shared ? (members) => persist({ ...draft, members }) : undefined} />{!shared && !readOnly && (accessRole === "owner" || accessRole === "admin") && <ShareButton workspaceId={workspace.id} briefId={brief.id} owner={accessRole === "owner"} invitationBlockedReason={briefInvitationBlockedReason(draft)} />}</div></div>}
     <header className={styles.header}>
       <div><div className={styles.headerTitle}><h1>{editing ? <button type="button" className={styles.titleEdit} onClick={() => setProjectOpen(true)} title="Edit project title and background">{title || "Untitled brief"}</button> : title || "Untitled brief"}</h1>{(editing || viewingDetails) && <Pill tone={readOnly ? "neutral" : "green"} dot>{readOnly ? "View only" : shared ? "Shared brief · Editor" : "Editable brief"}</Pill>}</div><p>{readOnly ? "Open a detail to view its notes and attachments. You have read-only access." : editing ? "Click a detail to open its notes. Keep what helps and make it your own." : "Your project details, ready to review and share."}</p></div>
       <div className={styles.actions}>{!editing && <>{!readOnly && (embedded ? <button type="button" className={styles.secondary} onClick={() => setEmbeddedPreview(false)}><Icon name="compose" size={17} />Edit brief</button> : <Link href={detailHref} className={styles.secondary}><Icon name="compose" size={17} />Edit brief</Link>)}<button type="button" className={styles.primary} onClick={exportDocument}><Icon name="download" size={17} />Export brief</button></>}</div>

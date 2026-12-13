@@ -14,8 +14,8 @@ a hidden built-in pill without losing its value. All changes wait for Save.
 
 The client must support MCP Apps (`text/html;profile=mcp-app`). Unsupported
 clients receive the text draft and can use the normal tools after user approval.
-Claude's surrounding chat typography is unchanged; local Dazzed regular, medium
-and semibold fonts from `app/fonts/` are bundled into the
+Claude's surrounding chat typography is unchanged; the local Dazzed Semibold
+font from `app/fonts/` is bundled into the
 BriefReady panel, without external font requests.
 
 ## Implementation

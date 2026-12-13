@@ -41,7 +41,7 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
     const next = reducer(stateRef.current, action);
     stateRef.current = next; dispatch(action);
     if (persist) {
-      return persistRef.current(next.session).then((saved) => {
+      return Promise.resolve().then(() => persistRef.current(next.session)).catch(() => false).then((saved) => {
         const saveAction: Action = { type: "save-error", error: saved ? "" : "Your changes are still here, but could not be saved. Please try again." };
         stateRef.current = reducer(stateRef.current, saveAction); dispatch(saveAction);
         return saved;
@@ -62,7 +62,7 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
   }, [push]);
   const { id, request, category } = brief;
   useEffect(() => {
-    if (attempt === 0 && (initialSession.current?.plan || initialSession.current?.status === "error")) return;
+    if (attempt === 0 && (stateRef.current.session.plan || stateRef.current.session.status === "error")) return;
     const controller = new AbortController(); generation.current = controller;
     void provider.generate({ prompt: request, category }, controller.signal).then((result) => {
       if (!controller.signal.aborted) push({ type: "ready", plan: result.plan, model: result.model, edits: result.edits, editBatchId: result.editBatchId, message: message("assistant", result.reply) }, true);
@@ -85,14 +85,23 @@ export function usePlanningSession(brief: Brief, onPersist: (session: PlanningSe
   }, [provider, push, receiveRevision]);
   function edit(plan: ApplicationPlan, persist = true, manualEdits?: string[]) { if (!stateRef.current.chatPending) push({ type: "edit", plan, manualEdits }, persist); }
   async function send(instruction: string, retry = false, sourceMessageId?: string) {
-    const current = stateRef.current;
-    if (!current.session.plan || current.chatPending || proposalRef.current || applying.current || !instruction.trim()) return;
+    const plan = stateRef.current.session.plan;
+    if (!plan || stateRef.current.chatPending || applying.current || !instruction.trim()) return;
     if (/^(undo|restore|restore deleted content|undo the last chat change)[.!]?$/i.test(instruction.trim())) { await undo(); return; }
+    // Keep unapplied suggestions in the conversation instead of locking the composer.
+    // A new message works from the saved brief; changes still require explicit Apply.
+    const pending = proposalRef.current;
+    if (pending) {
+      proposalRef.current = null; setProposal(null);
+      void push({ type: "replace", session: { ...stateRef.current.session,
+        messages: [...stateRef.current.session.messages, { ...message("assistant", pending.reply), briefAction: "available" as const }].slice(-60) } });
+    }
+    chat.current?.abort();
     const controller = new AbortController(); chat.current = controller;
     const saved = await push({ type: "chat-start", instruction: instruction.trim(), message: retry ? undefined : { ...message("user", sourceMessageId ? "Add this suggestion to my brief." : instruction.trim()), sourceMessageId } }, true);
     if (!saved) { push({ type: "chat-failed", error: "Save your changes before asking AI to revise the plan." }); return; }
     try {
-      const revision = await provider.revise(current.session.plan, instruction, controller.signal);
+      const revision = await provider.revise(plan, instruction, controller.signal);
       if (!controller.signal.aborted) return receiveRevision(revision);
     } catch (error: unknown) { if (!controller.signal.aborted) push({ type: "chat-failed", error: error instanceof Error ? error.message : "This change could not be applied. Try again." }); }
   }

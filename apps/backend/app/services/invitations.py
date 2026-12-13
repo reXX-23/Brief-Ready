@@ -18,6 +18,13 @@ def secret_hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def brief_invitation_blocked_reason(document: dict) -> str | None:
+    planning = document.get("planning")
+    if isinstance(planning, dict) and not planning.get("approvedAt"):
+        return "Approve this brief before inviting people."
+    return None
+
+
 class InvitationService:
     def __init__(self, repository: WorkspaceRepository, app_url: str):
         self.repository = repository
@@ -36,6 +43,21 @@ class InvitationService:
             is not True
         ):
             raise HTTPException(403, "Only workspace owners and permitted admins can invite")
+        if payload.briefId:
+            briefs = await self.repository.request(
+                "GET",
+                "briefs",
+                params={
+                    "id": f"eq.{payload.briefId}",
+                    "workspace_id": f"eq.{payload.workspaceId}",
+                    "select": "document",
+                },
+            )
+            if not briefs:
+                raise HTTPException(404, "Brief not found")
+            reason = brief_invitation_blocked_reason(briefs[0]["document"])
+            if reason:
+                raise HTTPException(403, reason)
         token = secrets.token_urlsafe(32)
         code = (
             "".join(secrets.choice(ALPHABET) for _ in range(16))

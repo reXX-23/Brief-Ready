@@ -18,6 +18,7 @@ from app.services.invitations import InvitationService, secret_hash
 def invitations():
     state = {
         "allowed": True,
+        "briefs": [],
         "accept": {"scope": "workspace", "workspaceId": str(uuid4()), "briefId": None},
         "calls": [],
     }
@@ -28,6 +29,8 @@ def invitations():
         state["calls"].append((request.url.path, body))
         if request.url.path.endswith("workspace_can_invite"):
             return httpx.Response(200, json=state["allowed"])
+        if request.url.path.endswith("/briefs"):
+            return httpx.Response(200, json=state["briefs"])
         if request.url.path.endswith("create_invitation"):
             return httpx.Response(
                 200, json={"id": str(uuid4()), "scope": body["p_scope"], "role": body["p_role"]}
@@ -111,6 +114,48 @@ def test_unprivileged_users_cannot_generate_invites(invitations):
     state["allowed"] = False
     assert client.post("/api/v1/invitations", json=payload()).status_code == 403
     assert len(state["calls"]) == 1
+
+
+@pytest.mark.parametrize("method", ["link", "code"])
+@pytest.mark.parametrize("status", ["generating", "ready", "error"])
+def test_planning_brief_requires_saved_approval_before_inviting(invitations, method, status):
+    client, state = invitations
+    state["briefs"] = [{"document": {"planning": {"status": status}}}]
+    response = client.post(
+        "/api/v1/invitations",
+        json=payload(scope="brief", briefId=str(uuid4()), method=method),
+    )
+    assert response.status_code == 403
+    assert "Approve this brief" in response.text
+    assert not any(path.endswith("create_invitation") for path, _ in state["calls"])
+
+
+@pytest.mark.parametrize("method", ["link", "code"])
+@pytest.mark.parametrize(
+    "document",
+    [
+        {},
+        {"planning": None},
+        {"planning": {"status": "ready", "approvedAt": "2026-12-13T12:00:00Z"}},
+    ],
+)
+def test_approved_and_manual_briefs_allow_invitations(invitations, method, document):
+    client, state = invitations
+    state["briefs"] = [{"document": document}]
+    response = client.post(
+        "/api/v1/invitations",
+        json=payload(scope="brief", briefId=str(uuid4()), method=method),
+    )
+    assert response.status_code == 201
+
+
+def test_invitation_cannot_target_missing_or_inaccessible_brief(invitations):
+    client, state = invitations
+    response = client.post(
+        "/api/v1/invitations", json=payload(scope="brief", briefId=str(uuid4()))
+    )
+    assert response.status_code == 404
+    assert not any(path.endswith("create_invitation") for path, _ in state["calls"])
 
 
 @pytest.mark.parametrize("error,status", [("invalid", 400), ("rate_limit", 429)])
