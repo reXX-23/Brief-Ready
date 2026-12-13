@@ -6,11 +6,11 @@ export default function BrandLogo() {
     <div className={styles.brand}>
       <span className={styles.mark} aria-hidden="true">
         <Image
-          src="/Bold%20Orange%20Geometric%20B%20Logo.png"
+          src="/briefready-icon.png"
           alt=""
           width={1254}
           height={1254}
-          sizes="80px"
+          sizes="34px"
           priority
         />
       </span>

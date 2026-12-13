@@ -3,7 +3,7 @@ export const siteTitle =
   "BriefReady | AI Project Briefs for Websites, Apps & Design";
 export const siteDescription =
   "Turn project ideas into clear briefs with AI. Plan websites, apps, designs, and campaigns, refine requirements, and align your team before work begins.";
-export const brandImage = "/Bold%20Orange%20Geometric%20B%20Logo.png";
+export const brandImage = "/briefready-icon.png";
 
 // Only an explicitly configured public origin belongs in search metadata.
 export function getSiteUrl(): URL | undefined {
