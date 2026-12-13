@@ -1,26 +1,24 @@
 import { briefQuestions, generateId, type Brief } from '@repo/core';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '@/components/icons/Icon';
-import { AppKeyboardAvoidingView } from '@/components/layout/KeyboardController';
-import { AppInput, Button } from '@/components/ui';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppBottomSheet, SheetInput } from '@/components/shared/app-bottom-sheet';
 import { useWorkspace } from '@/store/workspace-store';
-import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors } from '@/theme/tokens';
 
 export function NewBriefDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { workspace, save } = useWorkspace();
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(true);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Website');
   const [request, setRequest] = useState('');
   const [error, setError] = useState('');
+  const createdId = useRef<string | null>(null);
   function create() {
+    if (createdId.current) return;
     const brief: Brief = {
       id: generateId(),
       title: title.trim() || 'Untitled brief',
@@ -34,100 +32,72 @@ export function NewBriefDialog({ onClose }: { onClose: () => void }) {
       setError('Your brief could not be saved. Please try again.');
       return;
     }
-    onClose();
-    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}`);
+    createdId.current = brief.id;
+    setVisible(false);
   }
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <AppKeyboardAvoidingView style={styles.backdrop}>
-        <Pressable
-          style={styles.dismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Close new brief dialog"
-          onPress={onClose}
-        />
-        <View
-          style={[styles.sheet, { paddingBottom: Math.max(20, insets.bottom), maxHeight: '90%' }]}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={styles.title}>
-                New brief
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close dialog"
-                hitSlop={12}
-                onPress={onClose}>
-                <Icon name="close" size={20} color={colors.foreground} />
-              </Pressable>
-            </View>
-            <Text style={styles.subtitle}>Give your next project a place to start.</Text>
-            <AppInput
-              label="Brief name"
-              value={title}
-              onChangeText={setTitle}
-              placeholder="e.g. Shopping app brief"
-              maxLength={120}
-              autoFocus
-            />
-            <View style={styles.categories}>
-              {['Website', 'App', 'Design', 'Campaign'].map((item) => (
-                <Pressable
-                  key={item}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: category === item }}
-                  onPress={() => setCategory(item)}
-                  style={[styles.chip, category === item && styles.active]}>
-                  <Text
-                    style={[styles.chipText, category === item && { color: colors.primaryText }]}>
-                    {item}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <AppInput
-              label="Project context (optional)"
-              value={request}
-              onChangeText={setRequest}
-              placeholder="What are you building?"
-              multiline
-              maxLength={10000}
-            />
-            {!!error && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
-              </Text>
-            )}
-            <Button label="Create brief" onPress={create} />
-          </ScrollView>
-        </View>
-      </AppKeyboardAvoidingView>
-    </Modal>
+    <AppBottomSheet
+      visible={visible}
+      title="New brief"
+      onClose={onClose}
+      actionLabel="Create brief"
+      onAction={create}
+      onDismiss={() => {
+        if (createdId.current)
+          router.push(`/(dashboard)/briefs/${encodeURIComponent(createdId.current)}`);
+      }}>
+      <SheetInput
+        label="Name"
+        accessibilityLabel="Brief name"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Untitled brief"
+        maxLength={120}
+      />
+      <View style={styles.categories}>
+        {['Website', 'App', 'Design', 'Campaign'].map((item) => (
+          <Pressable
+            key={item}
+            accessibilityRole="button"
+            accessibilityState={{ selected: category === item }}
+            onPress={() => setCategory(item)}
+            style={[styles.chip, category === item && styles.active]}>
+            <Text style={[styles.chipText, category === item && styles.activeText]}>{item}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <SheetInput
+        label="Project context"
+        accessibilityLabel="Project context (optional)"
+        value={request}
+        onChangeText={setRequest}
+        placeholder="What are you building?"
+        multiline
+        maxLength={10000}
+        style={styles.context}
+      />
+      {!!error && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      )}
+    </AppBottomSheet>
   );
 }
+
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    backdrop: { backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    dismiss: { flex: 1 },
-    sheet: {
-      backgroundColor: colors.background,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      padding: 20,
+    categories: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 16,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
-    content: { gap: 18 },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: fonts.heading, fontSize: 23, color: colors.foreground },
-    subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textSecondary },
-    categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      borderRadius: 100,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    active: { backgroundColor: colors.primary, borderColor: colors.primary },
-    chipText: { fontFamily: fonts.medium, fontSize: 13, color: colors.foreground },
-    error: { fontFamily: fonts.body, color: colors.danger },
+    chip: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'transparent' },
+    active: { borderBottomColor: colors.foreground },
+    chipText: { fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
+    activeText: { fontFamily: fonts.semibold, color: colors.foreground },
+    context: { minHeight: 240 },
+    error: { fontFamily: fonts.medium, fontSize: 15, color: colors.danger },
   });

@@ -1,144 +1,113 @@
-import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
-import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
-import { briefQuestions, generateId } from '@repo/core';
-import type { Brief } from '@repo/core';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AuthLogo } from '@/components/auth/AuthShell';
-import { Icon } from '@/components/icons/Icon';
+import { AppBottomSheet } from '@/components/shared/app-bottom-sheet';
 import { SetupButton } from '@/components/shared/setup-button';
+import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { useWorkspace } from '@/store/workspace-store';
-import { fonts } from '@/theme/tokens';
-
-function Backdrop(props: BottomSheetBackdropProps) {
-  return (
-    <BottomSheetBackdrop
-      {...props}
-      appearsOnIndex={0}
-      disappearsOnIndex={-1}
-      pressBehavior="close"
-    />
-  );
-}
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import { fonts, type ThemeColors } from '@/theme/tokens';
 
 export function WelcomeSheet() {
-  const sheet = useRef<BottomSheetModal>(null);
-  const hasOpened = useRef(false);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { hydrated, onboarded, welcomePending, workspace, save, dismissWelcome } = useWorkspace();
-  const [error, setError] = useState('');
   const [visible, setVisible] = useState(false);
-
+  const [error, setError] = useState('');
+  const createdId = useRef<string | null>(null);
+  const styles = useThemedStyles(createStyles);
   useFocusEffect(
     useCallback(() => {
       if (!hydrated || !onboarded || !welcomePending) return;
-      const timer = setTimeout(() => sheet.current?.present(), 350);
+      const timer = setTimeout(() => setVisible(true), 350);
       return () => clearTimeout(timer);
     }, [hydrated, onboarded, welcomePending])
   );
-
-  useEffect(() => {
-    if (!visible) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      sheet.current?.dismiss();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [visible]);
-
-  function createFirstBrief() {
-    const brief: Brief = {
-      id: generateId(),
-      title: 'Untitled brief',
-      request: '',
-      category: 'Website',
-      createdAt: new Date().toISOString(),
-      questions: briefQuestions.map((question) => ({ ...question })),
-      answers: {},
-    };
-    if (!save({ briefs: [brief, ...workspace.briefs] })) {
-      setError('Your brief could not be saved. Please try again.');
+  function openGuide() {
+    if (createdId.current) return;
+    const brief =
+      workspace.briefs.find((item) => item.templateName === 'Welcome guide') ??
+      createWelcomeBrief();
+    if (
+      !workspace.briefs.some((item) => item.id === brief.id) &&
+      !save({ briefs: [brief, ...workspace.briefs] })
+    ) {
+      setError('Your welcome brief could not be saved. Please try again.');
       return;
     }
-    dismissWelcome();
-    sheet.current?.dismiss();
-    router.push(`/(dashboard)/briefs/${encodeURIComponent(brief.id)}`);
+    createdId.current = brief.id;
+    setVisible(false);
   }
-
   return (
-    <BottomSheetModal
-      ref={sheet}
-      enablePanDownToClose
-      enableDynamicSizing
-      backdropComponent={Backdrop}
-      backgroundStyle={styles.background}
-      handleIndicatorStyle={styles.handle}
-      onChange={(index) => {
-        if (index >= 0) hasOpened.current = true;
-        setVisible(index >= 0);
-      }}
-      onDismiss={() => {
+    <AppBottomSheet
+      visible={visible}
+      title="Welcome to BriefReady"
+      onClose={() => {
         setVisible(false);
-        if (hasOpened.current) dismissWelcome();
+        dismissWelcome();
+      }}
+      onAction={openGuide}
+      actionLabel="Open welcome brief"
+      onDismiss={() => {
+        if (createdId.current)
+          router.push(`/(dashboard)/briefs/${encodeURIComponent(createdId.current)}`);
       }}>
-      <BottomSheetView
-        style={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close welcome"
-          hitSlop={10}
-          style={styles.close}
-          onPress={() => sheet.current?.dismiss()}>
-          <Icon name="close" size={20} color="#61615c" />
-        </Pressable>
-        <View style={styles.intro}>
-          <AuthLogo />
-          <Text style={styles.heading} accessibilityRole="header">
-            Welcome to BriefReady
-          </Text>
-          <Text style={styles.description}>
-            A clear brief is where great work begins. Create your first one and bring your idea to
-            life.
-          </Text>
+      <AuthLogo />
+      <Text style={styles.heading}>Learn by trying your first brief</Text>
+      <Text style={styles.body}>
+        Your welcome brief is a complete, editable guide. Use it to learn the controls before
+        starting your own project.
+      </Text>
+      {[
+        [
+          'Find your work',
+          'Open the sidebar, revisit two recent briefs, or see everything in All briefs.',
+        ],
+        [
+          'Choose your view',
+          'Use Modify to switch a section between a compact table and readable cards.',
+        ],
+        [
+          'Build your brief',
+          'Edit notes, add details, choose colors and status, and attach images. Save with the orange button.',
+        ],
+        [
+          'Plan and preview',
+          'Describe an idea on Home, customize its demo plan, and open Preview to read your brief.',
+        ],
+      ].map(([title, body]) => (
+        <View key={title} style={styles.lesson}>
+          <Text style={styles.lessonTitle}>{title}</Text>
+          <Text style={styles.body}>{body}</Text>
         </View>
-        {error ? (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-        <SetupButton label="Create your first brief" onPress={createFirstBrief} />
-        <Pressable accessibilityRole="button" onPress={() => sheet.current?.dismiss()} hitSlop={8}>
-          <Text style={styles.later}>I’ll explore first</Text>
-        </Pressable>
-      </BottomSheetView>
-    </BottomSheetModal>
+      ))}
+      <Text style={styles.note}>
+        Briefs are saved on this device. Close or swipe down to leave an editor without saving your
+        changes.
+      </Text>
+      {!!error && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      )}
+      <SetupButton label="Open welcome brief" onPress={openGuide} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setVisible(false)}
+        style={styles.explore}>
+        <Text style={styles.body}>Explore first</Text>
+      </Pressable>
+    </AppBottomSheet>
   );
 }
 
-const styles = StyleSheet.create({
-  background: { backgroundColor: '#ffffff', borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  handle: { backgroundColor: '#d1d1cc', width: 36 },
-  content: { paddingHorizontal: 24, paddingTop: 32, gap: 20, alignItems: 'center' },
-  close: { position: 'absolute', top: 4, right: 20, padding: 8 },
-  intro: { width: '100%', alignItems: 'center', gap: 12, marginBottom: 8 },
-  heading: {
-    fontFamily: fonts.semibold,
-    fontSize: 23,
-    lineHeight: 30,
-    letterSpacing: -0.4,
-    textAlign: 'center',
-    color: '#141413',
-  },
-  description: {
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 23,
-    textAlign: 'center',
-    color: '#61615c',
-  },
-  later: { fontFamily: fonts.medium, fontSize: 14, color: '#61615c', paddingVertical: 4 },
-  error: { fontFamily: fonts.medium, fontSize: 14, color: '#dc2626', textAlign: 'center' },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    heading: { fontFamily: fonts.semibold, fontSize: 23, lineHeight: 31, color: colors.foreground },
+    body: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 25, color: colors.textSecondary },
+    lesson: { gap: 5, paddingVertical: 6 },
+    lessonTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.foreground },
+    note: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 22, color: colors.textMuted },
+    error: { fontFamily: fonts.medium, fontSize: 15, color: colors.danger },
+    explore: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  });

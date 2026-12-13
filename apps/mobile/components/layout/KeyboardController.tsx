@@ -60,6 +60,7 @@ type AvoidingProps = {
   style?: StyleProp<ViewStyle>;
   keyboardVerticalOffset?: number;
   automaticOffset?: boolean;
+  nativeBehavior?: 'height' | 'padding' | 'position' | 'translate-with-padding';
 };
 
 /**
@@ -70,13 +71,14 @@ export function AppKeyboardAvoidingView({
   style,
   keyboardVerticalOffset = 0,
   automaticOffset = false,
+  nativeBehavior,
 }: AvoidingProps) {
   if (nativeModule?.KeyboardAvoidingView) {
     const NativeAvoiding = nativeModule.KeyboardAvoidingView;
     return (
       <NativeAvoiding
         automaticOffset={automaticOffset}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'translate-with-padding'}
+        behavior={nativeBehavior ?? (Platform.OS === 'ios' ? 'padding' : 'translate-with-padding')}
         keyboardVerticalOffset={keyboardVerticalOffset}
         style={[styles.flex, style]}>
         {children}
