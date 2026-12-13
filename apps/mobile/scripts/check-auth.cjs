@@ -21,6 +21,7 @@ function load(relativePath, dependencies, globals = {}) {
       setTimeout,
       clearTimeout,
       AbortController,
+      URL,
       require(name) {
         if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
         return dependencies[name];
@@ -38,6 +39,8 @@ const client = load(
   { __DEV__: true, process: { env: {} }, fetch: global.fetch }
 );
 const { ApiError } = client;
+
+const roles = load('../../packages/core/src/setup/role-options.ts', {}).ROLES;
 
 function session(userId = 'user-a', token = 'access-a') {
   return {
@@ -247,19 +250,17 @@ test('local workspace and profile data remain isolated when accounts change', as
     '@repo/core': { normalizePlanningSession: (value) => value },
   });
   await workspace.bindWorkspaceUser('user-a');
-  workspace
-    .useWorkspace()
-    .save({
-      briefs: [
-        {
-          id: 'private-a',
-          title: 'Private brief',
-          request: '',
-          category: 'App',
-          createdAt: '2026-12-13',
-        },
-      ],
-    });
+  workspace.useWorkspace().save({
+    briefs: [
+      {
+        id: 'private-a',
+        title: 'Private brief',
+        request: '',
+        category: 'App',
+        createdAt: '2026-12-13',
+      },
+    ],
+  });
   workspace.syncWorkspaceProfile(
     { name: 'User A', dob: '2000-01-01', role: 'Designer', workspace: 'Studio A' },
     true
@@ -270,4 +271,181 @@ test('local workspace and profile data remain isolated when accounts change', as
   await workspace.bindWorkspaceUser('user-a');
   assert.equal(workspace.useWorkspace().workspace.briefs[0].id, 'private-a');
   assert.equal(workspace.useWorkspace().profile.name, 'User A');
+});
+
+function profile(values = {}) {
+  return {
+    user_id: 'user-a',
+    name: '',
+    dob: null,
+    role: null,
+    workspace: null,
+    completed_at: null,
+    updated_at: '2026-12-13T10:00:00Z',
+    ...values,
+  };
+}
+
+function setupHarness() {
+  const helpers = load('lib/setup.ts', { '@repo/core': { ROLES: roles } });
+  const { useSetupStore } = load('store/setup-store.ts', {
+    zustand: require('zustand'),
+    '@/lib/setup': helpers,
+  });
+  return { ...helpers, store: useSetupStore };
+}
+
+test('deployed origin gains /api/v1 and an explicit API base is not duplicated', () => {
+  for (const input of [
+    'https://brief-ready-taxu.onrender.com',
+    'https://brief-ready-taxu.onrender.com/',
+    'https://brief-ready-taxu.onrender.com/api/v1/',
+  ]) {
+    const api = load(
+      'lib/api/client.ts',
+      { 'expo-constants': {} },
+      { __DEV__: true, process: { env: { EXPO_PUBLIC_API_URL: input } }, fetch: global.fetch }
+    );
+    assert.equal(api.API_BASE_URL, 'https://brief-ready-taxu.onrender.com/api/v1');
+  }
+});
+
+test('setup restores partial server progress at the first unfinished screen', () => {
+  const setup = setupHarness();
+  const account = profile({ name: 'Alice', dob: '2000-02-29' });
+  setup.store.getState().receive(account);
+  assert.equal(setup.nextSetupRoute(setup.store.getState().data), '/(setup)/role');
+  setup.store.getState().receive(profile());
+  assert.equal(setup.nextSetupRoute(setup.store.getState().data), '/(setup)/name');
+  assert.equal(setup.isValidSetupDob('2001-02-29'), false);
+  assert.equal(setup.isValidSetupDob('2000-02-29'), true);
+  assert.equal(setup.isValidSetupDob('2999-01-01'), false);
+});
+
+test('background profile fetches preserve edited fields and update untouched ones', () => {
+  const setup = setupHarness();
+  setup.store.getState().receive(profile());
+  setup.store.getState().update('name', 'Unsaved name');
+  setup.store
+    .getState()
+    .receive(profile({ name: 'Old name', role: 'Designer', updated_at: '2026-12-13T11:00:00Z' }));
+  assert.equal(setup.store.getState().data.name, 'Unsaved name');
+  assert.equal(setup.store.getState().data.role, 'Designer');
+});
+
+test('save confirmation normalizes submitted text but preserves edits made during saving', () => {
+  const setup = setupHarness();
+  setup.store.getState().receive(profile());
+  setup.store.getState().update('name', '  Alice  ');
+  setup.store.getState().saved(profile({ name: 'Alice' }), { name: 'Alice' });
+  assert.equal(setup.store.getState().data.name, 'Alice');
+  assert.equal(setup.store.getState().dirty.name, undefined);
+  setup.store.getState().update('name', 'A newer edit');
+  setup.store.getState().saved(profile({ name: 'Alice' }), { name: 'Alice' });
+  assert.equal(setup.store.getState().data.name, 'A newer edit');
+  assert.equal(setup.store.getState().dirty.name, true);
+});
+
+test('older setup responses and old-account saves cannot overwrite the current draft', () => {
+  const setup = setupHarness();
+  setup.store.getState().receive(profile({ name: 'New', updated_at: '2026-12-13T12:00:00Z' }));
+  setup.store.getState().receive(profile({ name: 'Old' }));
+  setup.store.getState().saved(profile({ name: 'Old' }), { name: 'Old' });
+  assert.equal(setup.store.getState().data.name, 'New');
+  setup.store.getState().receive(profile({ user_id: 'user-b' }));
+  setup.store.getState().saved(profile({ name: 'Alice' }), { name: 'Alice' });
+  assert.equal(setup.store.getState().data.name, '');
+  assert.equal(setup.store.getState().userId, 'user-b');
+  setup.store.getState().reset();
+  assert.equal(setup.store.getState().userId, null);
+});
+
+test('setup uses authenticated GET, per-field PATCH, and final completion POST', async () => {
+  const calls = [];
+  const api = load('lib/api/setup.ts', {
+    './client': {
+      ApiError,
+      apiRequest: async (route, options) => {
+        calls.push({ route, ...options });
+        return profile();
+      },
+    },
+    '@/lib/auth/session': { authorizedRequest: (request) => request('user-token') },
+  }).setupApi;
+  const controller = new AbortController();
+  await api.get(controller.signal);
+  await api.save({ name: 'Alice' });
+  await api.complete({ name: 'Alice', dob: '2000-01-01', role: 'Designer', workspace: 'Studio' });
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].signal, controller.signal);
+  assert.equal(calls[1].method, 'PATCH');
+  assert.equal(Object.keys(calls[1].body).join(','), 'name');
+  assert.equal(calls[2].route, '/setup/complete');
+  assert.equal(calls[2].method, 'POST');
+  assert(calls.every((call) => call.token === 'user-token'));
+});
+
+test('malformed setup responses are rejected instead of marking onboarding complete', async () => {
+  const api = load('lib/api/setup.ts', {
+    './client': {
+      ApiError,
+      apiRequest: async () => ({ user_id: 'user-a', completed_at: 'unexpected' }),
+    },
+    '@/lib/auth/session': { authorizedRequest: (request) => request('user-token') },
+  }).setupApi;
+  await assert.rejects(api.get(), (error) => error.status === 502);
+});
+
+test('TanStack setup save cancels a stale profile fetch and caches the save response', async (context) => {
+  const query = require('@tanstack/react-query');
+  const queryClient = new query.QueryClient({
+    defaultOptions: {
+      queries: { gcTime: 0, retry: false },
+      mutations: { gcTime: 0, retry: false },
+    },
+  });
+  context.after(() => queryClient.clear());
+  const setup = setupHarness();
+  setup.store.getState().receive(profile());
+  setup.store.getState().update('name', 'Alice');
+  const authState = { session: session() };
+  const authStore = Object.assign((selector) => selector(authState), { getState: () => authState });
+  const hooks = load('hooks/use-setup.ts', {
+    '@tanstack/react-query': {
+      ...query,
+      useMutation: (options) => options,
+      useQueryClient: () => queryClient,
+    },
+    react: {},
+    '@/lib/api/client': { ApiError },
+    '@/lib/api/setup': {
+      setupApi: {
+        save: async () => profile({ name: 'Alice', updated_at: '2026-12-13T11:00:00Z' }),
+      },
+    },
+    '@/store/auth-store': { useAuthStore: authStore },
+    '@/store/setup-store': { useSetupStore: setup.store },
+  });
+  const key = ['account', 'user-a', 'setup'];
+  queryClient.setQueryData(key, profile());
+  let cancelled = false;
+  const pending = queryClient
+    .fetchQuery({
+      queryKey: key,
+      staleTime: 0,
+      queryFn: ({ signal }) =>
+        new Promise((resolve, reject) =>
+          signal.addEventListener('abort', () => {
+            cancelled = true;
+            reject(new Error('cancelled'));
+          })
+        ),
+    })
+    .catch(() => {});
+  const mutation = new query.MutationObserver(queryClient, hooks.useSaveSetup());
+  await mutation.mutate({ name: 'Alice' });
+  await pending;
+  assert.equal(cancelled, true);
+  assert.equal(queryClient.getQueryData(key).name, 'Alice');
+  assert.equal(setup.store.getState().dirty.name, undefined);
 });

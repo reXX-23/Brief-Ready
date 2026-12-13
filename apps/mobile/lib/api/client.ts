@@ -1,9 +1,14 @@
 import Constants from 'expo-constants';
 
-const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+// Accept both a deployed origin and an explicit versioned API base URL.
+const configuredBase =
+  configuredUrl && new URL(configuredUrl).pathname === '/'
+    ? `${configuredUrl}/api/v1`
+    : configuredUrl;
 const metroHost = Constants.expoConfig?.hostUri?.split(':')[0];
 export const API_BASE_URL = (
-  configuredUrl || (__DEV__ ? `http://${metroHost || 'localhost'}:8000/api/v1` : '')
+  configuredBase || (__DEV__ ? `http://${metroHost || 'localhost'}:8000/api/v1` : '')
 ).replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -31,7 +36,7 @@ export async function apiRequest<T>(
   const cancel = () => controller.abort();
   options.signal?.addEventListener('abort', cancel, { once: true });
   if (options.signal?.aborted) controller.abort();
-  const timeout = setTimeout(cancel, 20_000);
+  const timeout = setTimeout(cancel, 60_000);
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: options.method ?? 'GET',

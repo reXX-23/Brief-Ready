@@ -2,6 +2,16 @@
 
 ## Local email and OTP sign-in
 
+For the deployed backend, use this in `apps/mobile/.env`:
+
+```dotenv
+EXPO_PUBLIC_API_URL=https://brief-ready-taxu.onrender.com
+```
+
+The app accepts either an origin or a full `/api/v1` base URL. Restart Expo after
+changing this value. A deployed API does not require the phone and computer to
+share Wi-Fi; the Wi-Fi instructions below apply to local development.
+
 The app calls the FastAPI backend directly. TanStack Query manages requests and
 account queries; Zustand holds the active session and pending sign-in email.
 Only the refresh token is persisted, using Expo SecureStore on Android and iOS.
@@ -48,6 +58,11 @@ over Wi-Fi. Use a real email address on the phone.
 
 After verification, the app loads the account's setup status. Returning users go
 to their dashboard; new users complete setup through the authenticated backend.
+Each setup step saves its own field using `PATCH /api/v1/setup` before advancing.
+Zustand holds the current form draft, while TanStack Query owns the server profile,
+request status, and account-specific query cache. Background refetches preserve
+unsaved edits. Reopening setup resumes at the first unfinished step. The final
+screen calls `POST /api/v1/setup/complete`; errors keep the draft available for retry.
 The refresh token is rotated on launch and before expiry. Invalid sessions return
 to sign-in, and sign-out revokes the backend session and removes the local token.
 Local briefs, sources, and onboarding state are stored separately for each user.

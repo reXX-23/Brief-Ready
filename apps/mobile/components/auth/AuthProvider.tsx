@@ -6,6 +6,7 @@ import { clearSession, freshSession, restoreSession } from '@/lib/auth/session';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/auth-store';
 import { bindWorkspaceUser, useWorkspace } from '@/store/workspace-store';
+import { useSetupStore } from '@/store/setup-store';
 import { AuthStatus } from './AuthStatus';
 
 function AuthRuntime({ children }: { children: ReactNode }) {
@@ -32,6 +33,7 @@ function AuthRuntime({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    if (useSetupStore.getState().userId !== userId) useSetupStore.getState().reset();
     void bindWorkspaceUser(userId);
     void queryClient.cancelQueries({
       predicate: (query) =>
