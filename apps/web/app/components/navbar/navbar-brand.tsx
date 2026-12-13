@@ -8,11 +8,11 @@ export default function NavbarBrand() {
       <span className={styles.logoFrame}>
         <Image
           className={styles.logo}
-          src="/briefready-icon.png"
+          src="/Bold Orange Geometric B Logo.png"
           alt=""
           width={1254}
           height={1254}
-          sizes="34px"
+          sizes="80px"
           priority
         />
       </span>
