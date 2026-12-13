@@ -1,6 +1,6 @@
 import { WorkspaceLink as Link } from "../../../features/workspaces/navigation";
 import WorkspaceMenu from "./workspace-menu";
-import Image from "next/image";
+import BrandMark from "../shared/brand-mark";
 import Icon from "./icons";
 import type { IconName } from "./icons";
 import type { Brief } from "./workspace-store";
@@ -28,7 +28,7 @@ export default function DashboardSidebar({ pathname, collapsed, workspace, brief
   return (
       <aside className={styles.sidebar} aria-label="Workspace navigation">
         <div className={styles.sidebarHeader}>
-          <Link href="/" onClick={onNavigate} className={styles.brand} aria-label="BriefReady home"><span className={styles.logoFrame}><Image className={styles.logo} src="/brief-ready-logo.png" alt="" width={1920} height={383} sizes="180px" priority /></span>BriefReady</Link>
+          <Link href="/" onClick={onNavigate} className={styles.brand} aria-label="BriefReady home"><span className={styles.logoFrame}><BrandMark /></span>BriefReady</Link>
           <button className={styles.iconButton} type="button" aria-label={mobile ? "Close navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={mobile ? undefined : !collapsed} onClick={onToggle}><Icon name={mobile ? "close" : "sidebar"} size={18} /></button>
         </div>
         <button className={`${styles.navItem} ${isHome && !isSearch ? styles.newAction : ""}`} type="button" title="Home" onClick={onNewBrief}><Icon name="home" size={20} /><span>{isSettingsArea ? "Back to workspace" : "Home"}</span></button>

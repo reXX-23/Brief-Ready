@@ -19,8 +19,8 @@
 .sidebar { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 500; }
 .sidebar :where(button, a, p, span, small, strong) { font-weight: inherit; }
 .sidebarHeader { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 48px; flex-shrink: 0; margin: 0 -15px 12px; padding: 0 18px; border-bottom: 1px solid var(--silver-border); }
-.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 21px; font-weight: 700; font-synthesis: weight; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
-.logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 22px; height: 24px; }
+.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 21px; font-weight: 700; font-synthesis: weight; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
+.logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 30px; height: 30px; transform: translateY(1px); }
 .logo { position: absolute; width: 165px; height: auto; left: -2.5px; top: -3px; max-width: none; }
 .iconButton { display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink); }
 .iconButton:hover { background: var(--silver-inset); }
