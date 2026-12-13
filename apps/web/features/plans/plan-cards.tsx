@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Icon from "../../app/components/shared/icons";
 import type { AccountPlan } from "./api";
 import styles from "./plan-dialog.module.css";
@@ -9,8 +10,8 @@ const offers = [
   { id: "team", name: "Team", price: "₹1,999", briefs: "Unlimited briefs", features: ["Shared prompt allowance", "More workspace controls", "Team collaboration tools", "More access controls", "Everything in Pro"] },
 ] as const;
 
-export default function PlanCards({ account, selectable = false, busy = false }: {
-  account?: AccountPlan; selectable?: boolean; busy?: boolean;
+export default function PlanCards({ account, selectable = false, busy = false, freePlanHref }: {
+  account?: AccountPlan; selectable?: boolean; busy?: boolean; freePlanHref?: string;
 }) {
   return <div className={styles.plans}>{offers.map((offer) => {
     const free = offer.id === "free";
@@ -28,6 +29,7 @@ export default function PlanCards({ account, selectable = false, busy = false }:
         {current && free && <span>{account.promptsRemaining} prompts remaining</span>}
       </div>
       {selectable && free ? <label className={styles.selectPlan}><input type="radio" name="plan" value="free" defaultChecked disabled={busy} />Free plan selected<Icon name="check" size={16} /></label>
+        : free && freePlanHref ? <Link href={freePlanHref} className={`${styles.currentButton} ${styles.startLink}`}>Get started with Free</Link>
         : <button className={premium ? styles.premiumButton : styles.currentButton} type="button" disabled>{free ? current ? "You’re on Free" : "Free plan" : `${offer.name} is coming soon`}</button>}
       <div className={styles.highlights}><h4>{free ? "Plan highlights:" : "Planned highlights:"}</h4><ul>
         {offer.features.map((feature) => <li key={feature}><Icon name="check" size={16} /><span>{feature}</span></li>)}
