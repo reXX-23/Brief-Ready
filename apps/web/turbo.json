@@ -3,7 +3,23 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": [
+        "$TURBO_EXTENDS$",
+        "BRIEFREADY_SITE_URL",
+        "BACKEND_API_URL",
+        "NODE_ENV",
+        "BRIEFREADY_AUTH_TEST"
+      ],
       "outputs": ["$TURBO_EXTENDS$", "public/mcp/brief-editor.html"]
+    },
+    "dev": {
+      "env": [
+        "$TURBO_EXTENDS$",
+        "BRIEFREADY_SITE_URL",
+        "BACKEND_API_URL",
+        "NODE_ENV",
+        "BRIEFREADY_AUTH_TEST"
+      ]
     }
   }
 }
