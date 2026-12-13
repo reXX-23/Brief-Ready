@@ -107,3 +107,36 @@ export async function PATCH(request: NextRequest, context: Context) {
   if (action !== "setup") return authResponse({ message: "Not found." }, 404);
   return proxySetup(request, "PATCH");
 }
+
+export async function DELETE(request: NextRequest, context: Context) {
+  const { action } = await context.params;
+  if (action !== "account") return authResponse({ message: "Not found." }, 404);
+  if (!hasAllowedOrigin(request))
+    return authResponse({ message: "Request origin is not allowed." }, 403);
+  let refreshed: BackendSession | null = null;
+  try {
+    const { token, session } = await readUser(request);
+    refreshed = session;
+    if (!request.headers.get("content-type")?.includes("application/json"))
+      throw new AuthProxyError(415, "A JSON request is required.");
+    const text = await request.text();
+    if (text.length > 1024) throw new AuthProxyError(413, "Request is too large.");
+    let body: unknown;
+    try { body = JSON.parse(text); }
+    catch { throw new AuthProxyError(400, "Invalid JSON request."); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        Object.keys(body).length !== 1 || !("confirmation" in body) ||
+        body.confirmation !== "DELETE")
+      throw new AuthProxyError(422, "Type DELETE to confirm account deletion.");
+    await backendAuth("account", { confirmation: "DELETE" }, token);
+    forgetSessionRefresh(request);
+    const response = authResponse(null, 204);
+    clearSession(response);
+    return response;
+  } catch (error) {
+    const response = authError(error);
+    if (error instanceof AuthProxyError && error.status === 401) clearSession(response);
+    else if (refreshed) setSession(response, refreshed);
+    return response;
+  }
+}

@@ -11,6 +11,7 @@ import ShareButton from "../invitations/share-button";
 import { usePlanDialog } from "../plans/store";
 import { useAccountPlan } from "../plans/hooks";
 import { plansApi } from "../plans/api";
+import DeleteAccountSection from "./delete-account-section";
 
 export default function SettingsPage({ section }: { section: "general" | "members" | "data" }) {
   const { workspace, renameWorkspace } = useWorkspace();
@@ -51,5 +52,5 @@ export default function SettingsPage({ section }: { section: "general" | "member
         const link = document.createElement("a"); link.href = url; link.download = `briefready-${workspace.id}.json`; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }}>Download workspace data</Button></>}
-  </section></section>;
+  </section>{section === "general" && <DeleteAccountSection />}</section>;
 }

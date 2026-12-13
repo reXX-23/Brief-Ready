@@ -48,7 +48,7 @@ export async function backendAuth<T>(
   let response: Response;
   try {
     response = await fetch(backendApiUrl(`auth/${path}`), {
-      method: path === "me" ? "GET" : "POST",
+      method: path === "me" ? "GET" : path === "account" ? "DELETE" : "POST",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -56,7 +56,7 @@ export async function backendAuth<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(path === "account" ? 120_000 : 15_000),
     });
   } catch (error) {
     if (error instanceof AuthProxyError) throw error;
@@ -66,6 +66,14 @@ export async function backendAuth<T>(
     );
   }
   if (!response.ok) {
+    if (path === "account") {
+      throw new AuthProxyError(
+        response.status >= 500 ? 503 : response.status,
+        response.status === 401
+          ? "Please sign in again before deleting your account."
+          : "Account deletion could not finish. Please retry or contact support.",
+      );
+    }
     if (response.status === 503) {
       const body = await response.json().catch(() => null);
       if (body?.detail?.code === "auth_test_not_configured") {

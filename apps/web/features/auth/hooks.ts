@@ -90,3 +90,21 @@ export function useLogout() {
     onSuccess: () => finishLogout(),
   });
 }
+
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  const clear = useAuthUi((state) => state.clear);
+  return useMutation({
+    mutationKey: authSessionMutationKey,
+    mutationFn: authApi.deleteAccount,
+    retry: false,
+    gcTime: 0,
+    onMutate: () => client.cancelQueries(),
+    onSuccess: async () => {
+      await client.cancelQueries();
+      clear();
+      notifySessionChange();
+      window.location.replace("/welcome");
+    },
+  });
+}
