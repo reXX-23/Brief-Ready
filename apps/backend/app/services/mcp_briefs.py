@@ -18,7 +18,7 @@ def drafting_rules():
     return {
         "schema_version": 1,
         "categories": ["Website", "App", "Design", "Campaign"],
-        "statuses": ["draft", "in-progress", "ready"],
+        "statuses": ["confirmed", "unclear", "missing", "draft", "in-progress", "ready"],
         "priorities": ["Must-have", "Should-have", "Later"],
         "detail_fields": list(NewDetail.model_fields),
         "limits": {"details": 200, "sections": 200, "links_per_detail": 20, "pills_per_detail": 20},

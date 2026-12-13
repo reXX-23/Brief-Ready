@@ -17,7 +17,7 @@ export const detailProperties = {
   section: z.string().trim().min(1).max(80).optional(),
   notes: z.string().max(100_000).optional(),
   hint: z.string().max(20_000).optional(),
-  status: z.enum(["draft", "in-progress", "ready"]).nullable().optional(),
+  status: z.enum(["confirmed", "unclear", "missing", "draft", "in-progress", "ready"]).nullable().optional(),
   priority: z.enum(["Must-have", "Should-have", "Later"]).nullable().optional(),
   milestone: z.string().max(80).nullable().optional(),
   tone: z

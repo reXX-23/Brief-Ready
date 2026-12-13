@@ -1,0 +1,81 @@
+.review { display: grid; gap: 16px; margin: 12px 0 28px; color: #29272b; overflow-wrap: anywhere; min-width: 0; }
+.sourceCard, .card { min-width: 0; border: 1px solid #e6e2dc; border-radius: 16px; background: #fff; box-shadow: 0 2px 4px #28231b03; }
+.sourceCard { overflow: hidden; }
+.source { padding: 20px 24px; }
+.source summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; }
+.source summary::-webkit-details-marker { display: none; }
+.source summary > svg { margin-left: auto; color: #8b8580; transition: transform 160ms ease; }
+.source:not([open]) summary > svg { transform: rotate(-90deg); }
+.sourceIcon, .sectionIcon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid #e9e5df; border-radius: 10px; background: #f8f7f4; color: #69635a; }
+.eyebrow { display: block; margin-bottom: 4px; color: #8b8173; font-size: 10px; font-weight: 600; letter-spacing: .09em; }
+.sourceTitle { font-size: 14px; font-weight: 600; }
+.source blockquote { margin: 18px 0 0 48px; padding: 0 0 0 14px; border-left: 2px solid #d9d1c5; white-space: pre-wrap; color: #5f5a54; font-size: 14px; line-height: 1.7; }
+.sourceEmpty { margin: 15px 0 0 48px; color: #817a71; font-size: 13px; line-height: 1.6; max-width: 540px; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; padding: 13px 24px; border-top: 1px solid #eeebe6; background: #fcfbf9; }
+.counts strong { font-weight: 600; }
+.card { padding: 22px 24px; }
+.sectionHeader { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+.heading { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.heading h2 { display: flex; align-items: center; gap: 8px; margin: 1px 0 6px; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.heading p { margin: 0; color: #827b72; font-size: 12px; line-height: 1.6; }
+.total { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding-inline: 5px; border: 1px solid #e9e5df; border-radius: 6px; background: #faf9f7; color: #81796f; font-size: 11px; font-weight: 500; }
+.review .compactButton { gap: 7px; min-height: 35px; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; }
+.progress { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 0 0 14px; font-size: 11px; color: #827b72; }
+.progressTrack { flex: 0 1 100px; height: 4px; overflow: hidden; border-radius: 99px; background: #eeece6; }
+.progressTrack > span { display: block; height: 100%; border-radius: inherit; background: #6e8268; }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist > li { padding: 14px 0; border-top: 1px solid #efebe6; }
+.itemRow { display: flex; align-items: center; gap: 12px; }
+.itemLabel { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; cursor: pointer; }
+.itemLabel input { flex-shrink: 0; width: 17px; height: 17px; margin: 0; accent-color: #526b48; cursor: pointer; }
+.itemLabel input:disabled { cursor: default; }
+.itemName { font-size: 14px; line-height: 1.6; }
+.itemName[data-completed] { color: #8b857c; text-decoration: line-through; }
+.itemActions { display: flex; align-items: center; gap: 4px; }
+.review .editButton { gap: 5px; padding: 6px 8px; font-size: 12px; }
+.review .iconButton { width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 7px; gap: 0; }
+.review .removeButton { margin-left: 3px; color: #8c766e; }
+.down { display: inline-flex; transform: rotate(180deg); }
+.add { display: grid; gap: 8px; margin-top: 16px; padding: 14px; border: 1px dashed #dfd8ce; border-radius: 10px; background: #fcfbf8; }
+.add > label, .rename > label { font-size: 12px; font-weight: 500; color: #60584f; }
+.addControls, .renameControls { display: flex; align-items: center; gap: 8px; }
+.add input, .rename input { width: 100%; flex: 1; min-width: 0; min-height: 36px; padding: 8px 11px; border: 1px solid #e2dcd3; border-radius: 8px; background: #fff; color: #332f2a; font: inherit; font-size: 13px; transition: border-color 160ms ease; }
+.add input::placeholder { color: #aaa197; }
+.add input:focus, .rename input:focus { outline: 2px solid #ddd5c8; outline-offset: 2px; border-color: #b5a792; }
+.add > p, .rename > p { margin: 0; color: #93897d; font-size: 11px; line-height: 1.6; }
+.rename { display: grid; gap: 9px; margin: 13px 0 2px 28px; padding: 14px; border: 1px solid #e7e1d7; border-radius: 10px; background: #faf8f4; }
+.questions { display: grid; gap: 0; list-style: none; padding: 0; margin: 0; }
+.questions > li { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid #efebe6; }
+.questions > li:last-child { padding-bottom: 0; }
+.questionNumber { padding-top: 3px; color: #b3a99c; font-size: 12px; font-variant-numeric: tabular-nums; }
+.questions p { margin: 8px 0 0; color: #49433d; font-size: 14px; line-height: 1.7; }
+.empty { display: flex; gap: 14px; padding: 20px 16px; border: 1px dashed #e5dfd6; border-radius: 10px; color: #aea291; background: #fdfcf9; }
+.empty strong { color: #71665b; font-size: 13px; font-weight: 500; }
+.empty p { margin: 5px 0 0; color: #95897c; font-size: 12px; line-height: 1.7; }
+.feedback { display: flex; align-items: center; gap: 7px; margin: 0 4px; color: #596f4e; font-size: 12px; }
+.error { margin: 0; padding: 12px 14px; border: 1px solid #edcdc1; border-radius: 9px; background: #fff7f3; color: #9c4d37; font-size: 13px; }
+.evidence { display: grid; gap: 4px; margin: 7px 0; font-size: 12px; color: #655c50; }
+.evidence blockquote { margin: 0; padding-left: 10px; border-left: 2px solid #ccc2b3; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .card { padding: 18px; }
+  .source { padding: 18px; }
+  .counts { padding-inline: 18px; }
+  .itemRow { flex-wrap: wrap; gap: 10px; }
+  .itemLabel { flex-basis: calc(100% - 140px); }
+  .itemActions { margin-left: 26px; }
+  .rename { margin-left: 0; }
+  .renameControls { flex-wrap: wrap; }
+  .renameControls input { flex-basis: 100%; }
+}
+@media (max-width: 420px) {
+  .review { gap: 12px; }
+  .card { padding: 16px; }
+  .heading { gap: 9px; }
+  .heading h2 { font-size: 15px; }
+  .source blockquote, .sourceEmpty { margin-left: 0; }
+  .addControls { align-items: stretch; flex-direction: column; }
+  .itemLabel { flex-basis: 100%; }
+  .itemRow > span { margin-left: 26px; }
+  .itemActions { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .source summary > svg, .add input, .rename input { transition: none; } }

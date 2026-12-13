@@ -5,6 +5,9 @@ type Builtin = "category" | "priority" | "status";
 type Pill = NonNullable<DraftDetail["pills"]>[number];
 const colors = ["neutral", "blue", "green", "amber", "purple"] as const;
 const statuses = {
+  confirmed: "Confirmed",
+  unclear: "Unclear",
+  missing: "Missing",
   draft: "Draft",
   "in-progress": "In progress",
   ready: "Ready",
@@ -31,7 +34,7 @@ export function InlinePill({
       : kind === "priority"
         ? detail.priorityLabel || detail.priority || "Not set"
         : kind === "status"
-          ? detail.statusLabel || statuses[detail.status ?? "draft"]
+          ? detail.statusLabel || statuses[detail.status ?? "unclear"]
           : (pill?.label ?? "New pill");
   const tone =
     kind === "category"
@@ -41,9 +44,11 @@ export function InlinePill({
           ? "purple"
           : "blue"
         : kind === "status"
-          ? detail.status === "ready"
+          ? detail.status === "ready" || detail.status === "confirmed"
             ? "green"
-            : "neutral"
+            : !detail.status || detail.status === "unclear"
+              ? "amber"
+              : "neutral"
           : (pill?.tone ?? "neutral");
   const label = `Edit ${kind === "category" ? "category pill" : kind || `pill ${name}`} for ${detail.label}`;
 
@@ -63,7 +68,7 @@ export function InlinePill({
     else if (kind === "status")
       next = {
         ...next,
-        statusLabel: label === name && !detail.statusLabel ? null : label,
+        statusLabel: label === name && data.get("value") !== (detail.status ?? "unclear") ? null : label === name && !detail.statusLabel ? null : label,
         status: data.get("value") as DraftDetail["status"],
       };
     else {
@@ -150,7 +155,7 @@ export function InlinePill({
                 defaultValue={
                   kind === "priority"
                     ? (detail.priority ?? "")
-                    : (detail.status ?? "draft")
+                    : (detail.status ?? "unclear")
                 }
               >
                 {kind === "priority" ? (

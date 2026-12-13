@@ -154,6 +154,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
   }
 
   function removeStatus(label: string) {
+    if (["confirmed", "unclear", "missing"].includes(label.toLowerCase())) return Promise.resolve(false);
     const operation = updateQueue.current.then(async () => {
       const current = latestBrief.current;
       const currentQuestions = getBriefQuestions(current);
@@ -207,7 +208,7 @@ export function BriefDocument({ brief, mode, onSave, detailId, embedded = false,
     {error && <p className={styles.error} role="alert">{error}</p>}
     <p className={styles.saveMessage} role="status">{!modified && message}</p>
     {viewingDetails ? <>
-      {request.trim() && <section className={styles.context}><h2>Project overview</h2><p className={styles.readOnlyNotes}>{request}</p></section>}
+      {!brief.planning && request.trim() && <section className={styles.context}><h2>Project overview</h2><p className={styles.readOnlyNotes}>{request}</p></section>}
       <BriefReadOnlyDetails columnLabels={columnLabels} sectionNames={searching ? [...new Set(matchingQuestions.map((question) => question.section))] : brief.sections} questions={matchingQuestions} answers={answers} searching={searching} />
     </> : editing ? <AsyncForm id="brief-editor" onSubmit={submit}>
       <BriefScopeOverview questions={matchingQuestions} answers={answers} onOpen={openDetailPage} />

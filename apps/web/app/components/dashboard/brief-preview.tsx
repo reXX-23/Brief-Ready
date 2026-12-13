@@ -4,6 +4,8 @@ import { useId } from "react";
 import { PreviewAccess } from "../../../features/plans/plan-gate";
 import { BriefAttachmentPreview } from "./brief-attachments";
 import { getBriefQuestions } from "./brief-fields";
+import { detailStatus } from "./brief-detail-options";
+import { Pill } from "../shared/pill";
 import type { Brief } from "./workspace-store";
 import styles from "./brief-preview.module.css";
 
@@ -38,7 +40,7 @@ function PreviewDocument({ brief }: { brief: Brief }) {
           <span>{sections.length} {sections.length === 1 ? "section" : "sections"} <span aria-hidden="true">/</span> {questions.length} {questions.length === 1 ? "detail" : "details"}</span>
           {!Number.isNaN(date.getTime()) && <span>Updated <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time></span>}
         </div>
-        {brief.request.trim() && <div className={styles.introduction}><h3>At a glance</h3><p>{brief.request}</p></div>}
+        {!brief.planning && brief.request.trim() && <div className={styles.introduction}><h3>At a glance</h3><p>{brief.request}</p></div>}
       </header>
       {sections.map((section, index) => <section key={section} id={sectionId(index)} className={styles.section}>
         <div className={styles.sectionHeading}><span className={styles.sectionNumber}>{String(index + 1).padStart(2, "0")}</span><h2>{section}</h2></div>
@@ -46,6 +48,7 @@ function PreviewDocument({ brief }: { brief: Brief }) {
           <span className={styles.entryNumber} aria-hidden="true">{String(entryIndex + 1).padStart(2, "0")}</span>
           <div className={styles.entryBody}>
             <h3>{question.label}</h3>
+            <Pill tone={detailStatus(question, answers[question.id] ?? "").tone} dot>{detailStatus(question, answers[question.id] ?? "").label}</Pill>
             {answers[question.id]?.trim() && <p>{answers[question.id]}</p>}
             {(question.priority || question.milestone) && <dl className={styles.properties}>{question.priority && <div><dt>Priority</dt><dd>{question.priority}</dd></div>}{question.milestone && <div><dt>Milestone</dt><dd>{question.milestone}</dd></div>}</dl>}
             {!!question.links?.length && <div className={styles.references}><h4>References</h4>{question.links.map((link, linkIndex) => <a key={`${link}-${linkIndex}`} href={link} target="_blank" rel="noreferrer">{link}<span aria-hidden="true"> &#8599;</span></a>)}</div>}

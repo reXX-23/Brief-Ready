@@ -486,6 +486,49 @@ def test_manual_empty_questions_differ_from_omitted_questions(workspace_client):
     assert len(state["versions"]) == 2
 
 
+def test_existing_review_brief_allows_status_and_heading_changes(workspace_client):
+    client, state = workspace_client
+    review = {
+        "completed": False,
+        "sourceQuote": "Build a shop",
+        "isDeliverable": True,
+        "clientQuestion": "Which products should be included?",
+        "evidenceSource": "request",
+        "confirmedByUser": False,
+        "questionPriority": 1,
+    }
+    payload = brief(
+        originalRequest="Build a shop",
+        questions=[question(status="unclear", **review)],
+    )
+    # Reproduce an existing document written before the HTTP schema supported review.
+    state["briefs"][payload["id"]] = {
+        "id": payload["id"],
+        "workspace_id": WORKSPACE,
+        "document": deepcopy(payload),
+        "version": 1,
+    }
+    loaded = client.get(BASE)
+    assert loaded.status_code == 200
+    document = loaded.json()["briefs"][0]
+    for version, changes in enumerate(
+        [{"status": "confirmed"}, {"section": "working-rex", "pillLabel": "working-rex"}],
+        start=1,
+    ):
+        document["questions"][0].update(changes)
+        saved = client.put(
+            f"{BASE}/briefs/{payload['id']}",
+            json={"document": document, "expectedVersion": version},
+        )
+        assert saved.status_code == 200
+        document = saved.json()
+    reloaded = client.get(BASE).json()["briefs"][0]
+    assert reloaded["originalRequest"] == payload["originalRequest"]
+    assert reloaded["questions"][0]["status"] == "confirmed"
+    assert reloaded["questions"][0]["section"] == "working-rex"
+    assert all(reloaded["questions"][0][key] == value for key, value in review.items())
+
+
 def test_answers_custom_fields_planning_and_versions_survive_reload(workspace_client):
     client, state = workspace_client
     payload = brief(
@@ -528,6 +571,28 @@ def test_invalid_column_labels_are_rejected(workspace_client, labels):
     response = client.post(f"{BASE}/briefs", json=brief(columnLabels=labels))
     assert response.status_code == 422
     assert not state["versions"]
+
+
+@pytest.mark.parametrize("status", ["confirmed", "unclear", "missing"])
+def test_requirement_status_survives_save_and_reload(workspace_client, status):
+    client, _ = workspace_client
+    payload = brief(
+        questions=[question(status="unclear")],
+        answers={"question-1": "A populated answer does not confirm scope"},
+        statusOptions=[{"label": status.title(), "status": status}],
+    )
+    response = client.post(f"{BASE}/briefs", json=payload)
+    assert response.status_code == 201
+    document = response.json()
+    document["questions"][0]["status"] = status
+    saved = client.put(
+        f"{BASE}/briefs/{payload['id']}",
+        json={"document": document, "expectedVersion": 1},
+    )
+    assert saved.status_code == 200
+    reloaded = client.get(BASE).json()["briefs"][0]
+    assert reloaded["questions"][0]["status"] == status
+    assert reloaded["statusOptions"] == payload["statusOptions"]
 
 
 @pytest.mark.parametrize(

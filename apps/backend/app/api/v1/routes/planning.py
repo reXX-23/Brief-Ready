@@ -78,10 +78,23 @@ async def start_job(
             for q in document.get("questions") or []
         ],
     }
+    messages = (document.get("planning") or {}).get("messages", [])
+    history = messages[-12:]
+    last_user = next(
+        (item for item in reversed(messages) if item.get("role") == "user"), {}
+    )
+    source_id = last_user.get("sourceMessageId")
+    source = next(
+        (item for item in messages
+         if item.get("id") == source_id and item.get("role") == "assistant"),
+        None,
+    )
+    if source and source not in history:
+        history = [source, *history]
     data = {
         **payload.model_dump(mode="json"),
         "context": context,
-        "history": (document.get("planning") or {}).get("messages", [])[-12:],
+        "history": history,
         "manualEdits": (document.get("planning") or {}).get("manualEdits", []),
     }
     queue = jobs(request)

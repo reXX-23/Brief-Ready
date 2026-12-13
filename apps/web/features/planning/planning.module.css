@@ -305,3 +305,12 @@
 .previewActions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; background: #fff; }
 @media (max-width: 1100px) { .changeColumns { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .previewHeading, .previewActions { padding: 14px; } .previewBody { padding-inline: 14px; } .detailsPane[data-reviewing="true"] { padding-bottom: 12px; } }
+
+.messageActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.messageActions button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #dedad5; border-radius: 8px; background: #fff; color: #171717; font: inherit; font-size: 13px; cursor: pointer; }
+.messageActions button:hover:not(:disabled) { background: #f1efec; }
+.messageActions button:disabled { opacity: .5; cursor: not-allowed; }
+.messageActions button:focus-visible { outline: 2px solid #737373; outline-offset: 2px; }
+.messageActions > span { color: #36684b; font-size: 13px; }
+/* Leave room for the dashboard's mobile header above the planner. */
+@media (max-width: 760px) { .workspace { height: calc(100dvh - 64px); } }

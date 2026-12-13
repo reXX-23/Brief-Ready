@@ -122,9 +122,12 @@ export function DetailDialog({
             </ReviewField>
             <ReviewField label="Status">
               <select
-                value={value.status ?? "draft"}
-                onChange={(event) => set("status", event.target.value)}
+                value={value.status ?? "unclear"}
+                onChange={(event) => setValue((current) => ({ ...current, status: event.target.value as DraftDetail["status"], statusLabel: null }))}
               >
+                <option value="confirmed">Confirmed</option>
+                <option value="unclear">Unclear</option>
+                <option value="missing">Missing</option>
                 <option value="draft">Draft</option>
                 <option value="in-progress">In progress</option>
                 <option value="ready">Ready</option>
