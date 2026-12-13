@@ -17,6 +17,7 @@ import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
 import type { ThemeColors } from '@/theme/tokens';
+import { useAccountPlan } from '@/hooks/use-account-plan';
 
 export default function DashboardHomeScreen() {
   return (
@@ -28,6 +29,7 @@ export default function DashboardHomeScreen() {
 }
 
 function DashboardHomeContent() {
+  const account = useAccountPlan();
   const router = useRouter();
   const { workspace, save } = useWorkspace();
   const { colors, isDark } = useTheme();
@@ -66,6 +68,7 @@ function DashboardHomeContent() {
   }));
 
   async function handleUploadSource() {
+    if (!account.allow('files')) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['text/plain', 'text/markdown', 'text/*'],
@@ -94,6 +97,7 @@ function DashboardHomeContent() {
   function handleCreatePlan() {
     const trimmed = request.trim();
     if (!trimmed) return;
+    if (!account.allow('briefs') || !account.allow('prompts')) return;
     Keyboard.dismiss();
     const brief = createPlanDraft(trimmed, 'Website');
     if (!save({ briefs: [brief, ...workspace.briefs] })) {
@@ -153,8 +157,10 @@ function DashboardHomeContent() {
               <Pressable
                 onPress={() => void handleUploadSource()}
                 accessibilityRole="button"
-                accessibilityLabel="Attach text source"
-                style={styles.compactAttachmentBtn}>
+                accessibilityLabel={
+                  account.data?.files ? 'Attach text source' : 'Attachments require a paid plan'
+                }
+                style={[styles.compactAttachmentBtn, !account.data?.files && { opacity: 0.4 }]}>
                 <Icon name="attachment" size={20} color={isDark ? '#edf0f5' : '#414956'} />
               </Pressable>
               <Pressable
@@ -175,8 +181,14 @@ function DashboardHomeContent() {
               <Pressable
                 onPress={() => void handleUploadSource()}
                 accessibilityRole="button"
-                accessibilityLabel="Attach text source"
-                style={[styles.toolPill, styles.attachmentBtn]}>
+                accessibilityLabel={
+                  account.data?.files ? 'Attach text source' : 'Attachments require a paid plan'
+                }
+                style={[
+                  styles.toolPill,
+                  styles.attachmentBtn,
+                  !account.data?.files && { opacity: 0.4 },
+                ]}>
                 <Icon name="attachment" size={20} color={isDark ? '#edf0f5' : '#414956'} />
               </Pressable>
 

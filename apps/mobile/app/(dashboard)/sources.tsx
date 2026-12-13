@@ -11,13 +11,16 @@ import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
 import type { ThemeColors } from '@/theme/tokens';
+import { useAccountPlan } from '@/hooks/use-account-plan';
 
 export default function SourcesScreen() {
+  const account = useAccountPlan();
   const { workspace, save } = useWorkspace();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   async function addSource() {
+    if (!account.allow('files')) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['text/plain', 'text/markdown', 'text/*'],
