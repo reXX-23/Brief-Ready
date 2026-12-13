@@ -25,7 +25,7 @@ export class ApiError extends Error {
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH';
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
     body?: unknown;
     token?: string;
     signal?: AbortSignal;
@@ -50,7 +50,11 @@ export async function apiRequest<T>(
       credentials: 'omit',
     });
     if (response.status === 204) return undefined as T;
-    const data = await response.json().catch(() => null);
+    let validJson = true;
+    const data = await response.json().catch(() => {
+      validJson = false;
+      return null;
+    });
     if (!response.ok) {
       const detail = data?.detail;
       const message =
@@ -68,7 +72,7 @@ export async function apiRequest<T>(
         Number.isFinite(retry) ? Math.min(3600, Math.max(0, retry)) : 60
       );
     }
-    if (data === null) throw new ApiError(502, 'The server returned an invalid response.');
+    if (!validJson) throw new ApiError(502, 'The server returned an invalid response.');
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;

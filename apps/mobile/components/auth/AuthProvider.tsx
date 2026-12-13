@@ -5,7 +5,7 @@ import { authErrorMessage, validateCurrentUser } from '@/hooks/use-auth';
 import { clearSession, freshSession, restoreSession } from '@/lib/auth/session';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/auth-store';
-import { bindWorkspaceUser, useWorkspace } from '@/store/workspace-store';
+import { bindWorkspaceUser, refreshWorkspace, useWorkspace } from '@/store/workspace-store';
 import { useSetupStore } from '@/store/setup-store';
 import { AuthStatus } from './AuthStatus';
 
@@ -34,7 +34,9 @@ function AuthRuntime({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (useSetupStore.getState().userId !== userId) useSetupStore.getState().reset();
-    void bindWorkspaceUser(userId);
+    void bindWorkspaceUser(userId).then(() => {
+      if (userId && useAuthStore.getState().session?.user.id === userId) void refreshWorkspace();
+    });
     void queryClient.cancelQueries({
       predicate: (query) =>
         ['account', 'auth-user'].includes(String(query.queryKey[0])) &&
