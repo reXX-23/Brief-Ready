@@ -4,7 +4,7 @@ import type { AccountPlan } from "./api";
 import styles from "./plan-dialog.module.css";
 
 const offers = [
-  { id: "free", name: "Free", price: "₹0", briefs: "5 briefs", features: ["5 briefs across your account", "Very limited AI usage (approx. 2–3 prompts)", "1 starter template", "Manual and MCP editing", "Brief preview", "Share briefs with viewer or editor access", "Tables, cards, and search"], excluded: ["No file access", "Export unavailable"] },
+  { id: "free", name: "Free", price: "₹0", briefs: "5 briefs", features: ["5 briefs across your account", "Very limited AI usage (approx. 2–3 prompts)", "1 starter template", "Manual and MCP editing", "Images in brief tables", "Brief preview", "Share briefs with viewer or editor access", "Tables, cards, and search"], excluded: ["AI attachment reading, audio, and documents unavailable", "Export unavailable"] },
   { id: "premium", name: "Premium", price: "₹299", briefs: "20 briefs", features: ["More prompts", "More templates", "File access", "Preview and export", "Everything in Free"] },
   { id: "pro", name: "Pro", price: "₹599", briefs: "Unlimited briefs", features: ["Higher prompt limits", "More template options", "Advanced MCP workflows", "Everything in Premium"] },
   { id: "team", name: "Team", price: "₹1,999", briefs: "Unlimited briefs", features: ["Shared prompt allowance", "More workspace controls", "Team collaboration tools", "More access controls", "Everything in Pro"] },

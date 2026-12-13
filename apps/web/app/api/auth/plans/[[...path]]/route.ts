@@ -5,7 +5,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path?: s
   let refreshed: Awaited<ReturnType<typeof readUser>>["session"] = null;
   try {
     const path = (await context.params).path?.join("/") || "";
-    if (!(request.method === "GET" ? path === "" : /^(?:intro|bonus|features\/(?:files|preview|export|templates))$/.test(path))) return authResponse({ message: "Not found." }, 404);
+    if (!(request.method === "GET" ? path === "" : /^(?:intro|bonus|features\/(?:files|briefImages|preview|export|templates))$/.test(path))) return authResponse({ message: "Not found." }, 404);
     if (request.method !== "GET" && !hasAllowedOrigin(request)) throw new AuthProxyError(403, "Request origin is not allowed.");
     const auth = await readUser(request);
     refreshed = auth.session;
