@@ -58,6 +58,19 @@ def planning(tmp_path, monkeypatch):
                 raise HTTPException(403, "Workspace access is denied")
 
         async def request(self, *_args, **_kwargs):
+            if len(_args) > 1 and _args[1] == "rpc/require_plan_feature":
+                feature = _kwargs["body"]["p_feature"]
+                state.setdefault("requested_features", []).append(feature)
+                if state.get("free") and feature == "files":
+                    raise HTTPException(
+                        402,
+                        detail={
+                            "code": "plan_required",
+                            "feature": "files",
+                            "message": "AI attachments require a paid plan.",
+                        },
+                    )
+                return None
             if len(_args) > 1 and _args[1] in ("rpc/reserve_ai_prompt", "rpc/refund_ai_prompt"):
                 state.setdefault("plan_calls", []).append(_args[1])
                 if _args[1] == "rpc/reserve_ai_prompt" and state.get("quota_blocked"):
@@ -75,7 +88,11 @@ def planning(tmp_path, monkeypatch):
                     "id": brief,
                     "workspace_id": workspace,
                     "version": 1,
-                    "document": {"request": "Build a clothing store", "category": "Website"},
+                    "document": {
+                        "request": "Build a clothing store",
+                        "category": "Website",
+                        "questions": state.get("questions", []),
+                    },
                 }
             ]
 
@@ -89,6 +106,30 @@ def planning(tmp_path, monkeypatch):
     monkeypatch.setattr(PlanningJobs, "resume", lambda *_: None)
     with TestClient(app) as client:
         yield client, state, f"/api/v1/workspaces/{workspace}/briefs/{brief}/planning/jobs", app
+
+
+def test_free_brief_image_permission_does_not_enable_ai_attachment_reading(planning):
+    client, state, path, app = planning
+    state["free"] = True
+    state["questions"] = [
+        {
+            "id": "reference",
+            "attachments": [
+                {
+                    "id": "image",
+                    "kind": "image",
+                    "mimeType": "image/png",
+                    "storagePath": "private/images/reference",
+                }
+            ],
+        }
+    ]
+    response = client.post(path, json={"operation": "analyze", "expectedVersion": 1})
+    assert response.status_code == 402
+    assert response.json()["detail"]["feature"] == "files"
+    assert state["requested_features"] == ["files"]
+    assert not state.get("plan_calls")
+    assert not hasattr(app.state, "planning_jobs")
 
 
 def test_jobs_authorization_deduplication_versions_and_cancel(planning):

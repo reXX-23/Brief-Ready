@@ -25,7 +25,7 @@ async def claim_bonus(user: CurrentUser, service: WorkspaceServiceDependency):
 
 @router.post("/features/{feature}")
 async def require_feature(
-    feature: Literal["files", "preview", "export", "templates"],
+    feature: Literal["files", "briefImages", "preview", "export", "templates"],
     user: CurrentUser,
     service: WorkspaceServiceDependency,
 ):

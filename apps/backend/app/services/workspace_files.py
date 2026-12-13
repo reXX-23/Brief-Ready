@@ -20,7 +20,10 @@ class WorkspaceFiles:
     def check_path(path: str, workspace_id: UUID, brief_id: UUID):
         prefix = f"{workspace_id}/{brief_id}/"
         try:
-            if not path.startswith(prefix) or str(UUID(path[len(prefix) :])) != path[len(prefix) :]:
+            identifier = path[len(prefix) :]
+            if identifier.startswith("images/"):
+                identifier = identifier.removeprefix("images/")
+            if not path.startswith(prefix) or str(UUID(identifier)) != identifier:
                 raise ValueError
         except ValueError:
             raise HTTPException(422, "Invalid attachment reference") from None
@@ -39,7 +42,8 @@ class WorkspaceFiles:
             raise HTTPException(422, "Invalid attachment encoding") from None
         if not content or len(content) > 1_048_576:
             raise HTTPException(422, "Attachments must be smaller than 1 MiB")
-        path = f"{workspace_id}/{brief_id}/{uuid4()}"
+        folder = "images/" if file["kind"] == "image" else ""
+        path = f"{workspace_id}/{brief_id}/{folder}{uuid4()}"
         try:
             result = await self.client.post(
                 f"object/{BUCKET}/{path}", content=content, headers={"Content-Type": mime}
