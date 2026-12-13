@@ -1,7 +1,11 @@
 import type { Brief } from '@repo/core';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppBottomSheet, SheetInput } from '@/components/shared/app-bottom-sheet';
+import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
+import { AppBottomSheet } from '@/components/shared/app-bottom-sheet';
+import { Button, SegmentedControl } from '@/components/ui';
+import { sharingApi } from '@/lib/api/sharing';
+import { flushWorkspace, useWorkspace } from '@/store/workspace-store';
 import { useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors } from '@/theme/tokens';
 
@@ -9,96 +13,100 @@ export function BriefMembersSheet({
   visible,
   brief,
   onClose,
-  onPersist,
 }: {
   visible: boolean;
   brief: Brief;
   onClose: () => void;
-  onPersist: (next: Brief) => boolean;
 }) {
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const { ownerId, cloudReady } = useWorkspace();
   const styles = useThemedStyles(createStyles);
-  const members = brief.members ?? [];
-  function addMember() {
-    const trimmed = email.trim();
-    setMessage('');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setError('Enter a valid email address.');
-      return;
-    }
-    if (members.some((member) => member.toLowerCase() === trimmed.toLowerCase())) {
-      setError('This member is already listed.');
-      return;
-    }
-    if (members.length >= 20) {
-      setError('This brief can list up to 20 members.');
-      return;
-    }
-    if (!onPersist({ ...brief, members: [...members, trimmed] })) {
-      setError('Could not save the member. Please try again.');
-      return;
-    }
-    setEmail('');
-    setError('');
-    setMessage('Member added to this brief.');
-  }
+  const [role, setRole] = useState<'viewer' | 'editor'>('viewer');
+  const roster = useQuery({
+    queryKey: ['brief-members', ownerId, brief.id],
+    queryFn: async ({ signal }) => {
+      await flushWorkspace();
+      return sharingApi.people(brief.id, signal);
+    },
+    enabled: visible && cloudReady,
+    staleTime: 0,
+  });
+  const invite = useMutation({
+    mutationFn: async () => {
+      await flushWorkspace();
+      if (!roster.data?.canInvite)
+        throw new Error('Only workspace owners and admins can invite people.');
+      return sharingApi.invite(roster.data.workspaceId, brief.id, role);
+    },
+    onSuccess: () => {
+      void roster.refetch();
+    },
+  });
+  const error = invite.error || roster.error;
   return (
     <AppBottomSheet
       visible={visible}
       size="compact"
-      title="Invite member"
+      title="People with access"
       onClose={onClose}
-      actionLabel="Add member to brief"
-      onAction={addMember}
-      actionDisabled={!email.trim()}
-      onDismiss={() => {
-        setEmail('');
-        setError('');
-        setMessage('');
-      }}>
-      <Text style={styles.body}>
-        Add someone to this brief’s member list. Email invitations and shared access aren’t
-        available yet.
-      </Text>
-      <SheetInput
-        label="Email address"
-        accessibilityLabel="Member email address"
-        value={email}
-        onChangeText={(text) => {
-          setEmail(text);
-          setError('');
-          setMessage('');
-        }}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-        maxLength={80}
-        placeholder="name@example.com"
-        returnKeyType="done"
-        onSubmitEditing={addMember}
-      />
+      onDismiss={() => invite.reset()}>
+      {roster.isLoading && <ActivityIndicator />}
       {!!error && (
         <Text accessibilityRole="alert" style={styles.error}>
-          {error}
+          {error.message}
         </Text>
       )}
-      {!!message && (
-        <Text accessibilityLiveRegion="polite" style={styles.body}>
-          {message}
-        </Text>
+      {roster.isError && (
+        <Button label="Retry" variant="secondary" onPress={() => void roster.refetch()} />
       )}
-      {members.length > 0 && (
+      {roster.data && (
         <View style={styles.members}>
-          <Text style={styles.heading}>Members · {members.length}</Text>
-          {members.map((member) => (
-            <Text key={member} style={styles.member}>
-              {member}
+          <Text style={styles.heading}>Members · {roster.data.count}</Text>
+          {roster.data.members.map((member) => (
+            <Text key={`${member.scope}-${member.userId}`} style={styles.member}>
+              {member.name} · {member.role}
             </Text>
           ))}
         </View>
+      )}
+      {!!roster.data?.invitationBlockedReason && (
+        <Text style={styles.body}>{roster.data.invitationBlockedReason}</Text>
+      )}
+      {roster.data?.canInvite && !roster.data.invitationBlockedReason && (
+        <>
+          <Text style={styles.body}>
+            Create an invitation code valid for 24 hours. Share it with someone to give them access
+            to this brief.
+          </Text>
+          <SegmentedControl
+            options={[
+              { value: 'viewer', label: 'Can view' },
+              { value: 'editor', label: 'Can edit' },
+            ]}
+            value={role}
+            onChange={setRole}
+          />
+          <Button
+            label={invite.isPending ? 'Creating invitation…' : 'Create invitation code'}
+            disabled={invite.isPending}
+            onPress={() => invite.mutate()}
+          />
+          {invite.data && (
+            <>
+              <Text selectable style={styles.heading}>
+                {invite.data.code}
+              </Text>
+              <Button
+                label="Share code"
+                variant="secondary"
+                onPress={() =>
+                  void Share.share({
+                    message: `Join my brief “${brief.title}” in BriefReady with this invitation code: ${invite.data!.code}`,
+                  }).catch(() => {})
+                }
+              />
+            </>
+          )}
+        </>
       )}
     </AppBottomSheet>
   );
