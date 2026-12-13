@@ -12,6 +12,7 @@ class PlanItem(StrictModel):
     name: str = Field(min_length=1, max_length=120)
     purpose: str = Field(max_length=2000)
     selected: bool
+    section: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 class Clarification(StrictModel):

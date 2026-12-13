@@ -5,11 +5,24 @@ planner. New brief and templates still support creating briefs manually. The pla
 calls the authenticated Next workspace proxy, which forwards to FastAPI using the user's
 session. The Python backend calls Groq or Adaption; the browser never receives either API key.
 
-The first call analyzes the saved request and asks up to three clarification questions.
-Users answer in chat or choose Generate plan to proceed with explicit assumptions.
+The first call analyzes the saved request. Detailed scope or an explicit request for
+tables produces a grouped draft immediately. Vague ideas receive up to three
+clarification questions in chat; users can answer or choose Generate plan to proceed
+with explicit assumptions. Missing budget or timeline does not block known scope.
 Subsequent calls return pages, features, requirements and clarification answers. Every
 response uses provider structured output and is validated again against Pydantic schemas.
 Users can edit the brief, revise it in chat and explicitly approve the saved draft.
+After approval is saved, the planner opens the brief detail page without the chat
+panel. Dashboard links reopen approved briefs on that detail page. Failed approval
+saves keep the planner open with a retry message; the conversation remains saved.
+AI brief previews and Markdown exports show the saved document details rather than
+reprinting the source prompt. The original request remains available in the editor
+as planning context. Manually created briefs retain their project introduction.
+Generated pages and features carry an optional section name, allowing domain-specific
+tables instead of forcing all rows into Pages and Features. Legacy items keep their
+saved table when no section is supplied. Manual table moves are tracked with the item.
+Broad requests cover functional and non-functional requirements in separate groups;
+future features and launch tradeoffs remain distinct from initial release scope.
 Chat also supports targeted edits to the brief title, project category, original request,
 section names, all detail names and notes, custom category/status pill labels, pill colors,
 and attached file display names. These edits use the existing table/card/pill components.
@@ -77,6 +90,10 @@ copy attachment references with new attachment IDs. Writing and planning tasks u
 notes operations or a read-only chat reply. These are supported intents, not a claim
 that every natural language formulation always succeeds; model output is validated.
 
+Chat suggestions include an Add to brief button. Read-only replies can be converted
+into structured edits; proposed edits first appear in chat. Add to brief opens the
+before/after preview, and Apply changes saves them. Saved suggestions display Added
+to brief, including after reload, to prevent accidental repeat additions.
 Every revision that changes the document is previewed with before/after content and
 Apply/Discard controls. Read-only answers do not alter document content. The proposal's
 base version is checked before applying so stale previews fail safely. Pending proposals

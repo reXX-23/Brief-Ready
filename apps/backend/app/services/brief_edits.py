@@ -37,8 +37,14 @@ def validate_edits(result: dict, payload: dict) -> dict:
                 continue
             details.setdefault(
                 prefix + item["id"],
-                {"id": prefix + item["id"], "section": kind.title(), "attachments": []},
+                {"id": prefix + item["id"],
+                 "section": item.get("section") or kind.title(), "attachments": []},
             )
+            if kind != "questions" and item.get("section"):
+                details[prefix + item["id"]]["section"] = item["section"]
+            section = details[prefix + item["id"]]["section"]
+            if section not in sections:
+                sections.append(section)
     if "overview" not in hidden:
         details.setdefault("overview", {"id": "overview", "section": "Project", "attachments": []})
     added = {}
@@ -143,6 +149,11 @@ def validate_edits(result: dict, payload: dict) -> dict:
                 raise HTTPException(502, "AI could not identify that section. Use its exact name.")
             for item in matching:
                 item["section"] = value
+            matching_ids = {item["id"] for item in matching}
+            for kind, prefix in (("pages", "plan-page-"), ("features", "plan-feature-")):
+                for item in plan[kind]:
+                    if prefix + item["id"] in matching_ids:
+                        item["section"] = value
             sections = list(dict.fromkeys(value if name == target else name for name in sections))
             continue
         if action == "rename_file":
@@ -219,6 +230,8 @@ def validate_edits(result: dict, payload: dict) -> dict:
                         item["question" if kind == "questions" else "name"] = value
                     elif action == "set_detail_notes":
                         item["answer" if kind == "questions" else "purpose"] = value
+                    elif action == "set_detail_section" and kind != "questions":
+                        item["section"] = value
         if action == "remove_detail":
             details.pop(target)
     if len(details) > 200 or len(sections) > 200:

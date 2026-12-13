@@ -69,6 +69,36 @@ def test_file_renaming_only_uses_an_existing_file_and_keeps_extension():
         validate_edits(result, payload)
 
 
+def test_generated_requirements_support_domain_tables_and_keep_moves_on_rename():
+    result, payload = data([])
+    result["plan"]["features"] = [
+        {"id": "calories", "name": "Calorie tracking", "purpose": "Log meals and daily totals",
+         "selected": True, "section": "Nutrition & hydration"},
+        {"id": "coaching", "name": "AI coaching", "purpose": "Future scope, after launch",
+         "selected": True, "section": "Future scope"},
+    ]
+    result["edits"] = [edit("rename_section", "Nutrition & hydration", "Nutrition")]
+    validated = validate_edits(result, payload)
+    assert validated["plan"]["features"][0]["section"] == "Nutrition"
+    assert validated["plan"]["features"][1]["section"] == "Future scope"
+    # Section edits must update the structured plan so a later revision cannot
+    # silently put the item back in the old table.
+    validated["edits"] = [edit("set_detail_section", "plan-feature-calories", "Daily tracking")]
+    assert validate_edits(validated, payload)["plan"]["features"][0]["section"] == "Daily tracking"
+
+
+def test_generated_domain_table_can_be_removed_without_removing_other_requirements():
+    result, payload = data([edit("remove_section", "Future scope", "")])
+    result["plan"]["features"] = [
+        {"id": "calories", "name": "Calorie tracking", "purpose": "Log meals",
+         "selected": True, "section": "Nutrition"},
+        {"id": "coaching", "name": "AI coaching", "purpose": "Future release",
+         "selected": True, "section": "Future scope"},
+    ]
+    validated = validate_edits(result, payload)
+    assert [item["id"] for item in validated["plan"]["features"]] == ["calories"]
+
+
 def test_new_details_can_receive_pills_but_missing_targets_fail():
     result, payload = data(
         [

@@ -40,7 +40,7 @@ function PreviewDocument({ brief }: { brief: Brief }) {
           <span>{sections.length} {sections.length === 1 ? "section" : "sections"} <span aria-hidden="true">/</span> {questions.length} {questions.length === 1 ? "detail" : "details"}</span>
           {!Number.isNaN(date.getTime()) && <span>Updated <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time></span>}
         </div>
-        {brief.request.trim() && <div className={styles.introduction}><h3>At a glance</h3><p>{brief.request}</p></div>}
+        {!brief.planning && brief.request.trim() && <div className={styles.introduction}><h3>At a glance</h3><p>{brief.request}</p></div>}
       </header>
       {sections.map((section, index) => <section key={section} id={sectionId(index)} className={styles.section}>
         <div className={styles.sectionHeading}><span className={styles.sectionNumber}>{String(index + 1).padStart(2, "0")}</span><h2>{section}</h2></div>

@@ -37,14 +37,14 @@ export function applyPlanningSession(brief: Brief, session: PlanningSession): Br
   const existing = brief.questions ?? [];
   const questions: BriefQuestion[] = existing.filter((question) => !question.id.startsWith("plan-") && question.id !== "overview");
   const answers = Object.fromEntries(Object.entries(brief.answers ?? {}).filter(([id]) => !id.startsWith("plan-") && id !== "overview"));
-  const add = (id: string, section: string, label: string, answer: string) => {
+  const add = (id: string, section: string, label: string, answer: string, generatedSection?: string | null) => {
     if (hidden.has(id)) return;
     const previous = existing.find((question) => question.id === id);
-    questions.push({ ...previous, id, section: previous?.section ?? section, label: id === "overview" ? previous?.label ?? label : label, hint: previous?.hint ?? "" }); answers[id] = answer;
+    questions.push({ ...previous, id, section: generatedSection ?? previous?.section ?? section, label: id === "overview" ? previous?.label ?? label : label, hint: previous?.hint ?? "" }); answers[id] = answer;
   };
   add("overview", "Project", "Application summary", plan.summary);
-  plan.pages.filter((entry) => entry.selected).forEach((entry) => add(`plan-page-${entry.id}`, "Pages", entry.name, entry.purpose));
-  plan.features.filter((entry) => entry.selected).forEach((entry) => add(`plan-feature-${entry.id}`, "Features", entry.name, entry.purpose));
+  plan.pages.filter((entry) => entry.selected).forEach((entry) => add(`plan-page-${entry.id}`, "Pages", entry.name, entry.purpose, entry.section));
+  plan.features.filter((entry) => entry.selected).forEach((entry) => add(`plan-feature-${entry.id}`, "Features", entry.name, entry.purpose, entry.section));
   plan.questions.forEach((entry) => add(`plan-question-${entry.id}`, "Questions", entry.question, entry.answer));
   // Reconciliation preserves the document's row order, including generated rows.
   const ranks = new Map(existing.map((question, index) => [question.id, index]));

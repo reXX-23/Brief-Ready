@@ -25,7 +25,7 @@ export function briefMarkdown(brief: Brief) {
     const media = (question.attachments ?? []).map((file) => `${file.kind === "image" ? "!" : ""}[${file.name.replace(/[[\]]/g, "")}](${file.dataUrl})`).join("\n\n");
     return [`## ${question.label}`, brief.answers?.[question.id]?.trim(), properties, media].filter(Boolean).join("\n\n");
   });
-  return [`# ${brief.title}`, `${brief.category} brief`, ...(brief.request.trim() ? [`## Original request\n\n${brief.request}`] : []), ...sections].join("\n\n");
+  return [`# ${brief.title}`, `${brief.category} brief`, ...(!brief.planning && brief.request.trim() ? [`## Original request\n\n${brief.request}`] : []), ...sections].join("\n\n");
 }
 
-export function briefHref(brief: Brief) { return `/dashboard/briefs/${encodeURIComponent(brief.id)}${brief.planning ? "/plan" : ""}`; }
+export function briefHref(brief: Brief) { return `/dashboard/briefs/${encodeURIComponent(brief.id)}${brief.planning && !brief.planning.approvedAt ? "/plan" : ""}`; }
