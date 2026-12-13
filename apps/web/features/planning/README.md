@@ -12,6 +12,10 @@ with explicit assumptions. Missing budget or timeline does not block known scope
 Subsequent calls return pages, features, requirements and clarification answers. Every
 response uses provider structured output and is validated again against Pydantic schemas.
 Users can edit the brief, revise it in chat and explicitly approve the saved draft.
+Pending edit previews do not lock chat. Sending another message keeps the previous
+proposal as an unapplied suggestion in the saved conversation and uses the saved
+brief for the next request. Suggestions can be added again through Add to brief;
+document changes still require preview and Apply.
 After approval is saved, the planner opens the brief detail page without the chat
 panel. Dashboard links reopen approved briefs on that detail page. Failed approval
 saves keep the planner open with a retry message; the conversation remains saved.
@@ -37,6 +41,10 @@ Query. Neither planning data nor brief data is stored in browser storage. A fail
 retains the in-memory session and offers retry. All provider keys belong on the backend.
 
 Set `GROQ_API_KEY`, `ADAPTION_API_KEY`, or both in `apps/backend/.env` and restart FastAPI.
+For Groq failover, use `GROQ_API_KEY_1` through `GROQ_API_KEY_5` instead. Blank slots
+are skipped, and the legacy key supplies slot 1 when its numbered value is blank.
+Each Groq key has a total timeout of `BRIEFREADY_GROQ_KEY_TIMEOUT_SECONDS` (default
+60 seconds) before trying the next key, then the other configured provider.
 Configure the models with `BRIEFREADY_GROQ_MODEL` (default `openai/gpt-oss-120b`) and
 `BRIEFREADY_ADAPTION_MODEL` (default `glm-5.2`). Set `BRIEFREADY_PLANNING_PRIMARY_PROVIDER`
 to `groq` (default) or `adaption`. Only providers with keys are attempted. A successful

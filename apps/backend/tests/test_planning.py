@@ -285,6 +285,13 @@ def test_adaption_only_configuration_can_enqueue(planning):
     assert client.post(path, json={"operation": "analyze", "expectedVersion": 1}).status_code == 202
 
 
+def test_numbered_groq_key_without_legacy_key_can_enqueue(planning):
+    client, _, path, app = planning
+    app.state.settings.groq_api_key = None
+    app.state.settings.groq_api_key_5 = SecretStr("private-fifth-key")
+    assert client.post(path, json={"operation": "analyze", "expectedVersion": 1}).status_code == 202
+
+
 def test_adaption_key_environment_alias_and_blank_keys(monkeypatch):
     monkeypatch.setenv("ADAPTION_API_KEY", "  private-adaption-key  ")
     config = Settings(_env_file=None, groq_api_key="   ")

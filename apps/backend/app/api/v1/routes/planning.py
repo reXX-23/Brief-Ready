@@ -45,7 +45,7 @@ async def start_job(
 ):
     row = await authorized_brief(service, workspace_id, brief_id)
     settings = request.app.state.settings
-    if not (settings.groq_api_key or settings.adaption_api_key):
+    if not (settings.groq_api_keys or settings.adaption_api_key):
         raise HTTPException(
             503, "Add GROQ_API_KEY or ADAPTION_API_KEY to the Python backend .env and restart it."
         )
