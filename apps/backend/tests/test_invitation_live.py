@@ -184,6 +184,19 @@ def test_live_invitations_and_brief_guest_isolation():
                 )
 
                 # Concurrent recipients cannot both consume a single-use workspace invitation.
+                linked = invite(method="link")
+                assert linked["code"] is None
+                token = linked["link"].split("#token=", 1)[1]
+                accepted_link = client.post(
+                    "/api/v1/invitations/accept",
+                    headers=other,
+                    json={"secret": token, "method": "link"},
+                )
+                assert accepted_link.status_code == 200
+                assert accepted_link.json()["briefId"] == first["id"]
+                linked_brief = client.get(f"/api/v1/shared-briefs/{first['id']}", headers=other)
+                assert linked_brief.status_code == 200
+                assert linked_brief.json()["canEdit"] is False
                 unrestricted = invite(scope="workspace", briefId=None, role="editor")
                 body = {"secret": unrestricted["code"], "method": "code"}
                 with ThreadPoolExecutor(max_workers=2) as pool:

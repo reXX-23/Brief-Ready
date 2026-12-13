@@ -16,6 +16,7 @@ export function BriefPreviewSheet({
   onEdit,
   onAdd,
   onManage,
+  readOnly = false,
 }: {
   visible: boolean;
   brief: Brief;
@@ -23,6 +24,7 @@ export function BriefPreviewSheet({
   onEdit: (question: BriefQuestion) => void;
   onAdd: (section: string) => void;
   onManage: (question: BriefQuestion) => void;
+  readOnly?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
@@ -76,7 +78,11 @@ export function BriefPreviewSheet({
         )}
         <View style={styles.readingHint}>
           <Icon name="compose" size={14} color={colors.textSecondary} />
-          <Text style={styles.hint}>Tap a detail to edit. Hold for more options.</Text>
+          <Text style={styles.hint}>
+            {readOnly
+              ? 'Tap a detail to read its full notes.'
+              : 'Tap a detail to edit. Hold for more options.'}
+          </Text>
         </View>
         {sections.map((section, sectionIndex) => {
           const items = questions.filter((question) => question.section === section);
@@ -99,7 +105,7 @@ export function BriefPreviewSheet({
                     <TouchableOpacity
                       activeOpacity={0.65}
                       accessibilityRole="button"
-                      accessibilityLabel={`Edit ${question.label}`}
+                      accessibilityLabel={`${readOnly ? 'View' : 'Edit'} ${question.label}`}
                       accessibilityHint="Hold for detail options"
                       onPress={() => onEdit(question)}
                       onLongPress={() => onManage(question)}>
@@ -120,9 +126,11 @@ export function BriefPreviewSheet({
                       <TouchableOpacity
                         activeOpacity={0.65}
                         accessibilityRole="button"
-                        accessibilityLabel={`Add notes for ${question.label}`}
+                        accessibilityLabel={`${readOnly ? 'View' : 'Add'} notes for ${question.label}`}
                         onPress={() => onEdit(question)}>
-                        <Text style={styles.placeholder}>No notes yet. Tap to add details.</Text>
+                        <Text style={styles.placeholder}>
+                          {readOnly ? 'No notes yet.' : 'No notes yet. Tap to add details.'}
+                        </Text>
                       </TouchableOpacity>
                     )}
                     {(question.attachments ?? []).map((attachment) => (
@@ -143,14 +151,16 @@ export function BriefPreviewSheet({
                   </View>
                 );
               })}
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Add detail to ${section}`}
-                onPress={() => onAdd(section)}
-                style={styles.addDetail}>
-                <Icon name="plus" size={15} color={colors.textSecondary} />
-                <Text style={styles.addLabel}>Add detail</Text>
-              </TouchableOpacity>
+              {!readOnly && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add detail to ${section}`}
+                  onPress={() => onAdd(section)}
+                  style={styles.addDetail}>
+                  <Icon name="plus" size={15} color={colors.textSecondary} />
+                  <Text style={styles.addLabel}>Add detail</Text>
+                </TouchableOpacity>
+              )}
             </View>
           );
         })}
@@ -158,15 +168,19 @@ export function BriefPreviewSheet({
           <View style={styles.empty}>
             <Text style={styles.detailTitle}>Your brief starts here</Text>
             <Text style={styles.hint}>
-              Add details to turn your idea into a complete project document.
+              {readOnly
+                ? 'No details have been added to this brief yet.'
+                : 'Add details to turn your idea into a complete project document.'}
             </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => onAdd('Project')}
-              style={styles.addDetail}>
-              <Icon name="plus" size={15} color={colors.textSecondary} />
-              <Text style={styles.addLabel}>Add your first detail</Text>
-            </TouchableOpacity>
+            {!readOnly && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => onAdd('Project')}
+                style={styles.addDetail}>
+                <Icon name="plus" size={15} color={colors.textSecondary} />
+                <Text style={styles.addLabel}>Add your first detail</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </View>

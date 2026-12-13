@@ -8,10 +8,12 @@ export function DetailCard({
   question,
   answer,
   onEdit,
+  readOnly = false,
 }: {
   question: BriefQuestion;
   answer: string;
   onEdit: () => void;
+  readOnly?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { colors } = useTheme();
@@ -27,17 +29,19 @@ export function DetailCard({
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${question.label}`}>
+        accessibilityLabel={`${readOnly ? 'View' : 'Edit'} ${question.label}`}>
         <Text style={styles.title}>{question.label}</Text>
       </Pressable>
       <Text
         style={[styles.body, !answer.trim() && styles.hint]}
         numberOfLines={expanded ? undefined : 3}>
-        {answer.trim() || question.hint || 'Add the details for this part of your project.'}
+        {answer.trim() ||
+          question.hint ||
+          (readOnly ? 'No notes yet.' : 'Add the details for this part of your project.')}
       </Text>
       <View style={styles.footer}>
         <Pressable onPress={onEdit} accessibilityRole="button" style={styles.link}>
-          <Text style={styles.linkText}>Edit details</Text>
+          <Text style={styles.linkText}>{readOnly ? 'View details' : 'Edit details'}</Text>
         </Pressable>
         {!!answer.trim() && (
           <Pressable

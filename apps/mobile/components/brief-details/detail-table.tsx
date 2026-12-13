@@ -13,12 +13,14 @@ export function DetailTable({
   onEdit,
   onAdd,
   onManage,
+  readOnly = false,
 }: {
   questions: readonly BriefQuestion[];
   answers: Record<string, string>;
   onEdit: (question: BriefQuestion) => void;
   onAdd: () => void;
   onManage: (question: BriefQuestion) => void;
+  readOnly?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -55,9 +57,9 @@ export function DetailTable({
                   onPress={() => onEdit(question)}
                   onLongPress={() => onManage(question)}
                   delayLongPress={450}
-                  accessibilityHint="Hold for detail options"
+                  accessibilityHint={readOnly ? 'Open full detail' : 'Hold for detail options'}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit ${question.label}`}
+                  accessibilityLabel={`${readOnly ? 'View' : 'Edit'} ${question.label}`}
                   style={[styles.cell, styles.detailCell, { width: detailWidth }]}>
                   <Icon name="brief" size={15} color={colors.textSecondary} />
                   <View style={styles.detailText}>
@@ -76,12 +78,12 @@ export function DetailTable({
                   onPress={() => onEdit(question)}
                   onLongPress={() => onManage(question)}
                   delayLongPress={450}
-                  accessibilityHint="Hold for detail options"
+                  accessibilityHint={readOnly ? 'Open full detail' : 'Hold for detail options'}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit notes for ${question.label}`}
+                  accessibilityLabel={`${readOnly ? 'View' : 'Edit'} notes for ${question.label}`}
                   style={[styles.cell, styles.notes]}>
                   <Text numberOfLines={4} style={[styles.answer, !answer.trim() && styles.hint]}>
-                    {answer.trim() || 'Add notes...'}
+                    {answer.trim() || (readOnly ? 'No notes yet.' : 'Add notes...')}
                   </Text>
                   {!!question.attachments?.length && (
                     <View style={styles.attachments}>
@@ -98,7 +100,8 @@ export function DetailTable({
                         ))}
                       <Text style={styles.fileCount}>
                         {question.attachments.length}{' '}
-                        {question.attachments.length === 1 ? 'file' : 'files'} · Tap to edit
+                        {question.attachments.length === 1 ? 'file' : 'files'} ·{' '}
+                        {readOnly ? 'Tap to view' : 'Tap to edit'}
                       </Text>
                     </View>
                   )}
@@ -108,9 +111,9 @@ export function DetailTable({
                   onPress={() => onEdit(question)}
                   onLongPress={() => onManage(question)}
                   delayLongPress={450}
-                  accessibilityHint="Hold for detail options"
+                  accessibilityHint={readOnly ? 'Open full detail' : 'Hold for detail options'}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit status for ${question.label}`}
+                  accessibilityLabel={`${readOnly ? 'View' : 'Edit'} status for ${question.label}`}
                   style={[styles.cell, styles.status]}>
                   <View style={[styles.badge, { backgroundColor: tone.bg }]}>
                     <Text style={[styles.badgeText, { color: tone.text }]}>{status.label}</Text>
@@ -121,16 +124,18 @@ export function DetailTable({
           })}
         </View>
       </ScrollView>
-      <View style={styles.footer}>
-        <TouchableOpacity
-          activeOpacity={0.6}
-          onPress={onAdd}
-          accessibilityRole="button"
-          style={styles.addButton}>
-          <Icon name="plus" size={13} color={colors.primaryText} />
-          <Text style={styles.addText}>Add detail</Text>
-        </TouchableOpacity>
-      </View>
+      {!readOnly && (
+        <View style={styles.footer}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            onPress={onAdd}
+            accessibilityRole="button"
+            style={styles.addButton}>
+            <Icon name="plus" size={13} color={colors.primaryText} />
+            <Text style={styles.addText}>Add detail</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
