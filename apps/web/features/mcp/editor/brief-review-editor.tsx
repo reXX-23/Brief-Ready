@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Icon from "../../../app/components/shared/icons";
 import {
   createBriefInput,
   draftFromSaved,
@@ -205,7 +206,6 @@ export function BriefReviewEditor({
       </header>
       <div className="br-project-heading">
         <div>
-          <p className="br-eyebrow">CLARITY BEFORE CREATION</p>
           <h1>{draft.title}</h1>
           <p className="br-project-request">
             {draft.request || "Give your next project a clear starting point."}
@@ -218,7 +218,7 @@ export function BriefReviewEditor({
           onClick={() => setDialog({ kind: "project" })}
           aria-label="Edit project details"
         >
-          Edit project ↗
+          <Icon name="compose" size={15} /> Edit project
         </button>
       </div>
       <div className="br-project-meta">
@@ -263,7 +263,7 @@ export function BriefReviewEditor({
       )}
       <div className="br-toolbar">
         <label className="br-search">
-          <span aria-hidden="true">⌕</span>
+          <Icon name="search" size={17} />
           <input
             type="search"
             aria-label="Search details"
@@ -278,14 +278,14 @@ export function BriefReviewEditor({
             aria-pressed={view === "table"}
             onClick={() => setView("table")}
           >
-            Table
+            <Icon name="table" size={15} /> Table
           </button>
           <button
             type="button"
             aria-pressed={view === "cards"}
             onClick={() => setView("cards")}
           >
-            Cards
+            <Icon name="grid" size={15} /> Cards
           </button>
         </div>
         <ReviewButton
@@ -293,7 +293,7 @@ export function BriefReviewEditor({
           disabled={disabled || sections.length >= 200}
           onClick={() => setDialog({ kind: "section" })}
         >
-          ＋ New table
+          <Icon name="plus" size={16} /> New table
         </ReviewButton>
       </div>
       <fieldset disabled={disabled} className="br-tables">
@@ -336,7 +336,7 @@ export function BriefReviewEditor({
                   disabled={draft.details.length >= 200}
                   onClick={() => addDetail(section)}
                 >
-                  ＋ Add detail
+                  <Icon name="plus" size={15} /> Add detail
                 </button>
               </div>
               {!details.length ? (
@@ -540,7 +540,7 @@ export function BriefReviewEditor({
       )}
       {!!notice && (
         <p className="br-success" role="status">
-          ✓ {notice}
+          <Icon name="check" size={16} /> {notice}
         </p>
       )}
       <footer className="br-save-bar">
@@ -573,17 +573,19 @@ export function BriefReviewEditor({
               : saved
                 ? "Save changes"
                 : "Save to BriefReady"}
-          <span aria-hidden="true">↗</span>
+          <span className="br-arrow-right"><Icon name="arrow" size={18} /></span>
         </ReviewButton>
       </footer>
       {saved && (
         <div className="br-saved-links">
-          <button type="button" onClick={() => openLink(saved.editor_url)}>
-            Open editor ↗
-          </button>
-          <button type="button" onClick={() => openLink(saved.preview_url)}>
-            View preview ↗
-          </button>
+          <ReviewButton secondary onClick={() => openLink(saved.editor_url)}>
+            <Icon name="compose" size={16} /> Open editor
+            <span className="br-arrow-out"><Icon name="arrow" size={16} /></span>
+          </ReviewButton>
+          <ReviewButton secondary onClick={() => openLink(saved.preview_url)}>
+            <Icon name="globe" size={16} /> View preview
+            <span className="br-arrow-out"><Icon name="arrow" size={16} /></span>
+          </ReviewButton>
         </div>
       )}
       {dialog?.kind === "detail" && (
