@@ -51,6 +51,110 @@ def test_live_workspace_storage_and_rls():
                 assert free_plan.status_code == 200, "Apply 202612130002_account_plans.sql first"
                 assert free_plan.json()["plan"] == "free"
                 assert free_plan.json()["promptsRemaining"] == 2
+                # A full Free account must still be able to edit and delete saved briefs.
+                free_snapshot = client.post("/api/v1/workspaces/current", headers=owner)
+                assert free_snapshot.status_code == 200
+                free_base = f"/api/v1/workspaces/{free_snapshot.json()['id']}"
+                free_briefs = []
+                for index in range(5):
+                    document = {
+                        "id": str(uuid4()),
+                        "title": f"Free plan check {index}",
+                        "request": "Temporary verification",
+                        "category": "Website",
+                        "createdAt": "2026-12-11T12:00:00Z",
+                        "questions": [],
+                        "answers": {},
+                    }
+                    response = client.post(f"{free_base}/briefs", json=document, headers=owner)
+                    assert response.status_code == 201, response.json()
+                    free_briefs.append(response.json())
+                overflow = {**document, "id": str(uuid4()), "title": "Sixth free brief"}
+                rejected = client.post(f"{free_base}/briefs", json=overflow, headers=owner)
+                assert rejected.status_code == 402, "Apply 202612130003_brief_limits.sql"
+                assert rejected.json()["detail"]["feature"] == "briefs"
+                first = free_briefs[0]
+                response = client.put(
+                    f"{free_base}/briefs/{first['id']}",
+                    headers=owner,
+                    json={
+                        "document": {**first, "title": "Renamed at free limit"},
+                        "expectedVersion": first["version"],
+                    },
+                )
+                assert response.status_code == 200, response.json()
+                free_briefs[0] = response.json()
+                removed = free_briefs.pop()
+                assert (
+                    client.delete(
+                        f"{free_base}/briefs/{removed['id']}?version={removed['version']}",
+                        headers=owner,
+                    ).status_code
+                    == 204
+                )
+                response = client.post(f"{free_base}/briefs", json=overflow, headers=owner)
+                assert response.status_code == 201, "Deleting a free brief must release capacity"
+                free_briefs.append(response.json())
+                for document in free_briefs:
+                    assert (
+                        client.delete(
+                            f"{free_base}/briefs/{document['id']}?version={document['version']}",
+                            headers=owner,
+                        ).status_code
+                        == 204
+                    )
+                # The new image entitlement is independent of paid AI/file access.
+                free_image = {
+                    "id": str(uuid4()),
+                    "title": "Free image upload verification",
+                    "request": "Temporary test",
+                    "category": "Website",
+                    "createdAt": "2026-12-11T12:00:00Z",
+                    "questions": [
+                        {
+                            "id": "image",
+                            "section": "References",
+                            "label": "Reference image",
+                            "hint": "",
+                            "attachments": [
+                                {
+                                    "id": "free-image",
+                                    "kind": "image",
+                                    "name": "reference.png",
+                                    "mimeType": "image/png",
+                                    "dataUrl": (
+                                        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+                                        "CAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZfoAAAAASUVORK5CYII="
+                                    ),
+                                }
+                            ],
+                        }
+                    ],
+                    "answers": {},
+                }
+                response = client.post(f"{free_base}/briefs", json=free_image, headers=owner)
+                assert response.status_code == 201, (
+                    "Apply 202612140001_free_brief_images.sql before running live image checks"
+                )
+                saved_image = response.json()
+                reference = saved_image["questions"][0]["attachments"][0]
+                paths.append(reference["storagePath"])
+                assert "/images/" in reference["storagePath"]
+                assert httpx.get(reference["dataUrl"], timeout=20).status_code == 200
+                reloaded_image = next(
+                    item
+                    for item in client.get(free_base, headers=owner).json()["briefs"]
+                    if item["id"] == saved_image["id"]
+                )
+                assert reloaded_image["questions"][0]["attachments"][0]["dataUrl"]
+                assert client.get("/api/v1/plans", headers=owner).json()["files"] is False
+                assert (
+                    client.delete(
+                        f"{free_base}/briefs/{saved_image['id']}?version={saved_image['version']}",
+                        headers=owner,
+                    ).status_code
+                    == 204
+                )
                 # This scenario tests file-enabled storage; grant only its fresh test owner.
                 assert admin.patch(
                     "/rest/v1/account_plans",
@@ -93,6 +197,95 @@ def test_live_workspace_storage_and_rls():
                     len(client.post("/api/v1/workspaces/current", headers=other).json()["briefs"])
                     == 1
                 )
+                # Exercise the mobile management flow against real database policies.
+                management = {
+                    "id": str(uuid4()),
+                    "title": "Mobile lifecycle check",
+                    "request": "Temporary verification",
+                    "category": "Website",
+                    "createdAt": "2026-12-11T12:00:00Z",
+                    "questions": [],
+                    "answers": {},
+                }
+                response = client.post(f"{base}/briefs", json=management, headers=owner)
+                assert response.status_code == 201
+                management = response.json()
+                management_route = f"{base}/briefs/{management['id']}"
+
+                def save_management(**changes):
+                    nonlocal management
+                    response = client.put(
+                        management_route,
+                        headers=owner,
+                        json={
+                            "document": {**management, **changes},
+                            "expectedVersion": management["version"],
+                        },
+                    )
+                    assert response.status_code == 200, response.json()
+                    management = response.json()
+                    reloaded = next(
+                        item
+                        for item in client.get(base, headers=owner).json()["briefs"]
+                        if item["id"] == management["id"]
+                    )
+                    for key, value in changes.items():
+                        assert reloaded[key] == value
+
+                save_management(title="Renamed mobile brief")
+                row = {
+                    "id": "mobile-detail",
+                    "section": "Scope",
+                    "label": "First detail",
+                    "hint": "",
+                }
+                # Compare fields returned with backend defaults on subsequent saves.
+                response = client.put(
+                    management_route,
+                    headers=owner,
+                    json={
+                        "document": {
+                            **management,
+                            "questions": [row],
+                            "answers": {row["id"]: "Original notes"},
+                        },
+                        "expectedVersion": management["version"],
+                    },
+                )
+                assert response.status_code == 200
+                management = response.json()
+                assert management["questions"][0]["label"] == "First detail"
+                edited_row = {
+                    **management["questions"][0],
+                    "label": "Edited detail",
+                    "section": "Requirements",
+                    "status": "ready",
+                }
+                save_management(
+                    questions=[edited_row],
+                    sections=["Requirements"],
+                    answers={row["id"]: "Edited notes"},
+                )
+                copied = {**management, "id": str(uuid4()), "title": "Renamed mobile brief (Copy)"}
+                copied.pop("version")
+                duplicate = client.post(f"{base}/briefs", json=copied, headers=owner)
+                assert duplicate.status_code == 201
+                assert duplicate.json()["answers"] == management["answers"]
+                assert duplicate.json()["questions"] == management["questions"]
+                save_management(questions=[], answers={})
+                assert (
+                    client.delete(
+                        f"{management_route}?version={management['version']}", headers=owner
+                    ).status_code
+                    == 204
+                )
+                assert (
+                    client.delete(
+                        f"{base}/briefs/{copied['id']}?version=1", headers=owner
+                    ).status_code
+                    == 204
+                )
+                assert client.get(base, headers=owner).json()["briefs"] == []
                 payload = {
                     "id": str(uuid4()),
                     "title": "Isolated storage verification",
