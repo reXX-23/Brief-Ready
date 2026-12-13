@@ -22,10 +22,12 @@ for (const width of [1280, 900, 375]) {
     await expect(dialog.getByRole("article")).toHaveCount(4);
     const free = dialog.getByRole("article", { name: "Free plan", exact: true });
     const premium = dialog.getByRole("article", { name: "Premium plan", exact: true });
-    await expect(free).toContainText("2 prompts");
+    await expect(free).toContainText("Very limited AI usage (approx. 2–3 prompts)");
     await expect(free).toContainText("1 template");
     await expect(free).toContainText("Manual and MCP editing");
     await expect(free).toContainText("5 briefs");
+    await expect(free).toContainText("Brief preview");
+    await expect(free).toContainText("Export unavailable");
     await expect(premium).toContainText("20 briefs");
     await expect(free).toContainText("No file access");
     await expect(free).toContainText("₹0");
@@ -36,7 +38,7 @@ for (const width of [1280, 900, 375]) {
     })).toBe(true);
     await expect(free.getByRole("button", { name: "You’re on Free", exact: true })).toBeDisabled();
     await expect(premium).toContainText("Coming soon");
-    await expect(premium).toContainText("₹299");
+    await expect(premium).toContainText("Pricing will be announced at launch");
     await expect(premium.getByRole("button", { name: "Premium is coming soon", exact: true })).toBeDisabled();
     for (const [name, price] of [["Pro", "₹599"], ["Team", "₹1,999"]]) {
       const plan = dialog.getByRole("article", { name: `${name} plan`, exact: true });

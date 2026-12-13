@@ -8,6 +8,7 @@ import { useSetupProfile } from "./hooks";
 import { SetupStoreProvider, useSetupStore } from "./store-provider";
 import { nextSetupStep, setupSteps } from "./types";
 import styles from "../../app/components/setup/setup.module.css";
+import LoadingScreen from "../../app/components/shared/loading-screen";
 
 function SetupRouteGuard({ children }: { children: ReactNode }) {
   const data = useSetupStore((state) => state.data);
@@ -22,7 +23,7 @@ function SetupRouteGuard({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (redirect) router.replace(redirect);
   }, [redirect, router]);
-  return redirect ? <p className={styles.loading} role="status">Opening your setup…</p> : children;
+  return redirect ? <LoadingScreen message="Loading your setup…" /> : children;
 }
 
 export default function SetupProvider({ children }: { children: ReactNode }) {
@@ -34,7 +35,7 @@ export default function SetupProvider({ children }: { children: ReactNode }) {
       <button type="button" disabled={profile.isFetching} onClick={() => { void profile.refetch(); }}>Try again</button>
     </section></main>;
   }
-  if (!user || !profile.data) return <main className={styles.loading} role="status">Loading your setup…</main>;
+  if (!user || !profile.data) return <LoadingScreen message="Loading your setup…" />;
   return <SetupStoreProvider key={user.id} profile={profile.data}>
     <SetupRouteGuard>{children}</SetupRouteGuard>
   </SetupStoreProvider>;

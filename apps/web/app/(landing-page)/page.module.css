@@ -10,7 +10,7 @@
 }
 
 .content {
-  min-height: calc(100dvh - 96px);
+  min-height: calc(100svh - 134px);
   display: flow-root;
 }
 
@@ -29,5 +29,9 @@
 .skipLink:focus {
   transform: translateY(0);
   outline: 2px solid #999;
+}
+
+@media (max-width: 700px) {
+  .content { min-height: 0; }
 }
 

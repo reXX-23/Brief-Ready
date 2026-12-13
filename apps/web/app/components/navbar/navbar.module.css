@@ -1,6 +1,7 @@
 /* The page supplies a continuous background behind the navbar and hero. */
 .navbarShell {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 30;
   background: var(--silver-background, #edeef0);
 }
@@ -10,8 +11,9 @@
   z-index: 20;
   width: 100%;
   background: transparent;
+  transition: background-color 180ms ease;
 }
-.headerOpen { background: #fff; }
+.headerOpen, .headerScrolled { background: #fff; }
 
 /* Dims the page under the open menu */
 .backdrop {
@@ -22,14 +24,14 @@
   pointer-events: none;
 }
 
-.inner { display: flex; align-items: center; gap: 40px; width: min(100%, 1600px); margin: 0 auto; padding: 22px 76px 22px 20px; }
+.inner { display: flex; align-items: center; gap: 40px; width: 100%; padding: 12px 20px; }
 
-.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; transform: translateY(-14px); font-family: var(--font-dazzed), Arial, sans-serif; font-size: 25px; font-weight: 600; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
+.brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; transform: translateY(-4px); font-family: var(--font-dazzed), Arial, sans-serif; font-size: 25px; font-weight: 600; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
 .logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 26px; height: 27px; }
 /* Crop only the symbol; the wordmark uses TikTok Sans Semibold. */
 .logo { position: absolute; width: 195px; height: auto; left: -2.9px; top: -3.5px; max-width: none; }
 
-.desktopNav { display: flex; align-items: center; gap: 30px; transform: translateY(-9px); }
+.desktopNav { display: flex; align-items: center; gap: 30px; }
 .header a:not(.brand) { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; }
 
 /* ---------- Desktop triggers (hover mega menu) ---------- */
@@ -120,7 +122,7 @@
 .menuLink small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.5; color: #888; }
 
 /* ---------- Actions ---------- */
-.actions { display: flex; align-items: center; gap: 22px; margin-left: auto; transform: translate(64px, -13px); }
+.actions { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 22px; margin-left: auto; }
 .loginLink { display: inline-flex; align-items: center; padding: 10px 0; color: #3a3a3a; font-size: 16px; white-space: nowrap; }
 .loginLink:hover { color: #000; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -129,33 +131,39 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
-  .inner { gap: 28px; padding-inline: 16px 48px; }
+  .inner { gap: 28px; padding-inline: 20px; }
   .desktopNav { gap: 22px; }
   .megaPanel { padding-inline: 40px; }
 }
 
 @media (max-width: 1000px) {
-  .inner { padding: 18px 28px 18px 12px; gap: 16px; position: relative; }
+  .inner { padding: 12px 20px; gap: 16px; position: relative; }
   .brand { font-size: 21px; }
   .desktopNav { display: none; }
   .megaPanel, .backdrop { display: none; }
-  .actions { gap: 12px; transform: translate(4px, -13px); }
+  .actions { gap: 12px; }
   .loginLink { font-size: 14px; }
   .mobileMenu { display: block; }
-  .mobileMenu > summary { display: flex; padding: 6px; cursor: pointer; list-style: none; }
-  .mobileMenu > nav { position: absolute; top: calc(100% - 6px); left: 20px; right: 20px; padding: 14px 18px; background: #fff; border: 1px solid var(--silver-border); border-radius: 14px; box-shadow: 0 14px 40px #00000012; }
+  .mobileMenu > summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 10px; cursor: pointer; list-style: none; }
+  .mobileMenu > nav { position: absolute; top: calc(100% - 6px); left: 24px; right: 24px; max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; background: #fff; border: 1px solid var(--silver-border); border-radius: 14px; box-shadow: 0 14px 40px #00000012; }
   .dropdown summary { justify-content: space-between; }
   .panel { position: static; width: 100%; padding: 0; border: 0; box-shadow: none; }
 }
 
-@media (max-width: 480px) {
-  .inner { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px 16px; padding: 12px 16px 16px; }
+  .brand { grid-column: 1 / 3; grid-row: 1; justify-self: start; }
+  .actions { display: contents; }
+  .loginLink { grid-column: 2; grid-row: 2; justify-self: end; min-height: 44px; }
+  .actions > a:not(.loginLink), .actions > button { grid-column: 3; grid-row: 2; justify-self: end; min-height: 44px; }
+  .mobileMenu { grid-column: 3; grid-row: 1; justify-self: end; }
+  .mobileMenu > nav { left: 16px; right: 16px; max-height: calc(100dvh - 240px); }
 }
 
-@media (max-width: 380px) {
-  .inner { padding-inline: 8px 24px; }
-  .brand { font-size: 19px; gap: 5px; }
-  .actions { gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .header { transition: none; }
+  .megaPanel { animation: none; }
+  .chevron, .arrow, .dropdown summary > svg { transition: none; }
 }
 
 

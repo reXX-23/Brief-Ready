@@ -27,8 +27,8 @@
 .button:focus-visible { outline: 2px solid #6b6b78; outline-offset: 4px; }
 .button:disabled { background: #ededf0; border-color: #ededf0; color: #a0a0a8; box-shadow: none; cursor: not-allowed; }
 .circle:disabled { background: #ffe1d2; border-color: #ffe1d2; color: #fff; }
-.login { width: 100%; min-height: 52px; padding: 14px 24px; gap: 12px; border: 0; border-radius: 999px; background: #343240; color: #fff; box-shadow: none; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 1.4; }
-.login:hover:not(:disabled) { background: #454250; }
+.login { width: 100%; min-height: 52px; padding: 14px 24px; gap: 12px; border: 0; border-radius: 999px; background: #000; color: #fff; box-shadow: none; font-family: var(--font-dazzed), Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.login:hover:not(:disabled) { background: #222; }
 .login:disabled { background: #d9d7df; color: #77727e; }
 .login svg { flex-shrink: 0; }
 .text { min-height: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #49464e; box-shadow: none; font-size: 14px; font-weight: 500; line-height: 1.5; }

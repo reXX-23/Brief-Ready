@@ -23,7 +23,7 @@
 .highlights li > svg { flex-shrink: 0; margin-top: 3px; }
 .highlights .excluded { color: #6f6861; }
 .premium { border-color: #ff753b; border-top-left-radius: 0; border-top-right-radius: 0; }
-.comingSoon { position: absolute; bottom: 100%; left: -1px; right: -1px; display: flex; align-items: center; justify-content: center; height: 38px; box-sizing: border-box; border-radius: 8px 8px 0 0; background: #ff753b; color: #fff; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .1px; }
+.comingSoon { position: absolute; bottom: 100%; left: -1px; right: -1px; display: flex; align-items: center; justify-content: center; height: 38px; box-sizing: border-box; border-radius: 8px 8px 0 0; background: #ff753b; color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .1px; }
 .footer { margin: 22px 0 0; color: #80776f; text-align: center; font-size: 11px; line-height: 1.6; }
 @media (max-width: 1100px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .dialog[open] { width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: 22px 18px; border-radius: 12px; } .plans { grid-template-columns: 1fr; gap: 58px; padding-top: 0; } .plan { min-height: 0; padding: 24px 20px 30px; } .planHeading h3 { font-size: 26px; } .current, .future { font-size: 11px; } .intro { margin-bottom: 22px; } }

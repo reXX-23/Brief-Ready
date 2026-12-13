@@ -6,21 +6,34 @@ import { useState } from "react";
 import DashboardDialog from "./dashboard-dialog";
 import Icon from "./icons";
 import NewBriefButton from "./new-brief-button";
+import { usePlanDialog } from "../../../features/plans/store";
 import styles from "./new-brief-dialog.module.css";
 
 export default function NewBriefDialog({ onManual, onPlan, onClose }: { onManual: (title: string, category: string) => Promise<boolean>; onPlan: () => void; onClose: () => void }) {
   const [manual, setManual] = useState(false);
   const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Custom");
+  const [customCategory, setCustomCategory] = useState("");
   const [error, setError] = useState("");
   return <DashboardDialog title={manual ? "Create a manual brief" : "Create a new brief"} onClose={onClose} className={styles.dialog}>
     {manual ? <AsyncForm className={styles.form} showPendingStatus={false} onSubmit={async (event) => {
       event.preventDefault();
       if (!title.trim()) { setError("Give your brief a name."); return; }
-      if (!await onManual(title.trim(), "Custom")) setError("Your brief could not be saved. Please try again.");
+      const briefCategory = category === "Custom" ? customCategory.trim() || "Custom" : category;
+      setError("");
+      if (!await onManual(title.trim(), briefCategory) && !usePlanDialog.getState().open) setError("Your brief could not be saved. Please try again.");
     }}>
       {(pending) => <>
       <p className={styles.description}>Start with a blank brief. Add your own tables, cards, and notes.</p>
       <label htmlFor="new-brief-title">Brief name<input id="new-brief-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Website redesign" required maxLength={120} /></label>
+      <label htmlFor="new-brief-category">What is this brief for?
+        <select id="new-brief-category" value={category} onChange={(event) => setCategory(event.target.value)} disabled={pending}>
+          {["Website", "App", "Design", "Campaign", "Custom"].map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
+      </label>
+      {category === "Custom" && <label htmlFor="new-brief-custom-category">Custom brief type (optional)
+        <input id="new-brief-custom-category" value={customCategory} onChange={(event) => setCustomCategory(event.target.value)} placeholder="e.g. Product launch, research, or event" maxLength={80} disabled={pending} />
+      </label>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.footer}><button type="button" className={styles.back} disabled={pending} onClick={() => setManual(false)}>Back</button><NewBriefButton type="submit" disabled={pending} aria-busy={pending} label={pending ? "Creating…" : "Create brief"} /></div>
       </>}

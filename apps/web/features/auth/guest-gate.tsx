@@ -7,6 +7,7 @@ import { oauthPath } from "./oauth-return";
 import { useSetupProfile } from "../setup/hooks";
 import { nextSetupStep, profileDraft } from "../setup/types";
 import styles from "../../app/components/auth/auth.module.css";
+import LoadingScreen from "../../app/components/shared/loading-screen";
 
 export function GuestGate({
   children,
@@ -61,10 +62,6 @@ export function GuestGate({
       </main>
     );
   if (auth.isPending || auth.data)
-    return (
-      <main className={styles.screen}>
-        <p role="status">Opening your account…</p>
-      </main>
-    );
+    return <LoadingScreen />;
   return children;
 }

@@ -18,5 +18,6 @@ export function reportPlanError(value: unknown) {
   if (["prompts", "files", "preview", "export", "templates", "briefs"].includes(data.feature ?? "")) {
     usePlanDialog.getState().show(data.feature as PlanFeature, data.message);
     usePlanDialog.getState().refresh();
+    return true;
   }
 }

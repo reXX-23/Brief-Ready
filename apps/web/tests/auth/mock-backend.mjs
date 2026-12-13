@@ -13,7 +13,7 @@ function plan(email) {
     const free = email.includes("free-plan") || email.startsWith("setup-");
     accountPlans.set(email, { plan: free ? "free" : "premium", promptLimit: 2,
       promptsUsed: email.includes("exhausted") ? 2 : 0, bonusClaimed: false,
-      introSeen: !email.includes("free-intro"), files: !free, preview: !free, export: !free,
+      introSeen: !email.includes("free-intro"), files: !free, preview: true, export: !free,
       freeTemplate: "Fashion shopping app" });
   }
   const account = accountPlans.get(email);
@@ -92,7 +92,7 @@ createServer(async (request, response) => {
     }
     if (request.url.startsWith("/api/v1/plans/features/")) {
       const feature = request.url.split("/").at(-1);
-      return account.plan === "free" ? reply(402, { detail: { code: "plan_required", feature, message: "This feature is not available on Free." } }) : reply(200, { allowed: true });
+      return account.plan === "free" && feature !== "preview" ? reply(402, { detail: { code: "plan_required", feature, message: "This feature is not available on Free." } }) : reply(200, { allowed: true });
     }
     return reply(200, plan(email));
   }

@@ -1,0 +1,36 @@
+.mask {
+  display: block;
+  overflow: hidden;
+  padding-block: .08em;
+}
+
+.line {
+  display: block;
+  animation: revealLine var(--text-duration, 2600ms) both;
+}
+
+@keyframes revealLine {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 110%, 0);
+    animation-timing-function: cubic-bezier(.16, 1, .3, 1);
+  }
+  24%, 76% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  76% { animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -110%, 0);
+  }
+}
+
+@keyframes fadeLine {
+  0%, 100% { opacity: 0; }
+  24%, 76% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line { animation-name: fadeLine; }
+}

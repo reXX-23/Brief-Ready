@@ -17,9 +17,10 @@ type SidebarProps = {
   onNewBrief: () => void;
   onNavigate: () => void;
   onHelp: () => void;
+  mobile?: boolean;
 };
 
-export default function DashboardSidebar({ pathname, collapsed, workspace, briefCount = workspace.briefs.length, onToggle, onNewBrief, onNavigate, onHelp }: SidebarProps) {
+export default function DashboardSidebar({ pathname, collapsed, workspace, briefCount = workspace.briefs.length, onToggle, onNewBrief, onNavigate, onHelp, mobile = false }: SidebarProps) {
   const isSettingsArea = pathname === "/settings" || pathname.startsWith("/settings/");
   const isSearch = pathname === "/dashboard/search";
   const isHome = pathname === "/dashboard" || isSearch;
@@ -27,11 +28,11 @@ export default function DashboardSidebar({ pathname, collapsed, workspace, brief
   return (
       <aside className={styles.sidebar} aria-label="Workspace navigation">
         <div className={styles.sidebarHeader}>
-          <Link href="/" className={styles.brand} aria-label="BriefReady home"><span className={styles.logoFrame}><Image className={styles.logo} src="/brief-ready-logo.png" alt="" width={1920} height={383} sizes="180px" priority /></span>BriefReady</Link>
-          <button className={styles.iconButton} type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={onToggle}><Icon name="sidebar" size={18} /></button>
+          <Link href="/" onClick={onNavigate} className={styles.brand} aria-label="BriefReady home"><span className={styles.logoFrame}><Image className={styles.logo} src="/brief-ready-logo.png" alt="" width={1920} height={383} sizes="180px" priority /></span>BriefReady</Link>
+          <button className={styles.iconButton} type="button" aria-label={mobile ? "Close navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={mobile ? undefined : !collapsed} onClick={onToggle}><Icon name={mobile ? "close" : "sidebar"} size={18} /></button>
         </div>
         <button className={`${styles.navItem} ${isHome && !isSearch ? styles.newAction : ""}`} type="button" title="Home" onClick={onNewBrief}><Icon name="home" size={20} /><span>{isSettingsArea ? "Back to workspace" : "Home"}</span></button>
-        <Link className={`${styles.sidebarSearch} ${isSearch ? styles.navActive : ""}`} href="/dashboard/search" aria-current={isSearch ? "page" : undefined} title="Search"><Icon name="search" size={19} /><span>Search</span></Link>
+        <Link className={`${styles.sidebarSearch} ${isSearch ? styles.navActive : ""}`} href="/dashboard/search" onClick={onNavigate} aria-current={isSearch ? "page" : undefined} title="Search"><Icon name="search" size={19} /><span>Search</span></Link>
         {isSettingsArea ? <><p className={styles.navLabel}>Workspace settings</p><nav className={styles.navigation} aria-label="Workspace settings">{[
           { label: "General", href: "/settings", icon: "settings" as const },
           { label: "Members", href: "/settings/members", icon: "person" as const },
@@ -45,7 +46,7 @@ export default function DashboardSidebar({ pathname, collapsed, workspace, brief
           <button className={styles.navItem} type="button" title="Help & tips" onClick={onHelp}><Icon name="help" size={19} /><span>Help & tips</span></button>
         </div>
         <div className={styles.sidebarBottom}>
-          <WorkspaceMenu collapsed={collapsed} />
+          <WorkspaceMenu collapsed={collapsed} onNavigate={onNavigate} />
         </div>
       </aside>
   );

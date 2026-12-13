@@ -24,17 +24,18 @@ test("manual workspace and brief persist across reloads without browser data", a
   await page.addInitScript(() => localStorage.setItem("briefready-workspace-v1", JSON.stringify({ name: "Old local workspace", briefs: [{ id: "old", title: "Old browser brief", request: "", category: "Website", createdAt: "2026-12-11" }], sources: [] })));
   await login(page);
   await expect(page.getByText("Old browser brief", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Workspace menu", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Create workspace", exact: true }).click();
-  await page.getByLabel("Workspace name", { exact: true }).fill("Client Alpha");
-  await page.getByRole("button", { name: "Create workspace", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Workspace menu", exact: true })).toContainText("Client Alpha");
+  // Workspace creation is an API fixture; the menu now only switches saved workspaces.
+  const createdWorkspace = await page.request.post("/api/auth/workspaces", { data: { name: "Client Alpha" } });
+  expect(createdWorkspace.status()).toBe(201);
+  const clientWorkspace = await createdWorkspace.json();
+  await page.goto(`/dashboard?workspace=${clientWorkspace.id}`);
+  await expect(page.getByRole("button", { name: "Workspace menu", exact: true }).getByTitle("Client Alpha", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/workspace=/);
   await manualBrief(page, "Cloud manual brief");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Cloud manual brief", exact: true })).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Workspace menu", exact: true })).toContainText("Client Alpha");
+  await expect(page.getByRole("button", { name: "Workspace menu", exact: true }).getByTitle("Client Alpha", { exact: true })).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem("briefready-workspace-v1"));
   expect(stored).not.toContain("Cloud manual brief");
   const all = await page.request.get("/api/auth/workspaces");
