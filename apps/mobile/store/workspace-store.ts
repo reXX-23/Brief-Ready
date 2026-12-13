@@ -503,6 +503,15 @@ export function syncWorkspaceProfile(profile: SetupData, onboarded: boolean): vo
   emit();
 }
 
+export async function deleteWorkspaceCache(userId: string): Promise<void> {
+  // Invalidate in-flight syncs and pending saves before removing this account's cache.
+  if (ownerId === userId) await bindWorkspaceUser(null);
+  await AsyncStorage.multiRemove([
+    `briefready-workspace-v1-${userId}`,
+    `briefready-onboarding-v1-${userId}`,
+  ]);
+}
+
 export function useWorkspace() {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 

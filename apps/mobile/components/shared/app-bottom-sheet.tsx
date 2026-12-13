@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
 } from '@gorhom/bottom-sheet';
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   BackHandler,
@@ -24,14 +24,14 @@ import type { IconName } from '@/components/icons/Icon';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors } from '@/theme/tokens';
 
-function Backdrop(props: BottomSheetBackdropProps) {
+function Backdrop({ dismissible, ...props }: BottomSheetBackdropProps & { dismissible: boolean }) {
   return (
     <BottomSheetBackdrop
       {...props}
       appearsOnIndex={0}
       disappearsOnIndex={-1}
       opacity={0.28}
-      pressBehavior="close"
+      pressBehavior={dismissible ? 'close' : 'none'}
     />
   );
 }
@@ -45,6 +45,7 @@ export function AppBottomSheet({
   onAction,
   actionDisabled = false,
   size = 'full',
+  dismissible = true,
   children,
 }: {
   visible: boolean;
@@ -54,7 +55,8 @@ export function AppBottomSheet({
   actionLabel?: string;
   onAction?: () => void;
   actionDisabled?: boolean;
-  size?: 'full' | 'compact';
+  size?: 'full' | 'compact' | 'medium';
+  dismissible?: boolean;
   children: ReactNode;
 }) {
   const sheet = useRef<BottomSheetModal>(null);
@@ -63,6 +65,10 @@ export function AppBottomSheet({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const styles = useThemedStyles(createStyles);
+  const backdrop = useCallback(
+    (props: BottomSheetBackdropProps) => <Backdrop {...props} dismissible={dismissible} />,
+    [dismissible]
+  );
   useEffect(() => {
     if (visible) {
       presentationRequested.current = true;
@@ -76,11 +82,11 @@ export function AppBottomSheet({
   useEffect(() => {
     if (!active) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      sheet.current?.dismiss();
+      if (dismissible) sheet.current?.dismiss();
       return true;
     });
     return () => subscription.remove();
-  }, [active]);
+  }, [active, dismissible]);
   const header = (
     <View style={styles.header}>
       <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
@@ -89,6 +95,7 @@ export function AppBottomSheet({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Close ${title}`}
+        disabled={!dismissible}
         style={styles.close}
         onPress={() => sheet.current?.dismiss()}>
         <Text style={styles.closeText}>Close</Text>
@@ -109,13 +116,13 @@ export function AppBottomSheet({
   return (
     <BottomSheetModal
       ref={sheet}
-      snapPoints={size === 'compact' ? undefined : ['96%']}
+      snapPoints={size === 'compact' ? undefined : [size === 'medium' ? '55%' : '96%']}
       topInset={insets.top + 8}
       enableDynamicSizing={size === 'compact'}
       maxDynamicContentSize={Math.max(1, (height - insets.top) * 0.8)}
-      enablePanDownToClose
+      enablePanDownToClose={dismissible}
       handleComponent={null}
-      backdropComponent={Backdrop}
+      backdropComponent={backdrop}
       backgroundStyle={styles.sheet}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"

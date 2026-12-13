@@ -26,7 +26,7 @@ export function JoinBriefSheet({ onClose }: { onClose: () => void }) {
   return (
     <AppBottomSheet
       visible={visible}
-      size="compact"
+      size="medium"
       title="Join a brief"
       onClose={onClose}
       actionLabel={join.isPending ? 'Joining...' : 'Join'}
