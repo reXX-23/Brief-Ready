@@ -12,9 +12,10 @@ import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { PageHeading } from '@/components/shared/page-heading';
 import { JoinBriefSheet } from './join-brief-sheet';
 import { SharedBriefs } from './shared-briefs';
+import { BriefRowsSkeleton } from '@/components/brief-details/brief-skeleton';
 
 export function BriefPages() {
-  const { workspace, save, cloudReady, cloudLoading, workspaceList, cloudId, refresh } =
+  const { workspace, save, hydrated, cloudReady, cloudLoading, workspaceList, cloudId, refresh } =
     useWorkspace();
   const router = useRouter();
   const { colors } = useTheme();
@@ -118,6 +119,7 @@ export function BriefPages() {
             <Icon name="plus" size={18} color={iconColor} />
           </Pressable>
         </View>
+        {listOpen && (!hydrated || (cloudLoading && briefs.length === 0)) && <BriefRowsSkeleton />}
         {listOpen &&
           briefs.map((brief) => {
             const isExpanded = expanded.includes(brief.id);

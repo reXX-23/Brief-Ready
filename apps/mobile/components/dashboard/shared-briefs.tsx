@@ -3,6 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons/Icon';
+import { BriefRowsSkeleton } from '@/components/brief-details/brief-skeleton';
 import { sharingApi } from '@/lib/api/sharing';
 import { useAuthStore } from '@/store/auth-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -21,7 +22,8 @@ export function SharedBriefs() {
     queryFn: ({ signal }) => sharingApi.guestBriefs(signal),
     staleTime: 0,
   });
-  if (!query.data?.length && !query.error) return null;
+  if (!query.data?.length && !query.error && !query.isPending) return null;
+  if (!userId) return null;
   return (
     <View>
       <Pressable
@@ -34,6 +36,7 @@ export function SharedBriefs() {
           <Icon name="chevron" size={13} color={colors.textSecondary} />
         </View>
       </Pressable>
+      {listOpen && query.isPending && <BriefRowsSkeleton count={2} />}
       {query.error && (
         <Pressable
           accessibilityRole="button"

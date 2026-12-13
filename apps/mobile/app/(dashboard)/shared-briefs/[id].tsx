@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BriefDetailSkeleton } from '@/components/brief-details/brief-skeleton';
 import { BriefEditor } from '../briefs/[id]';
 import { SafeScreen } from '@/components/layout/SafeScreen';
 import { Button } from '@/components/ui';
@@ -46,22 +47,17 @@ export default function SharedBriefScreen() {
     });
     return true;
   }
+  if (!query.data && query.isPending) return <BriefDetailSkeleton />;
   if (!query.data || (query.error instanceof ApiError && [403, 404].includes(query.error.status)))
     return (
       <SafeScreen>
         <View style={styles.center}>
-          {query.isPending ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : (
-            <>
-              <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-                {query.error instanceof ApiError && [403, 404].includes(query.error.status)
-                  ? 'You do not have access to this brief, or it has been removed.'
-                  : query.error?.message || 'This shared brief is unavailable.'}
-              </Text>
-              <Button label="Try again" onPress={() => void query.refetch()} />
-            </>
-          )}
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {query.error instanceof ApiError && [403, 404].includes(query.error.status)
+              ? 'You do not have access to this brief, or it has been removed.'
+              : query.error?.message || 'This shared brief is unavailable.'}
+          </Text>
+          <Button label="Try again" onPress={() => void query.refetch()} />
           <Button label="Back to briefs" onPress={() => router.replace('/(dashboard)/briefs')} />
         </View>
       </SafeScreen>

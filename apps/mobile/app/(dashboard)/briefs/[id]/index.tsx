@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { Alert, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons/Icon';
 import { DetailSection } from '@/components/brief-details/detail-section';
+import { BriefDetailSkeleton } from '@/components/brief-details/brief-skeleton';
 import { BriefPreviewSheet } from '@/components/brief-details/brief-preview-sheet';
 import { InlineBriefText } from '@/components/brief-details/inline-brief-text';
 import { DetailActionsSheet } from '@/components/brief-details/detail-actions-sheet';
@@ -30,17 +31,10 @@ export default function BriefDetailScreen({
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workspace, updateBrief, hydrated, cloudLoading, cloudReady, cloudError, canEdit } =
     useWorkspace();
-  const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
   if (!hydrated || (!brief && (cloudLoading || (!cloudReady && !cloudError)))) {
-    return (
-      <SafeScreen>
-        <View style={styles.center}>
-          <Text style={styles.muted}>Loading your brief...</Text>
-        </View>
-      </SafeScreen>
-    );
+    return <BriefDetailSkeleton />;
   }
 
   if (!brief) {

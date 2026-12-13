@@ -429,6 +429,10 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a', ove
       SheetAction: 'SheetAction',
     },
     '@/components/ui': { Button: 'Button', Pill: 'Pill' },
+    '@/components/brief-details/brief-skeleton': {
+      BriefDetailSkeleton: 'BriefDetailSkeleton',
+      BriefRowsSkeleton: 'BriefRowsSkeleton',
+    },
   };
   for (const [path, name] of [
     ['icons/Icon', 'Icon'],
@@ -888,6 +892,13 @@ test('shared viewers use the same brief component; denied access hides cached br
   assert.equal(viewer.readOnly, true);
   assert.equal(viewer.onPersist(query.data.document), false);
   assert.equal(writes, 0);
+  query.isPending = true;
+  assert.equal(ui.find(render(), 'BriefEditor').readOnly, true);
+  const cached = query.data;
+  query.data = undefined;
+  ui.find(render(), 'BriefDetailSkeleton');
+  query.data = cached;
+  query.isPending = false;
   query.data.canEdit = true;
   assert.equal(ui.find(render(), 'BriefEditor').readOnly, false);
   query.error = new ApiError(403, 'Workspace access is denied');
