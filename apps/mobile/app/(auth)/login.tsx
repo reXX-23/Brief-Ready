@@ -23,7 +23,12 @@ export default function EmailLoginScreen() {
   }
 
   return (
-    <AuthShell backgroundColor="#ffffff" contentContainerStyle={styles.content} innerStyle={styles.inner}>
+    <AuthShell
+      backgroundColor="#ffffff"
+      contentContainerStyle={styles.content}
+      innerStyle={styles.inner}
+      footer={<SetupButton label="Continue" onPress={continueWithEmail} />}
+    >
       <StatusBar style="dark" />
       <View style={styles.intro}>
         <AuthLogo />
@@ -48,10 +53,6 @@ export default function EmailLoginScreen() {
           onSubmitEditing={continueWithEmail}
           maxLength={254}
           error={error}
-        />
-        <SetupButton
-          label="Continue"
-          onPress={continueWithEmail}
         />
       </View>
     </AuthShell>

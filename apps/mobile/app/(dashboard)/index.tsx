@@ -4,8 +4,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { DashboardTopBar } from '@/components/dashboard/DashboardChrome';
 import { WelcomeSheet } from '@/components/dashboard/WelcomeSheet';
 import { Icon } from '@/components/icons/Icon';
@@ -32,6 +34,36 @@ function DashboardHomeContent() {
   const styles = useThemedStyles(createStyles);
   const [request, setRequest] = useState('');
   const [error, setError] = useState('');
+  const [composerFocused, setComposerFocused] = useState(false);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const expansion = useSharedValue(0);
+
+  useEffect(() => {
+    expansion.value = withTiming(composerFocused ? 1 : 0, { duration: 220 });
+  }, [composerFocused, expansion]);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      inputRef.current?.blur();
+      setComposerFocused(false);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const composerAnimation = useAnimatedStyle(() => ({
+    height: 64 + expansion.value * 86,
+  }));
+  const inputAnimation = useAnimatedStyle(() => ({
+    height: 36 + expansion.value * 34,
+    marginHorizontal: (1 - expansion.value) * 44,
+  }));
+  const compactActionsAnimation = useAnimatedStyle(() => ({
+    opacity: 1 - expansion.value,
+  }));
+  const toolbarAnimation = useAnimatedStyle(() => ({
+    opacity: expansion.value,
+    transform: [{ translateY: (1 - expansion.value) * 8 }],
+  }));
 
   const firstName = profile.name.trim().split(/\s+/)[0] || 'there';
 
@@ -96,9 +128,13 @@ function DashboardHomeContent() {
             </View>
 
             {/* Brief composer */}
-            <View style={styles.composerCard}>
-              <View style={styles.composerInputWrap}>
+            <Animated.View style={[styles.composerCard, composerAnimation]}>
+              <Animated.View style={inputAnimation}>
                 <TextInput
+                  ref={inputRef}
+                  onFocus={() => setComposerFocused(true)}
+                  onBlur={() => setComposerFocused(false)}
+                  accessibilityLabel="Ask BriefReady"
                   value={request}
                   onChangeText={(value) => {
                     setRequest(value);
@@ -110,8 +146,34 @@ function DashboardHomeContent() {
                   maxLength={10_000}
                   style={styles.composerInput}
                 />
-              </View>
-              <View style={styles.composerToolbar}>
+              </Animated.View>
+              <Animated.View
+                pointerEvents={composerFocused ? 'none' : 'box-none'}
+                accessibilityElementsHidden={composerFocused}
+                importantForAccessibility={composerFocused ? 'no-hide-descendants' : 'auto'}
+                style={[styles.compactActions, compactActionsAnimation]}>
+                <Pressable
+                  onPress={() => void handleUploadSource()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Attach text source"
+                  style={styles.compactAttachmentBtn}>
+                  <Icon name="attachment" size={20} color={isDark ? '#edf0f5' : '#414956'} />
+                </Pressable>
+                <Pressable
+                  onPress={handleCreatePlan}
+                  disabled={!hasText}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create brief plan"
+                  accessibilityState={{ disabled: !hasText }}
+                  style={[styles.submitBtn, !hasText && styles.submitDisabled]}>
+                  <Icon name="arrow" size={20} color="#ffffff" />
+                </Pressable>
+              </Animated.View>
+              <Animated.View
+                pointerEvents={composerFocused ? 'auto' : 'none'}
+                accessibilityElementsHidden={!composerFocused}
+                importantForAccessibility={composerFocused ? 'auto' : 'no-hide-descendants'}
+                style={[styles.composerToolbar, toolbarAnimation]}>
                 <Pressable
                   onPress={() => void handleUploadSource()}
                   accessibilityRole="button"
@@ -147,8 +209,8 @@ function DashboardHomeContent() {
                     color="#ffffff"
                   />
                 </Pressable>
-              </View>
-            </View>
+              </Animated.View>
+            </Animated.View>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </Pressable>
@@ -194,16 +256,12 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       textAlign: 'center',
     },
     composerCard: {
-      height: 150,
       backgroundColor: isDark ? colors.surface : '#ffffff',
       borderRadius: radii.xl,
       borderWidth: 1,
       borderColor: isDark ? colors.borderStrong : '#ffffff',
       padding: 14,
       overflow: 'hidden',
-    },
-    composerInputWrap: {
-      height: 70,
     },
     composerInput: {
       flex: 1,
@@ -223,6 +281,21 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+    },
+    compactActions: {
+      position: 'absolute',
+      left: 8,
+      right: 8,
+      top: 9,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    compactAttachmentBtn: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     attachmentBtn: {
       width: 44,

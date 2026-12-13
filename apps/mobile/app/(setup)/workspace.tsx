@@ -23,7 +23,12 @@ export default function WorkspaceScreen() {
   }
 
   return (
-    <SetupStep title="Name your workspace" step={4} backHref="/(setup)/role">
+    <SetupStep
+      title="Name your workspace"
+      step={4}
+      backHref="/(setup)/role"
+      footer={<SetupButton label="Finish setup" onPress={submit} disabled={!workspace.trim()} />}
+    >
       <View style={styles.form}>
         <SetupInput
           label="Workspace name"
@@ -39,7 +44,6 @@ export default function WorkspaceScreen() {
           maxLength={80}
           error={error}
         />
-        <SetupButton label="Finish setup" onPress={submit} disabled={!workspace.trim()} />
       </View>
     </SetupStep>
   );

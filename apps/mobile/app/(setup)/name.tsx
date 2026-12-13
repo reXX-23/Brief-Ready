@@ -23,7 +23,12 @@ export default function NameScreen() {
   }
 
   return (
-    <SetupStep title="What's your name?" step={1} backHref="/(auth)/welcome">
+    <SetupStep
+      title="What's your name?"
+      step={1}
+      backHref="/(auth)/welcome"
+      footer={<SetupButton label="Continue" onPress={submit} disabled={!name.trim()} />}
+    >
       <View style={styles.form}>
         <SetupInput
           label="Full name"
@@ -40,7 +45,6 @@ export default function NameScreen() {
           maxLength={80}
           error={error}
         />
-        <SetupButton label="Continue" onPress={submit} disabled={!name.trim()} />
       </View>
     </SetupStep>
   );

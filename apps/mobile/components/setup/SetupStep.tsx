@@ -13,12 +13,14 @@ export function SetupStep({
   totalSteps = 4,
   backHref,
   children,
+  footer,
 }: {
   title: string;
   step: number;
   totalSteps?: number;
   backHref?: string;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const router = useRouter();
 
@@ -50,6 +52,7 @@ export function SetupStep({
           </View>
         </View>
         <ScrollView
+          style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -60,6 +63,7 @@ export function SetupStep({
             {children}
           </Pressable>
         </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
       </AppKeyboardAvoidingView>
     </SafeScreen>
   );
@@ -94,6 +98,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   content: {
     paddingHorizontal: 24,

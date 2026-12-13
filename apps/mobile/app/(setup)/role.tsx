@@ -18,7 +18,12 @@ export default function RoleScreen() {
   }
 
   return (
-    <SetupStep title="What's your role?" step={3} backHref="/(setup)/dob">
+    <SetupStep
+      title="What's your role?"
+      step={3}
+      backHref="/(setup)/dob"
+      footer={<SetupButton label="Continue" onPress={submit} disabled={!role} />}
+    >
       <View style={styles.container}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.pills}>
           {ROLES.map((option) => {
@@ -37,7 +42,6 @@ export default function RoleScreen() {
             );
           })}
         </ScrollView>
-        <SetupButton label="Continue" onPress={submit} disabled={!role} />
       </View>
     </SetupStep>
   );

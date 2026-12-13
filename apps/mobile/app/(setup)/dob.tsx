@@ -37,7 +37,12 @@ export default function DobScreen() {
   }
 
   return (
-    <SetupStep title="When's your birthday?" step={2} backHref="/(setup)/name">
+    <SetupStep
+      title="When's your birthday?"
+      step={2}
+      backHref="/(setup)/name"
+      footer={<SetupButton label="Continue" onPress={submit} disabled={!isValidDob(dob)} />}
+    >
       <View style={styles.form}>
         <DatePickerField
           appearance="setup"
@@ -49,7 +54,6 @@ export default function DobScreen() {
           }}
           error={error}
         />
-        <SetupButton label="Continue" onPress={submit} disabled={!isValidDob(dob)} />
       </View>
     </SetupStep>
   );

@@ -20,7 +20,12 @@ export default function OtpScreen() {
   }
 
   return (
-    <AuthShell backgroundColor="#ffffff" contentContainerStyle={styles.content} innerStyle={styles.inner}>
+    <AuthShell
+      backgroundColor="#ffffff"
+      contentContainerStyle={styles.content}
+      innerStyle={styles.inner}
+      footer={<SetupButton label="Continue" onPress={verifyCode} disabled={!isComplete} />}
+    >
       <StatusBar style="dark" />
       <View style={styles.intro}>
         <AuthLogo />
@@ -33,7 +38,6 @@ export default function OtpScreen() {
       <View style={styles.form}>
         <Text style={styles.codeLabel}>Verification code</Text>
         <OtpCodeInput value={digits} onChange={setDigits} />
-        <SetupButton label="Continue" onPress={verifyCode} disabled={!isComplete} />
       </View>
       <Pressable onPress={() => router.replace("/(auth)/login")} hitSlop={8}>
         <Text style={styles.backLink}>Change email address</Text>
