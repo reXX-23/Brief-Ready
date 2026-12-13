@@ -1,4 +1,7 @@
-import { generateId, type Brief, type PlanningSession, type ApplicationPlan } from '@repo/core';
+import { generateId } from '@repo/core';
+import type { Brief, PlanningSession, ApplicationPlan } from '@/lib/planning/types';
+import { initialSession } from '@/lib/planning/current-plan';
+import { flushWorkspace } from '@/store/workspace-store';
 import { useEffect, useRef, useState } from 'react';
 import { runPlanningJob } from '@/lib/api/planning';
 
@@ -7,9 +10,7 @@ export function useBriefPlanner(
   workspaceId: string,
   onPersist: (session: PlanningSession) => boolean
 ) {
-  const [session, setSession] = useState<PlanningSession>(
-    brief.planning ?? { status: 'generating', messages: [] }
-  );
+  const [session, setSession] = useState<PlanningSession>(() => initialSession(brief));
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -23,9 +24,22 @@ export function useBriefPlanner(
   }, [onPersist]);
 
   function commit(next: PlanningSession) {
-    latest.current = next;
-    setSession(next);
-    setSaveError(persist.current(next) ? '' : 'Your changes could not be saved. Please retry.');
+    try {
+      if (!persist.current(next)) throw new Error('Your changes could not be saved. Please retry.');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Your changes could not be saved.');
+      return false;
+    }
+    const saved = {
+      ...next,
+      proposalVersion: undefined,
+      proposalDocument: undefined,
+      appliedEditBatchId: next.editBatchId ?? next.appliedEditBatchId,
+    };
+    latest.current = saved;
+    setSession(saved);
+    setSaveError('');
+    return true;
   }
 
   async function generate() {
@@ -43,6 +57,10 @@ export function useBriefPlanner(
           ...latest.current,
           status: 'ready',
           plan: result.plan,
+          documentEdits: result.edits,
+          editBatchId: result.editBatchId,
+          proposalVersion: result.baseVersion,
+          proposalDocument: result.baseDocument,
           messages: [
             ...latest.current.messages,
             { id: generateId(), role: 'assistant' as const, text: result.reply },
@@ -71,22 +89,34 @@ export function useBriefPlanner(
   }, [brief.id, workspaceId]);
 
   async function send(text: string, retry = false) {
+    if (busy.current) return;
+    latest.current = brief.planning ?? latest.current;
     const plan = latest.current.plan;
     if (!plan || !text.trim() || busy.current) return;
+    if (text.trim().length > 4000) {
+      setChatError('Keep your message under 4,000 characters.');
+      return;
+    }
     busy.current = true;
     instruction.current = text.trim();
     const controller = new AbortController();
     active.current = controller;
     setChatPending(true);
     setChatError('');
-    if (!retry)
-      commit({
+    if (
+      !retry &&
+      !commit({
         ...latest.current,
         messages: [
           ...latest.current.messages,
           { id: generateId(), role: 'user' as const, text: text.trim() },
         ].slice(-60),
-      });
+      })
+    ) {
+      busy.current = false;
+      setChatPending(false);
+      return;
+    }
     try {
       const result = await runPlanningJob(
         workspaceId,
@@ -95,15 +125,25 @@ export function useBriefPlanner(
         plan,
         text.trim()
       );
-      if (!controller.signal.aborted)
-        commit({
+      if (!controller.signal.aborted) {
+        const saved = commit({
           ...latest.current,
           plan: result.plan,
+          documentEdits: result.edits,
+          editBatchId: result.editBatchId,
+          proposalVersion: result.baseVersion,
+          proposalDocument: result.baseDocument,
           messages: [
             ...latest.current.messages,
             { id: generateId(), role: 'assistant' as const, text: result.reply },
           ].slice(-60),
         });
+        if (saved) await flushWorkspace();
+        else
+          setChatError(
+            'The AI response could not be applied. Retry using your latest saved brief.'
+          );
+      }
     } catch (error) {
       if (!controller.signal.aborted)
         setChatError(error instanceof Error ? error.message : 'Could not update your plan.');
@@ -126,14 +166,21 @@ export function useBriefPlanner(
       active.current?.abort();
       busy.current = false;
       setChatPending(false);
-      commit({
-        ...latest.current,
-        status: 'error',
-        error: 'Planning was stopped. Your original idea is saved.',
-      });
+      if (!latest.current.plan) {
+        commit({
+          ...latest.current,
+          status: 'error',
+          error: 'Planning was stopped. Your original idea is saved.',
+        });
+      }
     },
     retry: () => void generate(),
-    retrySave: () => commit(latest.current),
+    retrySave: () => {
+      if (commit(latest.current))
+        void flushWorkspace().catch((error) =>
+          setSaveError(error instanceof Error ? error.message : 'Could not save your brief.')
+        );
+    },
     retryChat: () => void send(instruction.current, true),
   };
 }

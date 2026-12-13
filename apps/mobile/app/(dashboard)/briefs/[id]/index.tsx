@@ -9,6 +9,8 @@ import { Alert, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react
 import { Icon } from '@/components/icons/Icon';
 import { DetailSection } from '@/components/brief-details/detail-section';
 import { BriefDetailSkeleton } from '@/components/brief-details/brief-skeleton';
+import { BriefAssistant } from '@/components/planning/BriefAssistant';
+import { BriefSaveButton } from '@/components/planning/BriefSaveButton';
 import { BriefPreviewSheet } from '@/components/brief-details/brief-preview-sheet';
 import { InlineBriefText } from '@/components/brief-details/inline-brief-text';
 import { DetailActionsSheet } from '@/components/brief-details/detail-actions-sheet';
@@ -365,6 +367,7 @@ export function BriefEditor({
           style={styles.backButton}>
           <Icon name="back" size={22} color={colors.foreground} />
         </Pressable>
+        {!readOnly && <BriefSaveButton briefId={brief.id} />}
         <ExpandableSearch
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -476,6 +479,8 @@ export function BriefEditor({
           </Pressable>
         )}
       </AppKeyboardAwareScrollView>
+
+      {!readOnly && <BriefAssistant brief={brief} />}
 
       <AppBottomSheet
         visible={optionsOpen}

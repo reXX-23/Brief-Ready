@@ -418,6 +418,10 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a', ove
     './join-brief-sheet': { JoinBriefSheet: 'JoinBriefSheet' },
     './shared-briefs': { SharedBriefs: 'SharedBriefs' },
     '@/hooks/use-brief-planner': {},
+    '@/lib/planning/plan-brief': load('lib/planning/plan-brief.ts', {
+      './brief-edits': load('lib/planning/brief-edits.ts', {}),
+      './current-plan': load('lib/planning/current-plan.ts', {}),
+    }),
     '@/theme/ThemeProvider': {
       useTheme: () => ({ colors, isDark: false }),
       useThemedStyles: () => ({}),
@@ -448,6 +452,9 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a', ove
     ['shared/expandable-search', 'ExpandableSearch'],
     ['shared/page-heading', 'PageHeading'],
     ['planning/PlanChat', 'PlanChat'],
+    ['planning/BriefAssistant', 'BriefAssistant'],
+    ['planning/BriefChatDock', 'BriefChatDock'],
+    ['planning/BriefSaveButton', 'BriefSaveButton'],
     ['planning/PlanLoading', 'PlanLoading'],
     ['planning/PlanOutline', 'PlanOutline'],
   ])
@@ -1322,6 +1329,7 @@ test('planning fetches a saved version and submits a real backend job', async ()
   const calls = [];
   let flushed = false;
   const planning = load('lib/api/planning.ts', {
+    '../planning/current-plan': load('lib/planning/current-plan.ts', {}),
     './client': {
       apiRequest: async (path, options) => {
         calls.push({ path, ...options });
