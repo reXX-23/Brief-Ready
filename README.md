@@ -1,159 +1,262 @@
-# Turborepo starter
+﻿<p align="center">
+  <img src="apps/web/public/Bold%20Orange%20Geometric%20B%20Logo.png" alt="BriefReady orange B logo" width="160" height="160" />
+</p>
 
-This Turborepo starter is maintained by the Turborepo core team.
+<h1 align="center">BriefReady</h1>
+<p align="center"><strong>Turn project ideas into clear, actionable briefs.</strong></p>
+<p align="center">AI assisted project planning for freelancers, designers, developers, and teams.</p>
 
-## Using this example
+BriefReady helps you explain what you want to build, organize requirements, and review the scope before work begins. Start with a plain language request for a website, app, design project, or campaign. Refine the draft through chat and editable details, then share a brief your team can work from.
 
-Run the following command:
+## Features
 
-```sh
-npx create-turbo@latest
+- Organize briefs and templates in workspaces.
+- Develop structured plans with a summary, pages, features, and clarification questions.
+- Refine requirements through AI chat and review proposed changes before applying them.
+- Edit notes, priorities, statuses, links, and supporting attachments.
+- Preview briefs and collaborate through invitations and access permissions.
+- Prepare and review briefs inside compatible MCP clients.
+
+Feature availability depends on account access and configuration. The web app connects to the Python backend; mobile planning currently uses a local demo provider.
+
+## How it works
+
+1. **Describe the project.** Choose Website, App, Design, or Campaign and explain your goal, audience, and requirements.
+2. **Set up your workspace.** Sign in and complete account and workspace setup as prompted.
+3. **Develop the brief.** Review the plan, answer clarification questions, and edit the details.
+4. **Refine the scope.** Ask for a focused change in chat. Review the comparison and choose **Apply changes** or **Discard**.
+5. **Approve and share.** Check requirements, approve the brief, and use preview and collaboration tools for handoff.
+
+BriefReady produces a project brief. Building and deploying the application described in the brief is a separate step.
+
+## Prompt examples
+
+Include the project type, audience, goal, required features, constraints, and what belongs outside the first release. Use fictional or anonymized information in public examples.
+
+### Starting template
+
+```text
+Create a [Website / App / Design / Campaign] brief for [project].
+Audience: [who will use it].
+Goal: [what the project should achieve].
+Must have: [main pages, features, or deliverables].
+Constraints: [timeline, budget range, platform, or design preferences].
+Outside the first release: [features to leave for later].
+Ask about missing information and label assumptions clearly.
 ```
 
-## What's inside?
+### Website: local bakery
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```text
+Create a website brief for a neighborhood bakery serving local customers.
+The goal is to help visitors browse the menu and request custom cakes.
+Include Home, Menu, Custom Cakes, About, and Contact pages.
+Use a warm visual style and a mobile friendly layout.
+The first release needs a cake inquiry form; online checkout is for later.
+We are targeting a four week launch. Ask what content and photos are missing.
 ```
 
-Without global `turbo`, use your package manager:
+### App: freelance project tracker
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+```text
+Plan an app for freelancers managing several client projects.
+Include a dashboard, task lists, deadlines, and client notes.
+Prioritize a simple first release for individual freelancers.
+Leave invoicing and team chat for later.
+Suggest the main screens and identify questions before finalizing the scope.
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### Design: brand identity
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+```text
+Create a design brief for a fictional sustainable clothing brand.
+The audience is young adults who prefer simple, durable everyday clothes.
+Deliverables: a logo, color palette, typography, and social templates.
+The direction should feel calm and practical. Packaging is outside scope.
+List the decisions and reference material needed before design begins.
 ```
 
-Without global `turbo`:
+### Campaign: product launch
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```text
+Create a campaign brief for a fictional productivity app launch.
+The audience is independent creators. The goal is beta signups.
+Include a landing page message, an email sequence, and social post concepts.
+Plan for two weeks. Treat budget and signup targets as open questions
+until I provide them.
 ```
 
-### Develop
+### Follow up prompts
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```text
+Simplify this brief for an MVP and move optional features to a later phase.
+Add a wishlist page and explain its purpose.
+What requirements are unclear before a developer can estimate this?
+Rewrite the project summary in plain language for a client.
+Keep the current scope and add acceptance criteria for the inquiry form.
 ```
 
-Without global `turbo`, use your package manager:
+Review generated content for accuracy, feasibility, and scope before approval.
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+## MCP integration
+
+The web app exposes an OAuth authenticated MCP endpoint at `/api/mcp`. Compatible clients can list accessible workspaces and briefs, read a brief, and prepare or update supported details.
+
+Example request after connecting and authenticating:
+
+```text
+Prepare a BriefReady brief for a mobile habit tracker for students.
+Include daily check ins, reminders, and a weekly progress view.
+Show me the editable draft for review before saving it.
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The integration reads `get_brief_rules` before drafting or writing. `prepare_brief` displays an **unsaved** interactive draft; use **Save to BriefReady** to create the saved brief. Existing briefs can be reviewed and saved with **Save changes**. Clients without an interactive editor should present a text draft and obtain approval before saving through write tools.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Architecture
 
-```sh
-turbo dev --filter=web
-```
+| Path                               | Purpose                                                           |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `apps/web`                         | Next.js and React app, server routes, and MCP integration         |
+| `apps/backend`                     | FastAPI API for authentication, workspaces, planning, and sharing |
+| `apps/backend/supabase/migrations` | Database schema and access policy migrations                      |
+| `apps/mobile`                      | Expo and React Native app with local demo planning                |
+| `packages/core`                    | Shared TypeScript types, templates, and planning utilities        |
+| `packages/ui`                      | Shared React UI components                                        |
+| `packages/eslint-config`           | Shared lint configuration                                         |
+| `packages/typescript-config`       | Shared TypeScript configuration                                   |
 
-Without global `turbo`:
+The web flow is: browser → Next.js server routes → FastAPI → Supabase and configured AI providers. Supabase supplies authentication, database, and file storage. AI planning runs in the backend with Groq and optional Adaption configuration. Planning jobs also use a local SQLite database.
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+## Run locally
 
-### Remote Caching
+### Requirements
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+- Node.js 24 or newer.
+- pnpm 11.25.0, pinned in the root `package.json`.
+- Python 3.10 or newer and `pip`.
+- A Supabase project for the connected web workflow.
+- A backend AI provider key for live planning.
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+### Install dependencies
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
+From the repository root:
 
 ```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
+pnpm install
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Configure the environment
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Create `apps/web/.env` and `apps/backend/.env` using their `.env.example` files as references. Enter your own values locally and keep these files out of Git.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+| Variable                                  | Location | Purpose                                                               |
+| ----------------------------------------- | -------- | --------------------------------------------------------------------- |
+| `BACKEND_API_URL`                         | Web      | Backend origin; locally `http://127.0.0.1:8000`                       |
+| `BRIEFREADY_SITE_URL`                     | Web      | Public HTTPS origin for canonical URLs, sharing metadata, and sitemap |
+| `BRIEFREADY_APP_URL`                      | Backend  | Web origin for redirects and integration URLs                         |
+| `BRIEFREADY_SUPABASE_URL`                 | Backend  | Your Supabase project URL                                             |
+| `BRIEFREADY_SUPABASE_KEY`                 | Backend  | Supabase publishable or anonymous key                                 |
+| `BRIEFREADY_SUPABASE_ADMIN_KEY`           | Backend  | Server only admin credential for administrative features              |
+| `GROQ_API_KEY_1`                          | Backend  | Primary Groq key; `GROQ_API_KEY` is also accepted                     |
+| `GROQ_API_KEY_2` through `GROQ_API_KEY_5` | Backend  | Optional additional Groq key slots                                    |
+| `ADAPTION_API_KEY`                        | Backend  | Optional alternative AI provider key                                  |
+| `BRIEFREADY_ENVIRONMENT`                  | Backend  | `development`, `test`, or `production`                                |
+| `BRIEFREADY_CORS_ORIGINS`                 | Backend  | Allowed browser origins as a JSON array                               |
+
+Apply the SQL migrations in `apps/backend/supabase/migrations` in filename order. Configure Supabase email sign in and redirect URLs for your web origin. A sign in email template is in `apps/backend/supabase/templates`.
+
+### Start the backend
+
+In a terminal at `apps/backend`:
 
 ```sh
-turbo link
+python -m venv .venv
 ```
 
-Without global `turbo`:
+Activate the virtual environment:
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
 ```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
+# macOS / Linux
+source .venv/bin/activate
 ```
 
-## Useful Links
+Then install and start:
 
-Learn more about the power of Turborepo:
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+API documentation: `http://127.0.0.1:8000/docs`. The `/api/v1/health` endpoint checks process liveness only; it does not verify database or provider connectivity.
+
+### Start the web app
+
+In a second terminal, from the repository root:
+
+```sh
+pnpm --filter web dev
+```
+
+Open `http://localhost:3000`. The script also builds the MCP editor asset. Run the Python backend separately; JavaScript workspace scripts do not start it.
+
+### Optional: mobile demo
+
+```sh
+pnpm --filter mobile start
+```
+
+Use Expo for your target device or simulator. Mobile planning uses demo responses rather than the live web planning backend.
+
+## Development checks
+
+From the repository root:
+
+```sh
+pnpm --filter web lint
+pnpm --filter web check-types
+pnpm --filter web build
+```
+
+For browser tests, install Chromium once and run:
+
+```sh
+pnpm --filter web exec playwright install chromium
+pnpm --filter web test:auth
+```
+
+This suite starts a mock backend and a separate web test server. Tests under `tests/live` use a separate configuration and require a configured environment.
+
+For backend tests, use the activated virtual environment in `apps/backend`:
+
+```sh
+python -m pip install "pytest>=8.3,<10.0"
+python -m pytest
+```
+
+## Secrets and privacy
+
+Keep AI keys, Supabase admin credentials, passwords, access tokens, and private project information out of documentation, screenshots, prompts, logs, and Git commits. Public examples should contain variable names and fictional data only.
+
+- Store local credentials in ignored `.env` files and deployment credentials in your hosting platform's secret settings.
+- Keep provider keys and Supabase admin keys on the backend. Never expose them through `NEXT_PUBLIC_*` variables or mobile bundles.
+- Share sanitized `.env.example` templates containing empty values or obvious placeholders only.
+- Review staged changes before pushing; ignore rules do not remove credentials already committed to Git.
+- If a credential is exposed, revoke or rotate it and address its presence in repository history.
+- Use `BRIEFREADY_ENVIRONMENT=production` for deployment and keep authentication test modes disabled.
+
+The web server uses HTTP only session cookies, with secure cookies in production. Backend validation errors omit submitted input values. Backend services and database policies check workspace and brief access. These controls require correct deployment and Supabase configuration.
+
+AI planning may send brief text and supported attachment content to configured providers. Include only information you are authorized to share with those services.
+
+## Website metadata and branding
+
+The supplied orange B logo is used in this README, browser icons, and social sharing metadata. The homepage includes a descriptive title, summary, and structured data. Private application routes default to `noindex`.
+
+Set `BRIEFREADY_SITE_URL` in the web deployment environment to your public HTTPS origin, without a path, query, or credentials. Canonical URLs and the sitemap use this origin. Without it, the sitemap stays empty rather than advertising a placeholder domain. Rebuild or redeploy after changing it.
+
+Crawler directives do not replace authentication or workspace permissions. Metadata uses the [Next.js Metadata API](https://nextjs.org/docs/app/getting-started/metadata-and-og-images).

@@ -28,8 +28,8 @@
 
 .brand { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; transform: translateY(-4px); font-family: var(--font-dazzed), Arial, sans-serif; font-size: 25px; font-weight: 600; letter-spacing: -0.4px; color: #222; white-space: nowrap; }
 .logoFrame { position: relative; flex-shrink: 0; overflow: hidden; width: 26px; height: 27px; }
-/* Crop only the symbol; the wordmark uses TikTok Sans Semibold. */
-.logo { position: absolute; width: 195px; height: auto; left: -2.9px; top: -3.5px; max-width: none; }
+/* Frame the supplied square artwork around its central orange symbol. */
+.logo { position: absolute; width: 320%; height: 320%; left: -105%; top: -105%; max-width: none; }
 
 .desktopNav { display: flex; align-items: center; gap: 30px; }
 .header a:not(.brand) { font-family: var(--font-dazzed), Arial, sans-serif; font-weight: 600; }

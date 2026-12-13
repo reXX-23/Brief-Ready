@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Providers from "./providers";
+import {
+  brandImage,
+  getSiteUrl,
+  siteDescription,
+  siteName,
+  siteTitle,
+} from "../lib/site";
 
 const dazzed = localFont({
   src: [
@@ -14,8 +21,15 @@ const dazzed = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Brief Ready — Less guessing. More clarity.",
-  description: "Turn unclear project requests into clear, actionable briefs before work begins. For freelancers, designers and development teams.",
+  metadataBase: getSiteUrl(),
+  applicationName: siteName,
+  title: { default: siteTitle, template: "%s | BriefReady" },
+  description: siteDescription,
+  robots: { index: false, follow: false },
+  icons: {
+    icon: { url: brandImage, type: "image/png" },
+    apple: { url: brandImage, type: "image/png" },
+  },
 };
 
 export default function RootLayout({
