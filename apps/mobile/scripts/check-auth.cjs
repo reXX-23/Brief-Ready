@@ -28,6 +28,7 @@ function load(relativePath, dependencies, globals = {}) {
       clearTimeout,
       AbortController,
       URL,
+      URLSearchParams,
       require(name) {
         if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
         return dependencies[name];
@@ -287,7 +288,13 @@ test('local workspace and profile data remain isolated when accounts change', as
 });
 
 function workspaceHarness(overrides = {}, data = new Map()) {
-  const remote = { id: 'workspace-a', name: 'Studio', briefs: [], sources: [] };
+  const remote = {
+    id: 'workspace-a',
+    name: 'Studio',
+    briefs: [],
+    sources: [],
+    members: [{ userId: 'user-a', role: 'owner' }],
+  };
   const calls = [];
   const api = {
     current: async () => remote,
@@ -338,7 +345,7 @@ const exampleBrief = (extra = {}) => ({
 });
 
 // Run the real screen handlers with native controls represented as inspectable nodes.
-function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a') {
+function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a', overrides = {}) {
   const slots = [];
   let cursor = 0;
   let nextId = 0;
@@ -397,6 +404,7 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a') {
       Text: 'Text',
       View: 'View',
       Image: 'Image',
+      ActivityIndicator: 'ActivityIndicator',
       Keyboard: { dismiss: () => {} },
       Alert: { alert: (...args) => alerts.push(args) },
       StyleSheet: { create: (styles) => styles },
@@ -407,7 +415,13 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a') {
     '@/lib/welcome-brief': { createWelcomeBrief: () => exampleBrief() },
     './brief-actions': { BriefActions: 'BriefActions' },
     './new-brief-dialog': { NewBriefDialog: 'NewBriefDialog' },
+    './join-brief-sheet': { JoinBriefSheet: 'JoinBriefSheet' },
+    './shared-briefs': { SharedBriefs: 'SharedBriefs' },
     '@/hooks/use-brief-planner': {},
+    '@/lib/planning/plan-brief': load('lib/planning/plan-brief.ts', {
+      './brief-edits': load('lib/planning/brief-edits.ts', {}),
+      './current-plan': load('lib/planning/current-plan.ts', {}),
+    }),
     '@/theme/ThemeProvider': {
       useTheme: () => ({ colors, isDark: false }),
       useThemedStyles: () => ({}),
@@ -419,6 +433,10 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a') {
       SheetAction: 'SheetAction',
     },
     '@/components/ui': { Button: 'Button', Pill: 'Pill' },
+    '@/components/brief-details/brief-skeleton': {
+      BriefDetailSkeleton: 'BriefDetailSkeleton',
+      BriefRowsSkeleton: 'BriefRowsSkeleton',
+    },
   };
   for (const [path, name] of [
     ['icons/Icon', 'Icon'],
@@ -434,11 +452,14 @@ function briefScreenHarness(relativePath, workspace, selectedId = 'brief-a') {
     ['shared/expandable-search', 'ExpandableSearch'],
     ['shared/page-heading', 'PageHeading'],
     ['planning/PlanChat', 'PlanChat'],
+    ['planning/BriefAssistant', 'BriefAssistant'],
+    ['planning/BriefChatDock', 'BriefChatDock'],
+    ['planning/BriefSaveButton', 'BriefSaveButton'],
     ['planning/PlanLoading', 'PlanLoading'],
     ['planning/PlanOutline', 'PlanOutline'],
   ])
     dependencies[`@/components/${path}`] = { [name]: name };
-  const module = load(relativePath, dependencies);
+  const module = load(relativePath, { ...dependencies, ...overrides });
   function render(component) {
     cursor = 0;
     return component();
@@ -746,6 +767,207 @@ test('brief image picker saves and removes images, prevents duplicate picks and 
   ui.find(render(), 'ActionPill', { label: 'Attach image' }).onPress();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(ui.alerts.at(-1)[0], 'Could not open photos');
+});
+
+test('brief options expose separate Members and Invite member sheets and the library opens Join', async () => {
+  const h = workspaceHarness();
+  h.remote.briefs.push(exampleBrief({ version: 1, questions: [] }));
+  await h.workspace.bindWorkspaceUser('user-a');
+  await h.workspace.refreshWorkspace();
+  const ui = briefScreenHarness('app/(dashboard)/briefs/[id]/index.tsx', h.workspace);
+  const render = () =>
+    ui.render(() => {
+      const screen = ui.module.default();
+      return screen.type(screen.props);
+    });
+  ui.find(render(), 'Pressable', { accessibilityLabel: 'Brief options' }).onPress();
+  ui.find(render(), 'SheetAction', { label: 'Members' }).onPress();
+  ui.find(render(), 'Sheet', { title: 'Brief options' }).onDismiss();
+  assert.equal(ui.find(render(), 'BriefMembersSheet').mode, 'members');
+  ui.find(render(), 'BriefMembersSheet').onClose();
+  ui.find(render(), 'Pressable', { accessibilityLabel: 'Brief options' }).onPress();
+  ui.find(render(), 'SheetAction', { label: 'Invite member' }).onPress();
+  ui.find(render(), 'Sheet', { title: 'Brief options' }).onDismiss();
+  assert.equal(ui.find(render(), 'BriefMembersSheet').mode, 'invite');
+  const pages = briefScreenHarness('components/dashboard/brief-pages.tsx', h.workspace);
+  const renderPages = () => pages.render(() => pages.module.BriefPages());
+  pages.find(renderPages(), 'Pressable', { accessibilityLabel: 'Join a brief' }).onPress();
+  assert.equal(typeof pages.find(renderPages(), 'JoinBriefSheet').onClose, 'function');
+});
+
+test('mobile invitations generate codes or links and accept both without sending email', async () => {
+  const calls = [];
+  const sharing = load('lib/api/sharing.ts', {
+    './client': {
+      apiRequest: async (path, options) => {
+        calls.push({ path, ...options });
+        return {};
+      },
+    },
+    '@/lib/auth/session': { authorizedRequest: (request) => request('access-token') },
+  });
+  await sharing.sharingApi.invite('workspace-a', 'brief-a', 'viewer');
+  await sharing.sharingApi.invite('workspace-a', 'brief-a', 'editor', 'link');
+  await sharing.sharingApi.accept('abcd-efgh-jklm-npqr');
+  await sharing.sharingApi.accept('https://brief.test/invitations#token=private-invitation-token');
+  assert.equal(calls[0].body.method, 'code');
+  assert.equal(calls[1].body.method, 'link');
+  assert.equal(calls[0].body.scope, 'brief');
+  assert.equal(calls[0].body.email, undefined);
+  assert.equal(calls[2].path, '/invitations/accept');
+  assert.equal(calls[2].body.secret, 'ABCDEFGHJKLMNPQR');
+  assert.equal(calls[2].body.method, 'code');
+  assert.equal(calls[3].body.secret, 'private-invitation-token');
+  assert.equal(calls[3].body.method, 'link');
+  assert.throws(() => sharing.invitationInput('short-code'), /16-character/);
+  assert.throws(
+    () => sharing.invitationInput('https://brief.test/other#token=private-invitation-token'),
+    /valid BriefReady/
+  );
+});
+
+test('view-only workspace members see the normal brief layout and can read details without writing', async () => {
+  const h = workspaceHarness();
+  h.remote.members[0].role = 'viewer';
+  h.remote.briefs.push(
+    exampleBrief({
+      version: 1,
+      questions: [{ id: 'q1', section: 'Scope', label: 'Reference', hint: '' }],
+      answers: { q1: 'Saved note' },
+    })
+  );
+  await h.workspace.bindWorkspaceUser('user-a');
+  await h.workspace.refreshWorkspace();
+  const ui = briefScreenHarness('app/(dashboard)/briefs/[id]/index.tsx', h.workspace);
+  const render = () =>
+    ui.render(() => {
+      const screen = ui.module.default();
+      return screen.type(screen.props);
+    });
+  assert.equal(ui.find(render(), 'InlineBriefText', { label: 'Brief title' }).readOnly, true);
+  assert.equal(ui.find(render(), 'DetailSection', { title: 'Scope' }).readOnly, true);
+  ui.find(render(), 'DetailSection', { title: 'Scope' }).onEdit(
+    h.workspace.useWorkspace().workspace.briefs[0].questions[0]
+  );
+  assert.equal(ui.find(render(), 'Sheet', { title: 'Reference' }).visible, true);
+  assert.equal(ui.find(render(), 'Text', { children: 'Saved note' }).selectable, true);
+  assert.equal(ui.find(render(), 'BriefPreviewSheet').readOnly, true);
+  assert.throws(() => ui.find(render(), 'SheetAction', { label: 'Invite member' }), /got 0/);
+  assert.throws(() => ui.find(render(), 'SheetAction', { label: 'Add new details' }), /got 0/);
+  assert.equal(
+    ui.find(render(), 'InlineBriefText', { label: 'Brief title' }).onSave('Forbidden rename'),
+    false
+  );
+  assert.equal(h.workspace.useWorkspace().workspace.briefs[0].title, 'Cloud brief');
+  assert.equal(ui.alerts.at(-1)[0], 'View-only access');
+  assert.equal(h.calls.length, 0);
+});
+
+test('standard brief links fall back to the shared permission endpoint when not in the workspace', async () => {
+  const h = workspaceHarness();
+  await h.workspace.bindWorkspaceUser('user-a');
+  await h.workspace.refreshWorkspace();
+  const ui = briefScreenHarness('app/(dashboard)/briefs/[id]/index.tsx', h.workspace);
+  const screen = ui.render(() => ui.module.default());
+  assert.equal(screen.type, 'Redirect');
+  assert.equal(screen.props.href, '/(dashboard)/shared-briefs/brief-a');
+});
+
+test('shared viewers use the same brief component; denied access hides cached brief content', () => {
+  let writes = 0;
+  const query = {
+    data: { document: exampleBrief({ version: 1 }), canEdit: false },
+    error: null,
+    isPending: false,
+    refetch: async () => {},
+  };
+  const ui = briefScreenHarness('app/(dashboard)/shared-briefs/[id].tsx', {}, 'brief-a', {
+    '@tanstack/react-query': {
+      useQuery: () => query,
+      useMutation: () => ({ mutate: () => writes++, isPending: false, error: null }),
+      useQueryClient: () => ({ setQueryData: () => {}, invalidateQueries: async () => {} }),
+    },
+    '../briefs/[id]': { BriefEditor: 'BriefEditor' },
+    '@/lib/api/client': { ApiError },
+    '@/lib/api/sharing': { sharingApi: { save: async () => {} } },
+    '@/store/auth-store': {
+      useAuthStore: (select) => select({ session: { user: { id: 'user-a' } } }),
+    },
+  });
+  const render = () => ui.render(() => ui.module.default());
+  const viewer = ui.find(render(), 'BriefEditor');
+  assert.equal(viewer.readOnly, true);
+  assert.equal(viewer.onPersist(query.data.document), false);
+  assert.equal(writes, 0);
+  query.isPending = true;
+  assert.equal(ui.find(render(), 'BriefEditor').readOnly, true);
+  const cached = query.data;
+  query.data = undefined;
+  ui.find(render(), 'BriefDetailSkeleton');
+  query.data = cached;
+  query.isPending = false;
+  query.data.canEdit = true;
+  assert.equal(ui.find(render(), 'BriefEditor').readOnly, false);
+  query.error = new ApiError(403, 'Workspace access is denied');
+  assert.throws(() => ui.find(render(), 'BriefEditor'), /got 0/);
+  assert.equal(
+    ui.find(render(), 'Text', { accessibilityRole: 'alert' }).children,
+    'You do not have access to this brief, or it has been removed.'
+  );
+});
+
+test('Free unlocks exactly its starter template while AI attachments, export and exhausted quotas stay locked', () => {
+  const plans = load('hooks/use-account-plan.ts', {
+    '@tanstack/react-query': {},
+    '@/lib/api/plans': {},
+    '@/store/auth-store': {},
+    '@/store/plan-store': {},
+  });
+  const free = {
+    plan: 'free',
+    freeTemplate: 'Fashion shopping app',
+    files: false,
+    briefImages: true,
+    export: false,
+    promptsRemaining: 0,
+    briefLimit: 5,
+    briefsRemaining: 0,
+    introSeen: false,
+  };
+  assert.equal(plans.planAllows(free, 'templates', 'Fashion shopping app'), true);
+  assert.equal(plans.planAllows(free, 'templates', 'Other template'), false);
+  assert.equal(plans.planAllows(free, 'files'), false);
+  assert.equal(plans.planAllows(free, 'briefImages'), true);
+  assert.equal(plans.planAllows(free, 'export'), false);
+  assert.equal(plans.planAllows(free, 'prompts'), false);
+  assert.equal(plans.planAllows(free, 'briefs'), false);
+  assert.equal(plans.planAllows(undefined, 'templates', 'Fashion shopping app'), false);
+  assert.equal(
+    plans.planAllows({ ...free, plan: 'premium', files: true }, 'templates', 'Other template'),
+    true
+  );
+  assert.equal(plans.planAllows({ ...free, plan: 'premium', files: true }, 'files'), true);
+});
+
+test('plan introduction appears after completed setup and does not repeat after acknowledgement', () => {
+  const plans = load('hooks/use-account-plan.ts', {
+    '@tanstack/react-query': {},
+    '@/lib/api/plans': {},
+    '@/store/auth-store': {},
+    '@/store/plan-store': {},
+  });
+  assert.equal(plans.shouldShowPlanIntro(null, { introSeen: false }, 'user-a'), false);
+  assert.equal(plans.shouldShowPlanIntro('completed', undefined, 'user-a'), false);
+  assert.equal(plans.shouldShowPlanIntro('completed', { introSeen: false }, 'user-a'), true);
+  assert.equal(plans.shouldShowPlanIntro('completed', { introSeen: true }, 'user-a'), false);
+  assert.equal(
+    plans.shouldShowPlanIntro('completed', { introSeen: false }, 'user-a', 'user-a'),
+    false
+  );
+  assert.equal(
+    plans.shouldShowPlanIntro('completed', { introSeen: false }, 'user-b', 'user-a'),
+    true
+  );
 });
 
 test('briefs bootstrap from the cloud and preserve backend planning and document attachments', async () => {
@@ -1107,6 +1329,7 @@ test('planning fetches a saved version and submits a real backend job', async ()
   const calls = [];
   let flushed = false;
   const planning = load('lib/api/planning.ts', {
+    '../planning/current-plan': load('lib/planning/current-plan.ts', {}),
     './client': {
       apiRequest: async (path, options) => {
         calls.push({ path, ...options });

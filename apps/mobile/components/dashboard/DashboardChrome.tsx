@@ -28,7 +28,8 @@ export function DashboardTopBar({
   const router = useRouter();
   const pathname = usePathname();
   const { workspace, profile } = useWorkspace();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColor = isDark ? colors.foreground : '#000000';
   const styles = useThemedStyles(createStyles);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -80,13 +81,13 @@ export function DashboardTopBar({
           accessibilityState={{ expanded: drawerOpen }}
           accessibilityLabel="Open navigation menu"
           style={styles.circleBtn}>
-          <Icon name="menu" size={18} color={colors.foreground} />
+          <Icon name="menu" size={18} color={iconColor} />
         </Pressable>
 
         {showBrand ? (
           <Pressable onPress={() => router.replace('/(dashboard)')} style={styles.brandCenter}>
             <Image
-              source={require('../../assets/images/brief-ready-mark.png')}
+              source={require('../../assets/brand-icon.png')}
               style={styles.brandMark}
               resizeMode="contain"
             />
@@ -140,7 +141,7 @@ export function DashboardTopBar({
               accessibilityRole="button"
               accessibilityLabel="Close navigation menu"
               style={styles.bellBtn}>
-              <Icon name="close" size={20} color={colors.foreground} />
+              <Icon name="close" size={20} color={iconColor} />
             </Pressable>
           </View>
 
@@ -149,11 +150,7 @@ export function DashboardTopBar({
             <Pressable
               onPress={() => navigateTo('/(dashboard)')}
               style={[styles.navRow, isHome && styles.navRowActive]}>
-              <Icon
-                name="home"
-                size={18}
-                color={isHome ? colors.foreground : colors.textSecondary}
-              />
+              <Icon name="home" size={18} color={iconColor} />
               <Text style={[styles.navText, isHome && styles.navTextActive]}>Home</Text>
             </Pressable>
 
@@ -162,16 +159,12 @@ export function DashboardTopBar({
               accessibilityRole="button"
               accessibilityState={{ expanded: briefsExpanded }}
               style={[styles.navRow, isBriefs && styles.navRowActive]}>
-              <Icon
-                name="grid"
-                size={18}
-                color={isBriefs ? colors.foreground : colors.textSecondary}
-              />
+              <Icon name="grid" size={18} color={iconColor} />
               <Text style={[styles.navText, isBriefs && styles.navTextActive, { flex: 1 }]}>
                 Briefs
               </Text>
               <View style={{ transform: [{ rotate: briefsExpanded ? '0deg' : '-90deg' }] }}>
-                <Icon name="chevron" size={15} color={colors.textSecondary} />
+                <Icon name="chevron" size={15} color={iconColor} />
               </View>
             </Pressable>
 
@@ -187,7 +180,7 @@ export function DashboardTopBar({
                     }}
                     style={styles.subRow}
                     accessibilityRole="button">
-                    <Icon name="brief" size={15} color={colors.textMuted} />
+                    <Icon name="brief" size={15} color={iconColor} />
                     <Text style={styles.subText} numberOfLines={1}>
                       {b.title}
                     </Text>
@@ -197,7 +190,7 @@ export function DashboardTopBar({
                   accessibilityRole="button"
                   onPress={() => navigateTo('/(dashboard)/briefs')}
                   style={styles.subRow}>
-                  <Icon name="list" size={15} color={colors.textMuted} />
+                  <Icon name="list" size={15} color={iconColor} />
                   <Text style={styles.subTextAll}>All briefs</Text>
                 </Pressable>
               </View>
@@ -208,22 +201,15 @@ export function DashboardTopBar({
             <Pressable
               onPress={() => navigateTo('/(dashboard)/templates')}
               style={[styles.navRow, pathname === '/templates' && styles.navRowActive]}>
-              <Icon name="templates" size={18} color={colors.textSecondary} />
+              <Icon name="templates" size={18} color={iconColor} />
               <Text style={styles.navText}>Templates</Text>
             </Pressable>
 
             <Pressable
               onPress={() => navigateTo('/(dashboard)/sources')}
               style={[styles.navRow, pathname === '/sources' && styles.navRowActive]}>
-              <Icon name="attachment" size={18} color={colors.textSecondary} />
+              <Icon name="attachment" size={18} color={iconColor} />
               <Text style={styles.navText}>Sources</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => closeDrawer(() => router.push('/(dashboard)/workflows'))}
-              style={styles.navRow}>
-              <Icon name="workflow" size={18} color={colors.textSecondary} />
-              <Text style={styles.navText}>Workflows</Text>
             </Pressable>
           </ScrollView>
 
@@ -239,7 +225,7 @@ export function DashboardTopBar({
               onPress={openSettings}
               accessibilityLabel="Workspace settings"
               style={styles.settingsButton}>
-              <Icon name="settings" size={18} color="#626973" />
+              <Icon name="settings" size={18} color="#000000" />
             </Pressable>
           </View>
         </View>
@@ -255,7 +241,7 @@ export function DashboardBottomNav() {
   return null;
 }
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     drawerEdge: {
       position: 'absolute',
@@ -291,8 +277,9 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 10,
     },
     brandMark: {
-      width: 22,
-      height: 22,
+      width: 32,
+      height: 32,
+      borderRadius: 8,
     },
     brandWord: {
       fontFamily: fonts.heading,
@@ -355,11 +342,11 @@ const createStyles = (colors: ThemeColors) =>
     navText: {
       fontFamily: fonts.medium,
       fontSize: 15,
-      color: colors.textSecondary,
+      color: isDark ? colors.foreground : '#000000',
     },
     navTextActive: {
       fontFamily: fonts.heading,
-      color: colors.foreground,
+      color: isDark ? colors.foreground : '#000000',
     },
     subTree: {
       marginLeft: 20,
@@ -380,12 +367,12 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       fontFamily: fonts.body,
       fontSize: 14,
-      color: colors.textSecondary,
+      color: isDark ? colors.foreground : '#000000',
     },
     subTextAll: {
       fontFamily: fonts.medium,
       fontSize: 14,
-      color: colors.foreground,
+      color: isDark ? colors.foreground : '#000000',
     },
     divider: {
       height: 1,

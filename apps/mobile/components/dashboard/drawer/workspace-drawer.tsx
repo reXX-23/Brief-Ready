@@ -25,7 +25,6 @@ import { DrawerProfile, DrawerWorkspaceCard } from './drawer-cards';
 const RESOURCE_ITEMS: { label: string; icon: IconName; path: string; href: Href }[] = [
   { label: 'Templates', icon: 'templates', path: '/templates', href: '/(dashboard)/templates' },
   { label: 'Sources', icon: 'attachment', path: '/sources', href: '/(dashboard)/sources' },
-  { label: 'Workflows', icon: 'workflow', path: '/workflows', href: '/(dashboard)/workflows' },
 ];
 
 export function WorkspaceDrawer({

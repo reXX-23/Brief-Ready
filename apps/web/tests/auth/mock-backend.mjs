@@ -317,6 +317,22 @@ createServer(async (request, response) => {
       return reply(200, session(body.email));
     case "/api/v1/auth/me":
       return accessTokens.has(token) ? reply(200, user(accessTokens.get(token))) : reply(401, {});
+    case "/api/v1/auth/account": {
+      const email = accessTokens.get(token);
+      if (!email) return reply(401, {});
+      if (request.method !== "DELETE" || body.confirmation !== "DELETE") return reply(422, {});
+      if (email.startsWith("delete-outage-")) return reply(503, {});
+      const id = users.get(email).id;
+      for (const [key, workspace] of workspaces) {
+        if (workspace.owner === id) workspaces.delete(key);
+      }
+      for (const [key, account] of accessTokens) if (account === email) accessTokens.delete(key);
+      for (const [key, account] of refreshTokens) if (account === email) refreshTokens.delete(key);
+      profiles.delete(email);
+      accountPlans.delete(email);
+      users.delete(email);
+      return reply(204);
+    }
     case "/api/v1/auth/refresh": {
       const email = refreshTokens.get(body.refresh_token);
       if (!email) return reply(401, {});

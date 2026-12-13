@@ -10,15 +10,19 @@ import { BriefActions } from './brief-actions';
 import { NewBriefDialog } from './new-brief-dialog';
 import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { PageHeading } from '@/components/shared/page-heading';
+import { JoinBriefSheet } from './join-brief-sheet';
+import { SharedBriefs } from './shared-briefs';
+import { BriefRowsSkeleton } from '@/components/brief-details/brief-skeleton';
 
 export function BriefPages() {
-  const { workspace, save, cloudReady, cloudLoading, workspaceList, cloudId, refresh } =
+  const { workspace, save, hydrated, cloudReady, cloudLoading, workspaceList, cloudId, refresh } =
     useWorkspace();
   const router = useRouter();
   const { colors } = useTheme();
   const iconColor = colors.textSecondary;
   const styles = useThemedStyles(createStyles);
   const [newOpen, setNewOpen] = useState(false);
+  const [joinOpen, setJoinOpen] = useState(false);
   const [sortByName, setSortByName] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [listOpen, setListOpen] = useState(true);
@@ -60,7 +64,16 @@ export function BriefPages() {
 
   return (
     <View style={styles.container}>
-      <PageHeading title="Briefs" />
+      <View style={styles.headingRow}>
+        <PageHeading title="Briefs" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Join a brief"
+          onPress={() => setJoinOpen(true)}
+          style={styles.joinButton}>
+          <Text style={styles.joinText}>Join</Text>
+        </Pressable>
+      </View>
       <View style={styles.workspaces}>
         {workspaceList.map((item) => (
           <Pressable
@@ -106,6 +119,7 @@ export function BriefPages() {
             <Icon name="plus" size={18} color={iconColor} />
           </Pressable>
         </View>
+        {listOpen && (!hydrated || (cloudLoading && briefs.length === 0)) && <BriefRowsSkeleton />}
         {listOpen &&
           briefs.map((brief) => {
             const isExpanded = expanded.includes(brief.id);
@@ -176,6 +190,8 @@ export function BriefPages() {
         )}
       </View>
       {newOpen && <NewBriefDialog onClose={() => setNewOpen(false)} />}
+      <SharedBriefs />
+      {joinOpen && <JoinBriefSheet onClose={() => setJoinOpen(false)} />}
     </View>
   );
 }
@@ -183,6 +199,15 @@ export function BriefPages() {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     container: { gap: 16 },
+    headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    joinButton: {
+      backgroundColor: '#000000',
+      minHeight: 44,
+      paddingHorizontal: 22,
+      borderRadius: 22,
+      justifyContent: 'center',
+    },
+    joinText: { color: '#ffffff', fontFamily: fonts.semibold, fontSize: 14 },
     workspaces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     workspaceChip: {
       borderWidth: 1,

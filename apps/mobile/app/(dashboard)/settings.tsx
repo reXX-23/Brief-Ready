@@ -12,6 +12,7 @@ import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors, type ThemeMode } from '@/theme/tokens';
 import { useSignOut } from '@/hooks/use-auth';
+import { DeleteAccountSheet } from '@/components/settings/delete-account-sheet';
 
 type SettingItem = {
   title: string;
@@ -33,7 +34,9 @@ export default function SettingsScreen() {
   const { colors, isDark, mode, setMode } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState('');
-  const [pane, setPane] = useState<'workspace' | 'appearance' | 'profile' | 'storage' | null>(null);
+  const [pane, setPane] = useState<
+    'workspace' | 'appearance' | 'profile' | 'storage' | 'delete-account' | null
+  >(null);
   const [name, setName] = useState(workspace.name);
   const [error, setError] = useState('');
   const initials =
@@ -129,6 +132,15 @@ export default function SettingsScreen() {
     ],
     [
       {
+        title: 'Delete account',
+        subtitle: 'Permanently delete your account and owned workspaces',
+        icon: 'trash',
+        destructive: true,
+        onPress: () => {
+          setPane('delete-account');
+        },
+      },
+      {
         title: 'Sign out',
         subtitle: 'Your saved briefs stay on this device',
         icon: 'back',
@@ -171,7 +183,9 @@ export default function SettingsScreen() {
         ? 'Appearance'
         : pane === 'profile'
           ? 'Profile'
-          : 'Storage';
+          : pane === 'delete-account'
+            ? 'Delete account'
+            : 'Storage';
 
   return (
     <SafeScreen backgroundColor={isDark ? colors.background : '#f1f2f3'}>
@@ -229,7 +243,7 @@ export default function SettingsScreen() {
         {filtered.length === 0 && <Text style={styles.body}>No settings match your search.</Text>}
       </ScrollView>
       <AppBottomSheet
-        visible={pane !== null}
+        visible={pane !== null && pane !== 'delete-account'}
         size="compact"
         title={paneTitle}
         onClose={() => setPane(null)}
@@ -291,6 +305,7 @@ export default function SettingsScreen() {
           </View>
         )}
       </AppBottomSheet>
+      {pane === 'delete-account' && <DeleteAccountSheet onClose={() => setPane(null)} />}
     </SafeScreen>
   );
 }

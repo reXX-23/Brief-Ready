@@ -1,14 +1,15 @@
-import type { ReactNode } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
-import { SafeScreen } from "@/components/layout/SafeScreen";
-import { useTheme } from "@/theme/ThemeProvider";
+import type { ReactNode } from 'react';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { SafeScreen } from '@/components/layout/SafeScreen';
+import { AppKeyboardAvoidingView } from '@/components/layout/KeyboardController';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export function AuthLogo() {
   return (
     <View style={styles.logoFrame} accessibilityLabel="BriefReady">
       <Image
-        source={require("../../assets/images/brief-ready-logo.png")}
+        source={require('../../assets/images/brief-ready-logo.png')}
         style={styles.logo}
         resizeMode="contain"
       />
@@ -32,25 +33,18 @@ export function AuthShell({
   const { colors } = useTheme();
   return (
     <SafeScreen backgroundColor={backgroundColor ?? colors.background} maxWidth={400}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        // Android already resizes the window; translating it again moves the form twice.
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <AppKeyboardAvoidingView automaticOffset nativeBehavior="padding">
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
           automaticallyAdjustKeyboardInsets={false}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={[styles.inner, innerStyle]}>
-            {children}
-          </View>
+          showsVerticalScrollIndicator={false}>
+          <View style={[styles.inner, innerStyle]}>{children}</View>
         </ScrollView>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
     </SafeScreen>
   );
 }
@@ -61,30 +55,30 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
   inner: {
-    width: "100%",
+    width: '100%',
     paddingHorizontal: 24,
     paddingVertical: 32,
-    alignItems: "center",
+    alignItems: 'center',
     gap: 20,
   },
   footer: {
     paddingHorizontal: 24,
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 48,
   },
   logoFrame: {
     width: 44,
     height: 44,
     borderRadius: 6,
-    overflow: "hidden",
-    position: "relative",
+    overflow: 'hidden',
+    position: 'relative',
     marginBottom: 8,
   },
   logo: {
-    position: "absolute",
+    position: 'absolute',
     width: 358,
     height: 71.4,
     left: -8,

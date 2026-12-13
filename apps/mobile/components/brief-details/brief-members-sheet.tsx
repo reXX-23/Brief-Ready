@@ -13,18 +13,22 @@ export function BriefMembersSheet({
   visible,
   brief,
   onClose,
+  mode = 'members',
+  onApprove,
 }: {
   visible: boolean;
   brief: Brief;
   onClose: () => void;
+  mode?: 'members' | 'invite';
+  onApprove?: () => boolean;
 }) {
   const { ownerId, cloudReady } = useWorkspace();
   const styles = useThemedStyles(createStyles);
   const [role, setRole] = useState<'viewer' | 'editor'>('viewer');
+  const [method, setMethod] = useState<'code' | 'link'>('code');
   const roster = useQuery({
     queryKey: ['brief-members', ownerId, brief.id],
     queryFn: async ({ signal }) => {
-      await flushWorkspace();
       return sharingApi.people(brief.id, signal);
     },
     enabled: visible && cloudReady,
@@ -35,20 +39,30 @@ export function BriefMembersSheet({
       await flushWorkspace();
       if (!roster.data?.canInvite)
         throw new Error('Only workspace owners and admins can invite people.');
-      return sharingApi.invite(roster.data.workspaceId, brief.id, role);
+      return sharingApi.invite(roster.data.workspaceId, brief.id, role, method);
     },
     onSuccess: () => {
       void roster.refetch();
     },
   });
-  const error = invite.error || roster.error;
+  const approve = useMutation({
+    mutationFn: async () => {
+      if (!onApprove?.()) throw new Error('Could not approve this brief. Please try again.');
+      await flushWorkspace();
+      await roster.refetch();
+    },
+  });
+  const error = invite.error || approve.error || roster.error;
   return (
     <AppBottomSheet
       visible={visible}
       size="compact"
-      title="People with access"
+      title={mode === 'members' ? 'Members' : 'Invite member'}
       onClose={onClose}
-      onDismiss={() => invite.reset()}>
+      onDismiss={() => {
+        invite.reset();
+        approve.reset();
+      }}>
       {roster.isLoading && <ActivityIndicator />}
       {!!error && (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -58,7 +72,7 @@ export function BriefMembersSheet({
       {roster.isError && (
         <Button label="Retry" variant="secondary" onPress={() => void roster.refetch()} />
       )}
-      {roster.data && (
+      {mode === 'members' && roster.data && (
         <View style={styles.members}>
           <Text style={styles.heading}>Members · {roster.data.count}</Text>
           {roster.data.members.map((member) => (
@@ -68,39 +82,74 @@ export function BriefMembersSheet({
           ))}
         </View>
       )}
-      {!!roster.data?.invitationBlockedReason && (
-        <Text style={styles.body}>{roster.data.invitationBlockedReason}</Text>
+      {mode === 'invite' && !!roster.data?.invitationBlockedReason && (
+        <View style={styles.members}>
+          <Text style={styles.body}>{roster.data.invitationBlockedReason}</Text>
+          {roster.data.canInvite && onApprove && brief.planning?.status === 'ready' && (
+            <Button
+              label={approve.isPending ? 'Approving...' : 'Approve brief to invite'}
+              disabled={approve.isPending}
+              onPress={() => approve.mutate()}
+            />
+          )}
+        </View>
       )}
-      {roster.data?.canInvite && !roster.data.invitationBlockedReason && (
+      {mode === 'invite' && roster.data && !roster.data.canInvite && (
+        <Text style={styles.body}>Only workspace owners and admins can invite members.</Text>
+      )}
+      {mode === 'invite' && roster.data?.canInvite && !roster.data.invitationBlockedReason && (
         <>
           <Text style={styles.body}>
-            Create an invitation code valid for 24 hours. Share it with someone to give them access
-            to this brief.
+            Create a code or link valid for 24 hours. Share it with someone so they can join. No
+            email invitation is sent.
           </Text>
+          <SegmentedControl
+            options={[
+              { value: 'code', label: 'Code' },
+              { value: 'link', label: 'Link' },
+            ]}
+            value={method}
+            onChange={(value) => {
+              if (invite.isPending) return;
+              setMethod(value);
+              invite.reset();
+            }}
+          />
           <SegmentedControl
             options={[
               { value: 'viewer', label: 'Can view' },
               { value: 'editor', label: 'Can edit' },
             ]}
             value={role}
-            onChange={setRole}
+            onChange={(value) => {
+              if (!invite.isPending) {
+                setRole(value);
+                invite.reset();
+              }
+            }}
           />
           <Button
-            label={invite.isPending ? 'Creating invitation…' : 'Create invitation code'}
+            label={
+              invite.isPending
+                ? 'Creating...'
+                : method === 'code'
+                  ? 'Create invitation code'
+                  : 'Create invitation link'
+            }
             disabled={invite.isPending}
             onPress={() => invite.mutate()}
           />
           {invite.data && (
             <>
               <Text selectable style={styles.heading}>
-                {invite.data.code}
+                {invite.data.code || invite.data.link}
               </Text>
               <Button
-                label="Share code"
+                label={invite.data.code ? 'Share code' : 'Share link'}
                 variant="secondary"
                 onPress={() =>
                   void Share.share({
-                    message: `Join my brief “${brief.title}” in BriefReady with this invitation code: ${invite.data!.code}`,
+                    message: `Join my brief “${brief.title}” in BriefReady. Open Join on the Briefs page and paste this ${invite.data!.code ? 'code' : 'link'}: ${invite.data!.code || invite.data!.link}`,
                   }).catch(() => {})
                 }
               />

@@ -3,7 +3,7 @@ import { apiRequest } from './client';
 import { authorizedRequest } from '@/lib/auth/session';
 
 export type WorkspaceSummary = { id: string; name: string };
-export type VersionedBrief = Brief & { version?: number; sections?: string[] };
+export type VersionedBrief = import('../planning/types').Brief;
 export type SyncedWorkspace = Omit<Workspace, 'briefs'> & { briefs: VersionedBrief[] };
 export type WorkspaceSnapshot = SyncedWorkspace & {
   id: string;

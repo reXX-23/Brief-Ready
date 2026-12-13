@@ -18,6 +18,7 @@ let hydrationVersion = 0;
 let cloudId: string | null = null;
 let baseline: Workspace | null = null;
 let cloudReady = false;
+let canEditWorkspace = false;
 let cloudLoading = false;
 let cloudSaving = false;
 let cloudError = '';
@@ -60,7 +61,13 @@ function notifyCloud() {
 
 function writeWorkspace(workspace: Workspace) {
   const generation = hydrationVersion;
-  state = { ...state, raw: JSON.stringify({ ...workspace, _cloud: { id: cloudId, baseline } }) };
+  state = {
+    ...state,
+    raw: JSON.stringify({
+      ...workspace,
+      _cloud: { id: cloudId, baseline, canEdit: canEditWorkspace },
+    }),
+  };
   emit();
   // Capture the account-specific key before starting the asynchronous write.
   void AsyncStorage.setItem(WORKSPACE_KEY, state.raw).catch(() => {
@@ -215,6 +222,8 @@ export async function refreshWorkspace(
     cloudId = remote.id;
     baseline = parseWorkspace(JSON.stringify(remote));
     cloudReady = true;
+    const role = remote.members?.find((member) => member.userId === ownerId)?.role;
+    canEditWorkspace = role === 'owner' || role === 'admin' || role === 'editor';
     if (!syncFailed) cloudConflict = false;
     workspaceList = list;
     if (syncFailed && previousBaseline) {
@@ -400,6 +409,7 @@ export function hydrateWorkspaceStore(): Promise<void> {
         const cached = JSON.parse(workspaceRaw || '{}')._cloud;
         cloudId = cached?.id || null;
         baseline = cached?.baseline || null;
+        canEditWorkspace = cached?.canEdit === true;
       } catch {
         /* Old device-only caches do not contain cloud metadata. */
       }
@@ -453,6 +463,7 @@ export function bindWorkspaceUser(userId: string | null): Promise<void> {
   cloudId = null;
   baseline = null;
   cloudReady = false;
+  canEditWorkspace = false;
   cloudLoading = false;
   cloudSaving = false;
   cloudError = '';
@@ -490,6 +501,15 @@ export function syncWorkspaceProfile(profile: SetupData, onboarded: boolean): vo
     void AsyncStorage.setItem(WORKSPACE_KEY, state.raw).catch(() => {});
   }
   emit();
+}
+
+export async function deleteWorkspaceCache(userId: string): Promise<void> {
+  // Invalidate in-flight syncs and pending saves before removing this account's cache.
+  if (ownerId === userId) await bindWorkspaceUser(null);
+  await AsyncStorage.multiRemove([
+    `briefready-workspace-v1-${userId}`,
+    `briefready-onboarding-v1-${userId}`,
+  ]);
 }
 
 export function useWorkspace() {
@@ -563,6 +583,7 @@ export function useWorkspace() {
     hydrated: snapshot.hydrated,
     cloudId,
     cloudReady,
+    canEdit: canEditWorkspace,
     cloudLoading,
     cloudSaving,
     cloudError,

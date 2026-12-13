@@ -34,25 +34,59 @@ export function WorkspaceSettings({ onClose }: { onClose: () => void }) {
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <AppKeyboardAvoidingView automaticOffset>
         <View style={styles.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close workspace settings" />
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close workspace settings"
+          />
           <View style={styles.card}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
               <View style={styles.header}>
                 <Text style={styles.title}>Workspace settings</Text>
-                <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close workspace settings" style={styles.close}>
+                <Pressable
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close workspace settings"
+                  style={styles.close}>
                   <Icon name="close" size={20} color={colors.textSecondary} />
                 </Pressable>
               </View>
-              <AppInput label="Workspace name" value={name} onChangeText={(value) => { setName(value); setError(''); }} placeholder="My workspace" maxLength={80} />
+              <AppInput
+                label="Workspace name"
+                value={name}
+                onChangeText={(value) => {
+                  setName(value);
+                  setError('');
+                }}
+                placeholder="My workspace"
+                maxLength={80}
+              />
               <Text style={styles.label}>Appearance</Text>
               <SegmentedControl<ThemeMode>
-                options={[{ value: 'system', label: 'System' }, { value: 'dark', label: 'Black' }, { value: 'light', label: 'White' }]}
+                options={[
+                  { value: 'system', label: 'System' },
+                  { value: 'dark', label: 'Black' },
+                  { value: 'light', label: 'White' },
+                ]}
                 value={mode}
                 onChange={setMode}
               />
-              {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+              {error ? (
+                <Text style={styles.error} accessibilityRole="alert">
+                  {error}
+                </Text>
+              ) : null}
               <Button label="Save changes" onPress={saveSettings} />
-              <Button label="Sign out / Reset onboarding" variant="danger" onPress={() => { onClose(); resetOnboarding(); router.replace('/(auth)/welcome'); }} />
+              <Button
+                label="Sign out / Reset onboarding"
+                variant="danger"
+                onPress={() => {
+                  onClose();
+                  resetOnboarding();
+                  router.replace('/(auth)/welcome');
+                }}
+              />
             </ScrollView>
           </View>
         </View>
@@ -61,13 +95,29 @@ export function WorkspaceSettings({ onClose }: { onClose: () => void }) {
   );
 }
 
-const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,18,24,0.38)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 440, maxHeight: '90%', borderRadius: radii.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  content: { padding: 20, gap: 14 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  title: { flex: 1, fontFamily: fonts.heading, fontSize: 19, color: colors.foreground },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
-  error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(15,18,24,0.38)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 20,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 440,
+      maxHeight: '90%',
+      borderRadius: radii.xl,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    content: { padding: 20, gap: 14 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+    title: { flex: 1, fontFamily: fonts.heading, fontSize: 19, color: colors.foreground },
+    close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    label: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
+    error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
+  });

@@ -12,13 +12,23 @@ const categoryIcons: Record<string, IconName> = {
   Campaign: 'sparkles',
 };
 
-export function TemplateCard({ template, onPress }: { template: Template; onPress: () => void }) {
+export function TemplateCard({
+  template,
+  onPress,
+  locked = false,
+}: {
+  template: Template;
+  onPress: () => void;
+  locked?: boolean;
+}) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Use ${template.name} template`}
+      accessibilityLabel={
+        locked ? `${template.name}, paid template. View plans` : `Use ${template.name} template`
+      }
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.header}>
@@ -36,10 +46,10 @@ export function TemplateCard({ template, onPress }: { template: Template; onPres
       <Text style={styles.title}>{template.name}</Text>
       <Text style={styles.description}>{template.description}</Text>
       <View style={styles.footer}>
-        <Text style={styles.note}>Ready to customize</Text>
+        <Text style={styles.note}>{locked ? 'Paid template' : 'Ready to customize'}</Text>
         <View style={styles.action}>
-          <Icon name="plus" size={14} color={colors.primaryText} />
-          <Text style={styles.actionText}>Use template</Text>
+          <Icon name={locked ? 'lock' : 'plus'} size={14} color={colors.primaryText} />
+          <Text style={styles.actionText}>{locked ? 'View plans' : 'Use template'}</Text>
         </View>
       </View>
     </Pressable>

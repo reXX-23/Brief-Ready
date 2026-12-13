@@ -1,15 +1,14 @@
-import { applyPlanningSession } from '@repo/core';
+import { applyPlanningSession } from '@/lib/planning/plan-brief';
 import { useBriefPlanner } from '@/hooks/use-brief-planner';
-import type { Brief, PlanningSession } from '@repo/core';
+import type { Brief, PlanningSession } from '@/lib/planning/types';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons/Icon';
 import { SafeScreen } from '@/components/layout/SafeScreen';
-import { PlanChat } from '@/components/planning/PlanChat';
+import { BriefChatDock } from '@/components/planning/BriefChatDock';
 import { PlanLoading } from '@/components/planning/PlanLoading';
 import { PlanOutline } from '@/components/planning/PlanOutline';
-import { Button, SegmentedControl } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { useWorkspace } from '@/store/workspace-store';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
@@ -31,8 +30,8 @@ export default function PlanningScreen() {
   if (!hydrated || (!cloudReady && (cloudLoading || !cloudError))) {
     return (
       <SafeScreen>
-        <View style={styles.center}>
-          <Text style={styles.muted}>Opening your planning workspace...</Text>
+        <View style={styles.workspace}>
+          <PlanLoading />
         </View>
       </SafeScreen>
     );
@@ -60,23 +59,7 @@ export default function PlanningScreen() {
       brief={brief}
       onPersist={(session) =>
         updateBrief(brief.id, (current) => {
-          const updated = applyPlanningSession(current, { ...current.planning, ...session });
-          // Preserve reviewed requirements and other web-only rows when editing a mobile outline.
-          const reviewed = (current.questions ?? []).filter(
-            (q) =>
-              q.id.startsWith('plan-') &&
-              !['plan-page-', 'plan-feature-', 'plan-question-'].some((prefix) =>
-                q.id.startsWith(prefix)
-              )
-          );
-          return {
-            ...updated,
-            questions: [...(updated.questions ?? []), ...reviewed],
-            answers: {
-              ...updated.answers,
-              ...Object.fromEntries(reviewed.map((q) => [q.id, current.answers?.[q.id] ?? ''])),
-            },
-          };
+          return applyPlanningSession(current, session);
         })
       }
     />
@@ -95,23 +78,25 @@ function PlanningWorkspace({
   const styles = useThemedStyles(createStyles);
   const { cloudId } = useWorkspace();
   const planner = useBriefPlanner(brief, cloudId || '', onPersist);
-  const [pane, setPane] = useState<'details' | 'chat'>('details');
   const { session } = planner;
   const ready = session.status === 'ready' && !!session.plan;
-  const selectedPages = session.plan?.pages.filter((entry) => entry.selected).length ?? 0;
-  const selectedFeatures = session.plan?.features.filter((entry) => entry.selected).length ?? 0;
 
   return (
-    <SafeScreen edges={['top', 'left', 'right']} backgroundColor={colors.background}>
+    <SafeScreen backgroundColor={colors.background}>
       <View style={styles.toolbar}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to briefs"
           onPress={() => router.replace('/(dashboard)/briefs')}
           hitSlop={8}
           style={styles.iconBtn}>
           <Icon name="back" size={20} color={colors.foreground} />
         </Pressable>
         <View style={styles.toolbarTitleWrap}>
-          <Text style={styles.toolbarTitle}>Brief draft</Text>
+          <Text numberOfLines={1} style={styles.toolbarTitle}>
+            {brief.title || 'Untitled brief'}
+          </Text>
+          <Text style={styles.toolbarSubtitle}>Main</Text>
         </View>
         {ready ? (
           <Pressable
@@ -125,22 +110,6 @@ function PlanningWorkspace({
         )}
       </View>
 
-      <View style={styles.switcherWrap}>
-        <SegmentedControl
-          options={[
-            { value: 'details', label: 'Brief details' },
-            { value: 'chat', label: 'Customize chat' },
-          ]}
-          value={pane}
-          onChange={setPane}
-        />
-        {ready ? (
-          <Text style={styles.metaLine}>
-            {selectedPages} pages · {selectedFeatures} features
-          </Text>
-        ) : null}
-      </View>
-
       {planner.saveError ? (
         <View style={styles.saveError}>
           <Text style={styles.saveErrorText}>{planner.saveError}</Text>
@@ -148,11 +117,9 @@ function PlanningWorkspace({
         </View>
       ) : null}
 
-      {pane === 'details' ? (
-        session.status === 'generating' ? (
-          <View style={styles.pad}>
-            <PlanLoading onStop={planner.stop} />
-          </View>
+      <View style={styles.workspace}>
+        {session.status === 'generating' ? (
+          <PlanLoading />
         ) : session.status === 'error' ? (
           <View style={styles.pad}>
             <View style={styles.errorCard}>
@@ -170,17 +137,18 @@ function PlanningWorkspace({
           </View>
         ) : session.plan ? (
           <PlanOutline plan={session.plan} onChange={planner.edit} disabled={planner.chatPending} />
-        ) : null
-      ) : (
-        <PlanChat
-          messages={session.messages}
-          ready={ready}
-          busy={planner.chatPending}
-          error={planner.chatError}
-          onSend={(text) => void planner.send(text)}
-          onRetry={planner.retryChat}
-        />
-      )}
+        ) : null}
+      </View>
+      <BriefChatDock
+        title={brief.title}
+        messages={session.messages}
+        ready={ready}
+        busy={session.status === 'generating' || planner.chatPending}
+        error={planner.chatError}
+        onSend={(text) => void planner.send(text)}
+        onRetry={planner.retryChat}
+        onStop={planner.stop}
+      />
     </SafeScreen>
   );
 }
@@ -201,8 +169,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       paddingHorizontal: 16,
       paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
+      gap: 10,
     },
     iconBtn: {
       width: 38,
@@ -214,10 +181,27 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    toolbarTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    toolbarTitleWrap: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 46,
+      paddingHorizontal: 12,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    toolbarSubtitle: {
+      fontFamily: fonts.semibold,
+      fontSize: 10,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    workspace: { flex: 1, marginHorizontal: 12, marginBottom: 12 },
     toolbarTitle: {
       fontFamily: fonts.heading,
-      fontSize: 16,
+      fontSize: 14,
       fontWeight: '600',
       color: colors.foreground,
     },

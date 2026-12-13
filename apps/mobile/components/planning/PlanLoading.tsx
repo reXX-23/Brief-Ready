@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '@/components/icons/Icon';
-import { Button } from '@/components/ui';
-import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
-import { fonts, radii } from '@/theme/tokens';
+import { AccessibilityInfo, Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 import type { ThemeColors } from '@/theme/tokens';
 
-export function PlanLoading({ onStop }: { onStop: () => void }) {
+export function PlanLoading() {
   const [pulse] = useState(() => new Animated.Value(0.45));
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
@@ -18,66 +14,82 @@ export function PlanLoading({ onStop }: { onStop: () => void }) {
         Animated.timing(pulse, { toValue: 0.45, duration: 850, useNativeDriver: true }),
       ])
     );
-    loop.start();
-    return () => loop.stop();
+    let disposed = false;
+    const updateMotion = (reduce: boolean) => {
+      loop.stop();
+      if (reduce) pulse.setValue(0.7);
+      else if (!disposed) loop.start();
+    };
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!disposed) updateMotion(reduce);
+    });
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', updateMotion);
+    return () => {
+      disposed = true;
+      loop.stop();
+      listener.remove();
+    };
   }, [pulse]);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Preparing your brief...</Text>
-        <Text style={styles.subtitle}>
-          Mapping pages, core features, and clarifying questions from your prompt.
-        </Text>
-      </View>
-
-      <Animated.View style={[styles.shimmerGroup, { opacity: pulse }]}>
-        <View style={[styles.bar, { width: '65%', height: 18 }]} />
-        <View style={[styles.bar, { width: '100%', height: 48 }]} />
-        <View style={[styles.bar, { width: '45%', height: 14, marginTop: 8 }]} />
-        <View style={[styles.bar, { width: '100%', height: 60 }]} />
-        <View style={[styles.bar, { width: '100%', height: 60 }]} />
+    <ScrollView
+      style={styles.card}
+      contentContainerStyle={styles.content}
+      accessible
+      accessibilityLabel="Building your brief"
+      accessibilityState={{ busy: true }}>
+      <Animated.View
+        style={[styles.shimmerGroup, { opacity: pulse }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        <View style={[styles.bar, { width: '64%', height: 32 }]} />
+        <View style={[styles.bar, { width: '94%', height: 13 }]} />
+        <View style={[styles.bar, { width: '74%', height: 13 }]} />
+        {[1, 2, 3].map((section) => (
+          <View key={section} style={styles.section}>
+            <View style={[styles.bar, { width: '42%', height: 20 }]} />
+            <View style={styles.table}>
+              {[0, 1, 2].map((row) => (
+                <View key={row} style={styles.row}>
+                  <View style={[styles.bar, { flex: 1.6, height: row === 0 ? 10 : 16 }]} />
+                  <View style={[styles.bar, { flex: 1, height: row === 0 ? 10 : 16 }]} />
+                  <View style={[styles.bar, { width: 48, height: row === 0 ? 10 : 24 }]} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
       </Animated.View>
-
-      <Button
-        label="Stop preparation"
-        variant="secondary"
-        onPress={onStop}
-        icon={<Icon name="stop" size={16} color={colors.foreground} />}
-      />
-    </View>
+    </ScrollView>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     card: {
+      flex: 1,
       backgroundColor: colors.surface,
-      borderRadius: radii.lg,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: colors.border,
-      padding: 18,
-      gap: 18,
     },
-    header: {
-      gap: 6,
-    },
-    title: {
-      fontFamily: fonts.heading,
-      fontSize: 18,
-      fontWeight: '600',
-      color: colors.foreground,
-    },
-    subtitle: {
-      fontSize: 14,
-      color: colors.textSecondary,
-      lineHeight: 20,
+    content: { padding: 22, paddingTop: 32, paddingBottom: 40 },
+    section: { gap: 16, marginTop: 24 },
+    table: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 54,
+      padding: 12,
+      gap: 16,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     shimmerGroup: {
       gap: 10,
     },
     bar: {
-      borderRadius: radii.sm,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSubtle,
     },
   });

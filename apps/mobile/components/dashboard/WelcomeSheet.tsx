@@ -8,9 +8,11 @@ import { createWelcomeBrief } from '@/lib/welcome-brief';
 import { useWorkspace } from '@/store/workspace-store';
 import { useThemedStyles } from '@/theme/ThemeProvider';
 import { fonts, type ThemeColors } from '@/theme/tokens';
+import { useAccountPlan } from '@/hooks/use-account-plan';
 
 export function WelcomeSheet() {
   const router = useRouter();
+  const account = useAccountPlan();
   const { hydrated, onboarded, welcomePending, workspace, save, dismissWelcome } = useWorkspace();
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
@@ -18,10 +20,10 @@ export function WelcomeSheet() {
   const styles = useThemedStyles(createStyles);
   useFocusEffect(
     useCallback(() => {
-      if (!hydrated || !onboarded || !welcomePending) return;
+      if (!hydrated || !onboarded || !welcomePending || account.data?.introSeen !== true) return;
       const timer = setTimeout(() => setVisible(true), 350);
       return () => clearTimeout(timer);
-    }, [hydrated, onboarded, welcomePending])
+    }, [hydrated, onboarded, welcomePending, account.data?.introSeen])
   );
   function openGuide() {
     if (createdId.current) return;

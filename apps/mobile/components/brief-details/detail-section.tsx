@@ -16,6 +16,7 @@ export function DetailSection({
   onAdd,
   onManage,
   onRename,
+  readOnly = false,
 }: {
   title: string;
   questions: readonly BriefQuestion[];
@@ -24,6 +25,7 @@ export function DetailSection({
   onAdd: () => void;
   onManage: (question: BriefQuestion) => void;
   onRename: () => void;
+  readOnly?: boolean;
 }) {
   const [view, setView] = useState<'table' | 'cards'>('table');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,7 +48,7 @@ export function DetailSection({
           accessibilityLabel={`Modify ${title} view`}
           accessibilityState={{ expanded: menuOpen }}
           style={styles.modify}>
-          <Text style={styles.modifyText}>Modify</Text>
+          <Text style={styles.modifyText}>{readOnly ? 'View' : 'Modify'}</Text>
           <Icon name="chevron" size={12} color={colors.primaryText} />
         </Pressable>
       </View>
@@ -61,7 +63,9 @@ export function DetailSection({
           action?.();
         }}>
         <Text style={styles.menuDescription}>
-          Choose a view, rename this table, or add a new detail.
+          {readOnly
+            ? 'Choose how to view this section.'
+            : 'Choose a view, rename this table, or add a new detail.'}
         </Text>
         {(['table', 'cards'] as const).map((option) => (
           <Pressable
@@ -82,24 +86,28 @@ export function DetailSection({
             {view === option && <Icon name="check" size={15} color={colors.foreground} />}
           </Pressable>
         ))}
-        <SheetAction
-          label="Rename table"
-          icon="compose"
-          onPress={() => {
-            afterDismiss.current = onRename;
-            setMenuOpen(false);
-          }}
-        />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            afterDismiss.current = onAdd;
-            setMenuOpen(false);
-          }}
-          style={styles.menuItem}>
-          <Icon name="plus" size={16} color={colors.foreground} />
-          <Text style={styles.menuText}>Add detail</Text>
-        </Pressable>
+        {!readOnly && (
+          <>
+            <SheetAction
+              label="Rename table"
+              icon="compose"
+              onPress={() => {
+                afterDismiss.current = onRename;
+                setMenuOpen(false);
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                afterDismiss.current = onAdd;
+                setMenuOpen(false);
+              }}
+              style={styles.menuItem}>
+              <Icon name="plus" size={16} color={colors.foreground} />
+              <Text style={styles.menuText}>Add detail</Text>
+            </Pressable>
+          </>
+        )}
       </AppBottomSheet>
       <View style={styles.viewLabel}>
         <Icon name={view === 'table' ? 'table' : 'grid'} size={12} color={colors.textSecondary} />
@@ -107,6 +115,7 @@ export function DetailSection({
       </View>
       {view === 'table' ? (
         <DetailTable
+          readOnly={readOnly}
           questions={questions}
           answers={answers}
           onEdit={onEdit}
@@ -117,16 +126,19 @@ export function DetailSection({
         <View style={styles.cards}>
           {questions.map((question) => (
             <DetailCard
+              readOnly={readOnly}
               key={question.id}
               question={question}
               answer={answers[question.id] ?? ''}
               onEdit={() => onEdit(question)}
             />
           ))}
-          <Pressable onPress={onAdd} accessibilityRole="button" style={styles.addCard}>
-            <Icon name="plus" size={14} color={colors.textSecondary} />
-            <Text style={styles.viewText}>Add detail</Text>
-          </Pressable>
+          {!readOnly && (
+            <Pressable onPress={onAdd} accessibilityRole="button" style={styles.addCard}>
+              <Icon name="plus" size={14} color={colors.textSecondary} />
+              <Text style={styles.viewText}>Add detail</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>

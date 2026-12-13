@@ -3,11 +3,14 @@ import { detailStatus } from '@/lib/brief-status';
 import type { BriefAttachment, BriefQuestion } from '@repo/core';
 import type { VersionedBrief as Brief } from '@/lib/api/workspaces';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons/Icon';
 import { DetailSection } from '@/components/brief-details/detail-section';
+import { BriefDetailSkeleton } from '@/components/brief-details/brief-skeleton';
+import { BriefAssistant } from '@/components/planning/BriefAssistant';
+import { BriefSaveButton } from '@/components/planning/BriefSaveButton';
 import { BriefPreviewSheet } from '@/components/brief-details/brief-preview-sheet';
 import { InlineBriefText } from '@/components/brief-details/inline-brief-text';
 import { DetailActionsSheet } from '@/components/brief-details/detail-actions-sheet';
@@ -28,42 +31,22 @@ export default function BriefDetailScreen({
   previewInitiallyOpen = false,
 }: { previewInitiallyOpen?: boolean } = {}) {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
-  const { workspace, updateBrief, hydrated, cloudLoading, cloudReady, cloudError, refresh } =
+  const { workspace, updateBrief, hydrated, cloudLoading, cloudReady, cloudError, canEdit } =
     useWorkspace();
-  const { colors } = useTheme();
-  const styles = useThemedStyles(createStyles);
   const brief = workspace.briefs.find((item) => item.id === id);
 
   if (!hydrated || (!brief && (cloudLoading || (!cloudReady && !cloudError)))) {
-    return (
-      <SafeScreen>
-        <View style={styles.center}>
-          <Text style={styles.muted}>Loading your brief...</Text>
-        </View>
-      </SafeScreen>
-    );
+    return <BriefDetailSkeleton />;
   }
 
   if (!brief) {
-    return (
-      <SafeScreen>
-        <View style={styles.center}>
-          <Icon name="brief" size={34} color={colors.textMuted} />
-          <Text style={styles.missingTitle}>Brief not found</Text>
-          <Text style={styles.muted}>
-            {cloudError || 'This brief is not in the selected workspace.'}
-          </Text>
-          {!cloudReady && <Button label="Try again" onPress={() => void refresh()} />}
-          <Button label="Back to briefs" onPress={() => router.replace('/(dashboard)/briefs')} />
-        </View>
-      </SafeScreen>
-    );
+    return <Redirect href={`/(dashboard)/shared-briefs/${encodeURIComponent(id)}` as Href} />;
   }
 
   return (
     <BriefEditor
-      key={brief.id}
+      readOnly={!canEdit}
+      key={`${brief.id}:${canEdit ? 'edit' : 'view'}`}
       brief={brief}
       previewInitiallyOpen={previewInitiallyOpen}
       onPersist={(next) =>
@@ -73,20 +56,33 @@ export default function BriefDetailScreen({
   );
 }
 
-function BriefEditor({
+export function BriefEditor({
   brief,
-  onPersist,
+  onPersist: persistBrief,
   previewInitiallyOpen,
+  readOnly = false,
 }: {
   brief: Brief;
   onPersist: (next: Brief) => boolean;
   previewInitiallyOpen: boolean;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const questions = getBriefQuestions(brief);
   const answers = brief.answers ?? {};
+  const [viewingDetail, setViewingDetail] = useState<BriefQuestion | null>(null);
+  function onPersist(next: Brief) {
+    if (readOnly) {
+      Alert.alert(
+        'View-only access',
+        'You can view this brief, but only editors can make changes.'
+      );
+      return false;
+    }
+    return persistBrief(next);
+  }
 
   const [editingDetail, setEditingDetail] = useState<{
     question: BriefQuestion;
@@ -104,11 +100,16 @@ function BriefEditor({
   const [tableName, setTableName] = useState('');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [membersMode, setMembersMode] = useState<'members' | 'invite'>('members');
   const afterOptionsClose = useRef<(() => void) | null>(null);
   const [managedDetail, setManagedDetail] = useState<BriefQuestion | null>(null);
   const afterDetailActions = useRef<(() => void) | null>(null);
 
   function manageQuestion(question: BriefQuestion) {
+    if (readOnly) {
+      setViewingDetail(question);
+      return;
+    }
     Keyboard.dismiss();
     setManagedDetail({
       ...question,
@@ -226,6 +227,10 @@ function BriefEditor({
 
   function openQuestion(question: BriefQuestion, isNew = false) {
     Keyboard.dismiss();
+    if (readOnly) {
+      setViewingDetail(question);
+      return;
+    }
     setEditingDetail({ question: { ...question }, isNew });
     setDetailAnswer(answers[question.id] ?? '');
   }
@@ -362,6 +367,7 @@ function BriefEditor({
           style={styles.backButton}>
           <Icon name="back" size={22} color={colors.foreground} />
         </Pressable>
+        {!readOnly && <BriefSaveButton briefId={brief.id} />}
         <ExpandableSearch
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -384,6 +390,7 @@ function BriefEditor({
       <AppKeyboardAwareScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.headingBlock}>
           <InlineBriefText
+            readOnly={readOnly}
             key={`title:${brief.title}`}
             value={brief.title}
             label="Brief title"
@@ -408,21 +415,33 @@ function BriefEditor({
             }}
           />
           <InlineBriefText
+            readOnly={readOnly}
             key={`request:${brief.request}`}
             value={brief.request}
             label="Brief subtitle and background"
-            placeholder="Add a subtitle or describe your project..."
+            placeholder={
+              readOnly
+                ? 'No project background added.'
+                : 'Add a subtitle or describe your project...'
+            }
             maxLength={10000}
             style={styles.requestPreview}
             onSave={(request) => onPersist({ ...brief, request })}
           />
         </View>
 
+        {readOnly && (
+          <Text style={styles.sectionHint}>
+            View-only access · You can read this brief. Editing is restricted to editors.
+          </Text>
+        )}
+
         {sections.map((section) => {
           const items = filteredQuestions.filter((q) => q.section === section);
           if (items.length === 0) return null;
           return (
             <DetailSection
+              readOnly={readOnly}
               key={section}
               title={section}
               questions={items}
@@ -445,19 +464,23 @@ function BriefEditor({
             <ActionPill label="Clear search" onPress={() => setSearchQuery('')} />
           </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            Keyboard.dismiss();
-            setSectionName('');
-            setFirstDetail('');
-            setSectionOpen(true);
-          }}
-          style={styles.addSection}>
-          <Icon name="plus" size={18} color={colors.foreground} />
-          <Text style={styles.addSectionText}>Add section</Text>
-        </Pressable>
+        {!readOnly && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              Keyboard.dismiss();
+              setSectionName('');
+              setFirstDetail('');
+              setSectionOpen(true);
+            }}
+            style={styles.addSection}>
+            <Icon name="plus" size={18} color={colors.foreground} />
+            <Text style={styles.addSectionText}>Add section</Text>
+          </Pressable>
+        )}
       </AppKeyboardAwareScrollView>
+
+      {!readOnly && <BriefAssistant brief={brief} />}
 
       <AppBottomSheet
         visible={optionsOpen}
@@ -469,26 +492,44 @@ function BriefEditor({
           afterOptionsClose.current = null;
           action?.();
         }}>
+        {!readOnly && (
+          <SheetAction
+            label="Add new details"
+            icon="plus"
+            onPress={() => {
+              afterOptionsClose.current = () => {
+                setSectionName('');
+                setFirstDetail('');
+                setSectionOpen(true);
+              };
+              setOptionsOpen(false);
+            }}
+          />
+        )}
         <SheetAction
-          label="Add new details"
-          icon="plus"
+          label="Members"
+          icon="person"
           onPress={() => {
             afterOptionsClose.current = () => {
-              setSectionName('');
-              setFirstDetail('');
-              setSectionOpen(true);
+              setMembersMode('members');
+              setMembersOpen(true);
             };
             setOptionsOpen(false);
           }}
         />
-        <SheetAction
-          label="Invite member"
-          icon="person"
-          onPress={() => {
-            afterOptionsClose.current = () => setMembersOpen(true);
-            setOptionsOpen(false);
-          }}
-        />
+        {!readOnly && (
+          <SheetAction
+            label="Invite member"
+            icon="person"
+            onPress={() => {
+              afterOptionsClose.current = () => {
+                setMembersMode('invite');
+                setMembersOpen(true);
+              };
+              setOptionsOpen(false);
+            }}
+          />
+        )}
         <SheetAction
           label="Preview"
           icon="brief"
@@ -499,10 +540,44 @@ function BriefEditor({
         />
       </AppBottomSheet>
       <BriefMembersSheet
+        mode={membersMode}
         visible={membersOpen}
         brief={brief}
+        onApprove={
+          readOnly
+            ? undefined
+            : () =>
+                onPersist({
+                  ...brief,
+                  planning: brief.planning
+                    ? { ...brief.planning, ...{ approvedAt: new Date().toISOString() } }
+                    : undefined,
+                })
+        }
         onClose={() => setMembersOpen(false)}
       />
+      <AppBottomSheet
+        visible={!!viewingDetail}
+        title={viewingDetail?.label || 'Detail'}
+        onClose={() => setViewingDetail(null)}>
+        <Text style={styles.sectionHint}>View-only access</Text>
+        <Text selectable style={styles.readOnlyNotes}>
+          {viewingDetail ? answers[viewingDetail.id] || viewingDetail.hint || 'No notes yet.' : ''}
+        </Text>
+        {viewingDetail?.attachments?.map((file) => (
+          <View key={file.id}>
+            {file.kind === 'image' && !!file.dataUrl && (
+              <Image
+                source={{ uri: file.dataUrl }}
+                accessibilityLabel={file.name}
+                style={styles.readOnlyImage}
+                resizeMode="contain"
+              />
+            )}
+            <Text style={styles.sectionHint}>{file.name}</Text>
+          </View>
+        ))}
+      </AppBottomSheet>
       <AppBottomSheet
         visible={renameTarget !== null}
         size="compact"
@@ -521,6 +596,7 @@ function BriefEditor({
         />
       </AppBottomSheet>
       <BriefPreviewSheet
+        readOnly={readOnly}
         visible={previewOpen}
         brief={brief}
         onClose={() => setPreviewOpen(false)}
@@ -706,6 +782,13 @@ function BriefEditor({
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    readOnlyNotes: {
+      fontFamily: fonts.medium,
+      fontSize: 15,
+      lineHeight: 24,
+      color: colors.foreground,
+    },
+    readOnlyImage: { width: '100%', height: 220, borderRadius: 8 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
     missingTitle: {
       fontFamily: fonts.heading,

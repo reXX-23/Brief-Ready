@@ -12,6 +12,7 @@ export function InlineBriefText({
   heading = false,
   style,
   onSave,
+  readOnly = false,
 }: {
   value: string;
   placeholder: string;
@@ -20,10 +21,20 @@ export function InlineBriefText({
   heading?: boolean;
   style?: StyleProp<TextStyle>;
   onSave: (text: string) => boolean;
+  readOnly?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState(false);
   const { colors } = useTheme();
+  if (readOnly)
+    return (
+      <Text
+        selectable
+        accessibilityLabel={label}
+        style={[styles.input, style, { color: colors.foreground }]}>
+        {value || placeholder}
+      </Text>
+    );
   return (
     <View>
       <TextInput

@@ -14,12 +14,13 @@ async function request<T>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  method?: "DELETE",
 ): Promise<T> {
   let response: Response;
-  const timeout = AbortSignal.timeout(path === "me" ? 35_000 : 20_000);
+  const timeout = AbortSignal.timeout(path === "account" ? 125_000 : path === "me" ? 35_000 : 20_000);
   try {
     response = await fetch(`/api/auth/${path}`, {
-      method: body === undefined ? "GET" : "POST",
+      method: method ?? (body === undefined ? "GET" : "POST"),
       headers:
         body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -60,4 +61,5 @@ export const authApi = {
   verifyEmail: (input: VerifyEmailInput) =>
     request<{ user: AuthUser }>("verify-email", input),
   logout: () => request<{ revoked: boolean }>("logout", {}),
+  deleteAccount: () => request<void>("account", { confirmation: "DELETE" }, undefined, "DELETE"),
 };

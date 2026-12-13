@@ -28,7 +28,7 @@ import type { BriefColumnLabels, BriefStatusOption } from "./workspace-types";
 import { searchBriefDetails } from "./brief-detail-search";
 import { useAccountPlan } from "../../../features/plans/hooks";
 import { plansApi } from "../../../features/plans/api";
-import LoadingScreen from "../shared/loading-screen";
+import BriefPageSkeleton from "./brief-page-skeleton";
 
 type Mode = "edit" | "preview";
 
@@ -36,7 +36,7 @@ export default function BriefDetailPage({ briefId, mode, detailId }: { briefId: 
   const { workspace, saveBrief, hydrated } = useWorkspace();
   const { data: user } = useAuthUser();
   const brief = workspace.briefs.find((item) => item.id === briefId);
-  if (!hydrated) return <LoadingScreen compact message="Loading your brief…" />;
+  if (!hydrated) return <BriefPageSkeleton view={detailId ? "editor" : mode === "preview" ? "preview" : "details"} />;
   if (!brief) return <ScopedBriefDocument briefId={briefId} mode={mode} detailId={detailId} />;
   const role = workspace.accessMembers.find((member) => member.userId === user?.id)?.role;
   return <BriefDocument key={`${brief.id}-${mode}`} brief={brief} mode={mode} detailId={detailId} onSave={saveBrief} readOnly={role === "viewer"} />;
@@ -50,7 +50,7 @@ function ScopedBriefDocument({ briefId, mode, detailId }: { briefId: string; mod
   const save = useMutation({ mutationKey: ["workspace-write", user?.id, "shared", briefId], mutationFn: invitationApi.save, retry: false, gcTime: 0,
     onSuccess: (document) => { client.setQueryData(key, { document, canEdit: true }); void client.invalidateQueries({ queryKey: ["shared-briefs", user?.id, "guest-list"] }); } });
   if (query.error) return <section className={styles.missing}><Icon name="brief" size={36} /><h1>Brief unavailable</h1><p role="alert">{query.error.message}</p><Link className={styles.secondary} href="/dashboard/briefs">Back to briefs</Link></section>;
-  if (!query.data) return <LoadingScreen compact message="Loading brief details…" />;
+  if (!query.data) return <BriefPageSkeleton view={detailId ? "editor" : mode === "preview" ? "preview" : "details"} />;
   return <>{save.error && <p className={styles.error} role="alert">{save.error.message}</p>}
     <BriefDocument key={`${briefId}-${mode}`} brief={query.data.document} mode={mode} detailId={detailId} shared readOnly={!query.data.canEdit} onSave={async (document) => {
       if (!query.data.canEdit) return null;

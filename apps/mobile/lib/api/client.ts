@@ -36,7 +36,7 @@ export async function apiRequest<T>(
   const cancel = () => controller.abort();
   options.signal?.addEventListener('abort', cancel, { once: true });
   if (options.signal?.aborted) controller.abort();
-  const timeout = setTimeout(cancel, 60_000);
+  const timeout = setTimeout(cancel, path === '/auth/account' ? 125_000 : 60_000);
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: options.method ?? 'GET',

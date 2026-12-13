@@ -22,7 +22,7 @@ export default defineConfig({
         BRIEFREADY_AUTH_TEST: "1",
       },
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 240_000,
     },
   ],
 });

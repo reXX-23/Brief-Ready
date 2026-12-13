@@ -42,4 +42,10 @@ export const authApi = {
   refresh: (refresh_token: string) => sessionRequest('/auth/refresh', { refresh_token }),
   me: (token: string, signal?: AbortSignal) => apiRequest<AuthUser>('/auth/me', { token, signal }),
   logout: (token: string) => apiRequest<void>('/auth/logout', { method: 'POST', token }),
+  deleteAccount: (token: string) =>
+    apiRequest<void>('/auth/account', {
+      method: 'DELETE',
+      token,
+      body: { confirmation: 'DELETE' },
+    }),
 };
