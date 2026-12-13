@@ -53,6 +53,7 @@ export default function InstallationPage() {
                 <button type="button" className={styles.downloadButton} disabled><Icon name="download" size={20} />Download APK</button>
               )}
             </div>
+            {!androidApkUrl && <p>The Android APK download is not available yet. You can use BriefReady in your phone’s browser.</p>}
             <div className={styles.steps}>
               <h3>Install in three steps</h3>
               <ol>
@@ -63,6 +64,22 @@ export default function InstallationPage() {
             </div>
           </section>
         </div>
+        <section className={styles.help}>
+          <h2>Connect in Claude</h2>
+          <p>Open Customize → Connectors, choose Add → Add custom connector, and paste the server URL above. Use OAuth, complete the BriefReady sign-in and authorization, then enable the connector from the + menu in your conversation. Organization accounts may need an owner to add the connector first. See <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s custom connector instructions</a> for your account’s setup options.</p>
+        </section>
+        <section className={styles.help}>
+          <h2>Connect in ChatGPT</h2>
+          <p>In ChatGPT on the web, open Plugins and choose + → Add custom MCP server. Enter BriefReady as the name and paste the server URL. Configure OAuth, complete authorization, review the discovered tools, and create the plugin. Start a new chat and select BriefReady using @. Some accounts use the legacy Apps → Create interface. Availability and permissions depend on your account and workspace; follow <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">ChatGPT’s custom MCP instructions</a> if these controls differ.</p>
+        </section>
+        <section className={styles.help}>
+          <h2>Try your first brief</h2>
+          <p>Ask: “Use BriefReady to prepare an editable project brief for my website idea. Ask essential questions, organize the requirements into tables, and let me review before saving.” In clients that support the interactive editor, click Save to BriefReady when ready. Otherwise, review the text draft and explicitly approve saving. Follow the <Link href="/getting-started">full workflow</Link> to preview the saved brief and invite a freelancer.</p>
+        </section>
+        <section className={styles.help}>
+          <h2>Connected, but unable to create or edit?</h2>
+          <p>Check that your connection exposes prepare_brief, create_brief, and update_brief, and that you have creation or editing access in the destination workspace. If only whoami, list_briefs, and read_brief appear, the available connection is read-only. Ask the connection owner to check the deployed tools and refresh the tool list where supported.</p>
+        </section>
         <section className={styles.help}>
           <h2>Prefer to start in your browser?</h2>
           <p>No installation is needed for the web app. <Link href="/welcome">Get started with BriefReady</Link> or read the <Link href="/getting-started">getting started guide</Link>.</p>

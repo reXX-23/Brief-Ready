@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../../components/navbar";
 import Footer from "../../components/footer";
+import { mcpServerUrl } from "../../../lib/installation";
 import styles from "../project-briefs/page.module.css";
 
 export const metadata: Metadata = {
@@ -19,31 +20,37 @@ export default function GettingStartedPage() {
       <main id="main-content" className={styles.content} tabIndex={-1}>
         <header className={styles.intro}>
           <h1>Getting started</h1>
-          <p>From a rough request to your first clear project brief.</p>
+          <p>Turn an idea into a clear project brief, review the details, and share it with the person doing the work. BriefReady organizes the requirements; your freelancer builds the website or app.</p>
         </header>
         <section className={styles.section}>
           <h2>1. Set up your account and workspace</h2>
           <p><Link href="/welcome" className={styles.textLink}>Get started with BriefReady</Link> or <Link href="/login" className={styles.textLink}>sign in</Link> if you already have an account. Complete the profile and workspace steps when prompted. Your workspace is where you organize your project briefs.</p>
         </section>
         <section className={styles.section}>
-          <h2>2. Add the request in your own words</h2>
-          <p>Start with a client message, notes from a meeting, or an idea you want to explore. Include what you are making, who it is for, and any known requirements. You can also begin with the request box on the <Link href="/#client-request" className={styles.textLink}>home page</Link>; your request is kept in the current browser tab while you sign in.</p>
+          <h2>2. Connect ChatGPT or Claude</h2>
+          <p>Open your AI client’s custom MCP connection settings and add BriefReady using <a href={mcpServerUrl} className={styles.textLink}>{mcpServerUrl}</a>. Choose OAuth authentication, sign in to BriefReady, and review the permissions before authorizing. Enable BriefReady in a new conversation. Custom connections depend on your AI account and workspace permissions; see the <Link href="/installation" className={styles.textLink}>installation guide</Link> for setup help.</p>
         </section>
         <section className={styles.section}>
-          <h2>3. Choose the right kind of brief</h2>
-          <p>Choose Website, App, Design, or Campaign when starting from the home page. Pick the type that best matches your project. You do not need every detail ready, but a clear description gives the starting brief more useful context.</p>
+          <h2>3. Describe the project and add references</h2>
+          <p>Start with a client message, meeting notes, or an idea. Include the audience, pages or features, design direction, and any confirmed budget or deadline. If you have a reference image, attach it in your ChatGPT or Claude conversation and explain what you want to take from it. An image does not confirm business details such as an address, menu prices, or opening hours.</p>
+          <p>Try this prompt: “Use BriefReady to prepare an editable website brief for Daily Ritual, a coffee shop in Bangalore. Include the menu, our story, opening hours, location, and an Order Now button. Use cream and espresso colors. Ask how ordering should work, mark missing business details as To be provided, and let me review the draft before saving.”</p>
         </section>
         <section className={styles.section}>
           <h2>4. Review the starting brief</h2>
-          <p>Read the goals, deliverables, and requirements carefully. Correct anything that does not match the request and keep assumptions separate from confirmed decisions. AI-generated suggestions need your review before you use them to plan or agree on work.</p>
+          <p>Ask the AI to organize the brief into tables for goals, pages, features, design, content, responsibilities, timeline, and open questions. Review the editable panel, correct the notes, and set priorities and statuses where useful. Keep suggestions separate from confirmed decisions. If your client cannot show the interactive panel, review the draft as text and explicitly approve it before asking the AI to save.</p>
         </section>
         <section className={styles.section}>
-          <h2>5. Confirm the open questions</h2>
-          <p>Discuss missing details with your client or team. Confirm the budget, timing, content, approval process, and what falls outside the scope. Use the <Link href="/scope-questions" className={styles.textLink}>scope questions guide</Link> to help prepare that conversation, then update the brief with the answers.</p>
+          <h2>5. Confirm the details and save</h2>
+          <p>Confirm the budget, timing, content, approval process, and what falls outside the scope. Use the <Link href="/scope-questions" className={styles.textLink}>scope questions guide</Link> to prepare that conversation. In the chat editor, click Save to BriefReady and wait for the saved confirmation. Later edits need Save changes. Use Open editor or View preview to review the saved brief on the website.</p>
         </section>
         <section className={styles.section}>
-          <h2>6. Share the brief and keep it useful</h2>
-          <p>Invite the people who need access and choose viewer or editor permissions as appropriate. Preview the brief before sharing, and keep it updated when decisions change. A useful brief stays a shared reference throughout the project.</p>
+          <h2>6. Share with your freelancer</h2>
+          <p>Open the saved brief on the website and select Share brief. Create an invitation link or code with Viewer access for review or Editor access for collaboration. The freelancer signs in and accepts the invitation. Invitations are single use and expire after the duration you choose; invite each person separately.</p>
+          <p>A preview link does not grant access. Share it after the freelancer has accepted an invitation. Ask them to review the scope, flag missing details, and confirm the estimate and delivery schedule before starting work.</p>
+        </section>
+        <section className={styles.section}>
+          <h2>Keep the brief up to date</h2>
+          <p>Ask your connected AI to open an existing brief for editing, review the proposed changes, and save them. You can also edit manually on the website or start from an available template. The website’s AI planner has its own prompt allowance; review proposed changes before applying them, then use Approve brief after checking the draft.</p>
         </section>
         <section className={styles.section}>
           <h2>Know what your plan includes</h2>
@@ -51,7 +58,7 @@ export default function GettingStartedPage() {
         </section>
         <section className={styles.section}>
           <h2>Get started on Android</h2>
-          <p>Install the official BriefReady APK, open the app, and sign in or create an account. Complete the setup steps when prompted, then add a project request. You can also use the web version in your Android browser.</p>
+          <p>You can use BriefReady in your Android browser. Check the <Link href="/installation" className={styles.textLink}>installation page</Link> for APK availability. When the official download is available, install it, sign in, and complete the setup steps when prompted.</p>
         </section>
       </main>
       <Footer />
