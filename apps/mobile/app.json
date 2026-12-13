@@ -4,14 +4,11 @@
     "slug": "briefready",
     "version": "1.0.0",
     "scheme": "briefready",
-    "platforms": [
-      "ios",
-      "android"
-    ],
+    "platforms": ["ios", "android"],
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/brand-icon.png"
     },
     "plugins": [
       "expo-router",
@@ -28,8 +25,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash.png",
-          "backgroundColor": "#141413"
+          "image": "./assets/brand-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#ff5c00"
         }
       ],
       "expo-audio",
@@ -45,11 +44,9 @@
       "tsconfigPaths": true
     },
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/brand-icon.png",
     "userInterfaceStyle": "automatic",
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "bundleIdentifier": "com.briefready.app",
       "supportsTablet": true
@@ -58,8 +55,8 @@
       "package": "com.briefready.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#edeef0"
+        "foregroundImage": "./assets/brand-icon.png",
+        "backgroundColor": "#ff5c00"
       },
       "permissions": [
         "android.permission.RECORD_AUDIO",

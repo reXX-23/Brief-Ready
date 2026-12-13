@@ -34,7 +34,7 @@ export function SetupStep({
   return (
     <SafeScreen backgroundColor="#ffffff" maxWidth={400}>
       <StatusBar style="dark" />
-      <AppKeyboardAvoidingView androidResizeOnly={stableKeyboard}>
+      <AppKeyboardAvoidingView automaticOffset nativeBehavior="padding">
         <View style={styles.header}>
           <Pressable
             disabled={busy}
@@ -77,7 +77,9 @@ export function SetupStep({
             </Pressable>
           )}
         </ScrollView>
-        {footer ? <View style={[styles.footer, footerStyle]}>{footer}</View> : null}
+        {footer ? (
+          <View style={[styles.footer, footerStyle, styles.footerClearance]}>{footer}</View>
+        ) : null}
       </AppKeyboardAvoidingView>
     </SafeScreen>
   );
@@ -120,6 +122,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 16,
     paddingBottom: 24,
+  },
+  footerClearance: {
+    paddingBottom: 48,
   },
   content: {
     paddingHorizontal: 24,
