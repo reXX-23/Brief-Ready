@@ -49,7 +49,16 @@ class BriefQuestion(BaseModel):
     label: str = Field(max_length=300)
     hint: str = Field(default="", max_length=20_000)
     tone: Literal["neutral", "green", "blue", "amber", "purple"] | None = None
-    status: Literal["confirmed", "unclear", "missing", "draft", "in-progress", "ready"] | None = None
+    status: Literal["confirmed", "unclear", "missing", "draft", "in-progress", "ready"] | None = (
+        None
+    )
+    completed: bool | None = None
+    sourceQuote: str | None = Field(default=None, max_length=50_000)
+    isDeliverable: bool | None = None
+    clientQuestion: str | None = Field(default=None, max_length=4000)
+    evidenceSource: Literal["request", "client_answer"] | None = None
+    confirmedByUser: bool | None = None
+    questionPriority: int | None = Field(default=None, ge=1, le=3)
     pillLabel: str | None = Field(default=None, max_length=40)
     statusLabel: str | None = Field(default=None, max_length=40)
     priorityLabel: str | None = Field(default=None, max_length=40)
@@ -71,7 +80,6 @@ class BriefQuestion(BaseModel):
         return value
 
 
-
 class BriefStatusOption(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     label: str = Field(min_length=1, max_length=40)
@@ -91,6 +99,7 @@ class BriefDocument(BaseModel):
     id: UUID
     title: str = Field(min_length=1, max_length=160)
     request: str = Field(max_length=50_000)
+    originalRequest: str | None = Field(default=None, max_length=50_000)
     category: str = Field(min_length=1, max_length=80)
     createdAt: datetime
     updatedAt: datetime | None = None
