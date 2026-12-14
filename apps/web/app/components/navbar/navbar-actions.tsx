@@ -17,15 +17,15 @@ export default function NavbarActions() {
         </Link>
       )}
       {auth.isPending ? (
-        <Button disabled shape="pill">
+        <Button disabled shape="pill" className={styles.createBrief}>
           Create a brief
         </Button>
       ) : (
-        <Button href={auth.data ? "/dashboard" : "/welcome"} shape="pill">
+        <Button href={auth.data ? "/dashboard" : "/welcome"} shape="pill" className={styles.createBrief}>
           Create a brief
         </Button>
       )}
-      <MobileNav />
+      <MobileNav accountHref={auth.isPending ? undefined : auth.data ? "/dashboard" : "/login"} accountLabel={auth.data ? "Dashboard" : "Login"} />
     </div>
   );
 }

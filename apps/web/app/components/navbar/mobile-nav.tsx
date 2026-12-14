@@ -29,16 +29,19 @@ function MobileLinks() {
 }
 
 
-export default function MobileNav() {
+export default function MobileNav({ accountHref, accountLabel }: { accountHref?: string; accountLabel: string }) {
   return (
     <details className={styles.mobileMenu}>
       <summary aria-label="Navigation menu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.7" />
+          <circle cx="12" cy="12" r="1.7" />
+          <circle cx="12" cy="19" r="1.7" />
         </svg>
       </summary>
       <nav aria-label="Mobile navigation">
         <MobileLinks />
+        {accountHref && <Link href={accountHref} className={styles.mobileAccountLink}>{accountLabel}</Link>}
       </nav>
     </details>
   );

@@ -4,7 +4,10 @@
     "slug": "briefready",
     "version": "1.0.0",
     "scheme": "briefready",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "web": {
       "bundler": "metro",
       "output": "static",
@@ -46,7 +49,9 @@
     "orientation": "portrait",
     "icon": "./assets/brand-icon.png",
     "userInterfaceStyle": "automatic",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "bundleIdentifier": "com.briefready.app",
       "supportsTablet": true
@@ -72,9 +77,8 @@
         }
       },
       "eas": {
-        "projectId": "8998a7d1-39cb-4a6b-a3bf-d6aa01a63816"
+        "projectId": "1b859b37-3f1d-4a14-ab9d-18eb7edf6af7"
       }
-    },
-    "owner": "secreteye_social"
+    }
   }
 }
